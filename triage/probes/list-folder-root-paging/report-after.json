@@ -1,0 +1,646 @@
+{
+ "label": "after",
+ "rootPagingExtension": true,
+ "backups": {
+  "folder": {
+   "omitted": {
+    "raw": "",
+    "status": 400,
+    "bytes": 0,
+    "ms_median": 14.1,
+    "ms_all": [
+     6.0,
+     14.9,
+     15.8,
+     2.5,
+     14.1
+    ],
+    "count": 0,
+    "pageInfo": null,
+    "first": [],
+    "last": []
+   },
+   "pageSize0": {
+    "raw": null,
+    "status": 200,
+    "bytes": 565907,
+    "ms_median": 156.5,
+    "ms_all": [
+     184.2,
+     167.5,
+     156.5,
+     153.2,
+     141.3
+    ],
+    "count": 2000,
+    "pageInfo": {
+     "Page": 0,
+     "PageSize": 2000,
+     "Total": 2000,
+     "Pages": 1
+    },
+    "first": [
+     "C:\\Users\\Jam\\AppData\\Local\\Temp\\claude\\eb7164b3a8a8609a\\2ade3d67-588b-4a0d-82ef-8acf31aad402\\scratchpad\\rootpaging\\work\\sources\\folder\\entry-00000\\",
+     "C:\\Users\\Jam\\AppData\\Local\\Temp\\claude\\eb7164b3a8a8609a\\2ade3d67-588b-4a0d-82ef-8acf31aad402\\scratchpad\\rootpaging\\work\\sources\\folder\\entry-00001\\"
+    ],
+    "last": [
+     "C:\\Users\\Jam\\AppData\\Local\\Temp\\claude\\eb7164b3a8a8609a\\2ade3d67-588b-4a0d-82ef-8acf31aad402\\scratchpad\\rootpaging\\work\\sources\\folder\\entry-01999\\"
+    ]
+   },
+   "pageSize10_page0": {
+    "raw": null,
+    "status": 200,
+    "bytes": 565907,
+    "ms_median": 158.0,
+    "ms_all": [
+     160.8,
+     128.8,
+     153.3,
+     158.0,
+     167.6
+    ],
+    "count": 2000,
+    "pageInfo": {
+     "Page": 0,
+     "PageSize": 2000,
+     "Total": 2000,
+     "Pages": 1
+    },
+    "first": [
+     "C:\\Users\\Jam\\AppData\\Local\\Temp\\claude\\eb7164b3a8a8609a\\2ade3d67-588b-4a0d-82ef-8acf31aad402\\scratchpad\\rootpaging\\work\\sources\\folder\\entry-00000\\",
+     "C:\\Users\\Jam\\AppData\\Local\\Temp\\claude\\eb7164b3a8a8609a\\2ade3d67-588b-4a0d-82ef-8acf31aad402\\scratchpad\\rootpaging\\work\\sources\\folder\\entry-00001\\"
+    ],
+    "last": [
+     "C:\\Users\\Jam\\AppData\\Local\\Temp\\claude\\eb7164b3a8a8609a\\2ade3d67-588b-4a0d-82ef-8acf31aad402\\scratchpad\\rootpaging\\work\\sources\\folder\\entry-01999\\"
+    ]
+   },
+   "pageSize10_page1": {
+    "raw": null,
+    "status": 200,
+    "bytes": 565907,
+    "ms_median": 161.0,
+    "ms_all": [
+     161.0
+    ],
+    "count": 2000,
+    "pageInfo": {
+     "Page": 0,
+     "PageSize": 2000,
+     "Total": 2000,
+     "Pages": 1
+    },
+    "first": [
+     "C:\\Users\\Jam\\AppData\\Local\\Temp\\claude\\eb7164b3a8a8609a\\2ade3d67-588b-4a0d-82ef-8acf31aad402\\scratchpad\\rootpaging\\work\\sources\\folder\\entry-00000\\",
+     "C:\\Users\\Jam\\AppData\\Local\\Temp\\claude\\eb7164b3a8a8609a\\2ade3d67-588b-4a0d-82ef-8acf31aad402\\scratchpad\\rootpaging\\work\\sources\\folder\\entry-00001\\"
+    ],
+    "last": [
+     "C:\\Users\\Jam\\AppData\\Local\\Temp\\claude\\eb7164b3a8a8609a\\2ade3d67-588b-4a0d-82ef-8acf31aad402\\scratchpad\\rootpaging\\work\\sources\\folder\\entry-01999\\"
+    ]
+   },
+   "pageRoots_page0": {
+    "raw": null,
+    "status": 200,
+    "bytes": 2947,
+    "ms_median": 97.5,
+    "ms_all": [
+     84.4,
+     97.5,
+     125.4,
+     95.1,
+     104.9
+    ],
+    "count": 10,
+    "pageInfo": {
+     "Page": 0,
+     "PageSize": 10,
+     "Total": 2000,
+     "Pages": 200
+    },
+    "first": [
+     "C:\\Users\\Jam\\AppData\\Local\\Temp\\claude\\eb7164b3a8a8609a\\2ade3d67-588b-4a0d-82ef-8acf31aad402\\scratchpad\\rootpaging\\work\\sources\\folder\\entry-00000\\",
+     "C:\\Users\\Jam\\AppData\\Local\\Temp\\claude\\eb7164b3a8a8609a\\2ade3d67-588b-4a0d-82ef-8acf31aad402\\scratchpad\\rootpaging\\work\\sources\\folder\\entry-00001\\"
+    ],
+    "last": [
+     "C:\\Users\\Jam\\AppData\\Local\\Temp\\claude\\eb7164b3a8a8609a\\2ade3d67-588b-4a0d-82ef-8acf31aad402\\scratchpad\\rootpaging\\work\\sources\\folder\\entry-00009\\"
+    ]
+   },
+   "pageRoots_page1": {
+    "raw": null,
+    "status": 200,
+    "bytes": 2947,
+    "ms_median": 80.1,
+    "ms_all": [
+     80.1
+    ],
+    "count": 10,
+    "pageInfo": {
+     "Page": 1,
+     "PageSize": 10,
+     "Total": 2000,
+     "Pages": 200
+    },
+    "first": [
+     "C:\\Users\\Jam\\AppData\\Local\\Temp\\claude\\eb7164b3a8a8609a\\2ade3d67-588b-4a0d-82ef-8acf31aad402\\scratchpad\\rootpaging\\work\\sources\\folder\\entry-00010\\",
+     "C:\\Users\\Jam\\AppData\\Local\\Temp\\claude\\eb7164b3a8a8609a\\2ade3d67-588b-4a0d-82ef-8acf31aad402\\scratchpad\\rootpaging\\work\\sources\\folder\\entry-00011\\"
+    ],
+    "last": [
+     "C:\\Users\\Jam\\AppData\\Local\\Temp\\claude\\eb7164b3a8a8609a\\2ade3d67-588b-4a0d-82ef-8acf31aad402\\scratchpad\\rootpaging\\work\\sources\\folder\\entry-00019\\"
+    ]
+   },
+   "pageRoots_last": {
+    "raw": null,
+    "status": 200,
+    "bytes": 2949,
+    "ms_median": 113.0,
+    "ms_all": [
+     113.0
+    ],
+    "count": 10,
+    "pageInfo": {
+     "Page": 199,
+     "PageSize": 10,
+     "Total": 2000,
+     "Pages": 200
+    },
+    "first": [
+     "C:\\Users\\Jam\\AppData\\Local\\Temp\\claude\\eb7164b3a8a8609a\\2ade3d67-588b-4a0d-82ef-8acf31aad402\\scratchpad\\rootpaging\\work\\sources\\folder\\entry-01990\\",
+     "C:\\Users\\Jam\\AppData\\Local\\Temp\\claude\\eb7164b3a8a8609a\\2ade3d67-588b-4a0d-82ef-8acf31aad402\\scratchpad\\rootpaging\\work\\sources\\folder\\entry-01991\\"
+    ],
+    "last": [
+     "C:\\Users\\Jam\\AppData\\Local\\Temp\\claude\\eb7164b3a8a8609a\\2ade3d67-588b-4a0d-82ef-8acf31aad402\\scratchpad\\rootpaging\\work\\sources\\folder\\entry-01999\\"
+    ]
+   },
+   "pageRoots_past": {
+    "raw": null,
+    "status": 200,
+    "bytes": 120,
+    "ms_median": 105.7,
+    "ms_all": [
+     105.7
+    ],
+    "count": 0,
+    "pageInfo": {
+     "Page": 200,
+     "PageSize": 10,
+     "Total": 2000,
+     "Pages": 200
+    },
+    "first": [],
+    "last": []
+   },
+   "pageRoots_size0": {
+    "raw": null,
+    "status": 200,
+    "bytes": 565907,
+    "ms_median": 194.3,
+    "ms_all": [
+     194.3
+    ],
+    "count": 2000,
+    "pageInfo": {
+     "Page": 0,
+     "PageSize": 2000,
+     "Total": 2000,
+     "Pages": 1
+    },
+    "first": [
+     "C:\\Users\\Jam\\AppData\\Local\\Temp\\claude\\eb7164b3a8a8609a\\2ade3d67-588b-4a0d-82ef-8acf31aad402\\scratchpad\\rootpaging\\work\\sources\\folder\\entry-00000\\",
+     "C:\\Users\\Jam\\AppData\\Local\\Temp\\claude\\eb7164b3a8a8609a\\2ade3d67-588b-4a0d-82ef-8acf31aad402\\scratchpad\\rootpaging\\work\\sources\\folder\\entry-00001\\"
+    ],
+    "last": [
+     "C:\\Users\\Jam\\AppData\\Local\\Temp\\claude\\eb7164b3a8a8609a\\2ade3d67-588b-4a0d-82ef-8acf31aad402\\scratchpad\\rootpaging\\work\\sources\\folder\\entry-01999\\"
+    ]
+   },
+   "concatenated": {
+    "pages": 200,
+    "count": 2000,
+    "equalsFull": true,
+    "unique": true
+   },
+   "omittedEqualsFull": false
+  },
+  "distributed-file": {
+   "omitted": {
+    "raw": "",
+    "status": 400,
+    "bytes": 0,
+    "ms_median": 12.9,
+    "ms_all": [
+     12.9,
+     1.6,
+     14.8,
+     1.9,
+     15.5
+    ],
+    "count": 0,
+    "pageInfo": null,
+    "first": [],
+    "last": []
+   },
+   "pageSize0": {
+    "raw": null,
+    "status": 200,
+    "bytes": 585813,
+    "ms_median": 113.5,
+    "ms_all": [
+     120.2,
+     113.5,
+     126.8,
+     97.6,
+     101.9
+    ],
+    "count": 2000,
+    "pageInfo": {
+     "Page": 0,
+     "PageSize": 2000,
+     "Total": 2000,
+     "Pages": 1
+    },
+    "first": [
+     "C:\\Users\\Jam\\AppData\\Local\\Temp\\claude\\eb7164b3a8a8609a\\2ade3d67-588b-4a0d-82ef-8acf31aad402\\scratchpad\\rootpaging\\work\\sources\\distributed-file\\entry-00000\\",
+     "C:\\Users\\Jam\\AppData\\Local\\Temp\\claude\\eb7164b3a8a8609a\\2ade3d67-588b-4a0d-82ef-8acf31aad402\\scratchpad\\rootpaging\\work\\sources\\distributed-file\\entry-00001\\"
+    ],
+    "last": [
+     "C:\\Users\\Jam\\AppData\\Local\\Temp\\claude\\eb7164b3a8a8609a\\2ade3d67-588b-4a0d-82ef-8acf31aad402\\scratchpad\\rootpaging\\work\\sources\\distributed-file\\entry-01999\\"
+    ]
+   },
+   "pageSize10_page0": {
+    "raw": null,
+    "status": 200,
+    "bytes": 585813,
+    "ms_median": 138.1,
+    "ms_all": [
+     142.8,
+     143.4,
+     101.1,
+     96.2,
+     138.1
+    ],
+    "count": 2000,
+    "pageInfo": {
+     "Page": 0,
+     "PageSize": 2000,
+     "Total": 2000,
+     "Pages": 1
+    },
+    "first": [
+     "C:\\Users\\Jam\\AppData\\Local\\Temp\\claude\\eb7164b3a8a8609a\\2ade3d67-588b-4a0d-82ef-8acf31aad402\\scratchpad\\rootpaging\\work\\sources\\distributed-file\\entry-00000\\",
+     "C:\\Users\\Jam\\AppData\\Local\\Temp\\claude\\eb7164b3a8a8609a\\2ade3d67-588b-4a0d-82ef-8acf31aad402\\scratchpad\\rootpaging\\work\\sources\\distributed-file\\entry-00001\\"
+    ],
+    "last": [
+     "C:\\Users\\Jam\\AppData\\Local\\Temp\\claude\\eb7164b3a8a8609a\\2ade3d67-588b-4a0d-82ef-8acf31aad402\\scratchpad\\rootpaging\\work\\sources\\distributed-file\\entry-01999\\"
+    ]
+   },
+   "pageSize10_page1": {
+    "raw": null,
+    "status": 200,
+    "bytes": 585813,
+    "ms_median": 94.6,
+    "ms_all": [
+     94.6
+    ],
+    "count": 2000,
+    "pageInfo": {
+     "Page": 0,
+     "PageSize": 2000,
+     "Total": 2000,
+     "Pages": 1
+    },
+    "first": [
+     "C:\\Users\\Jam\\AppData\\Local\\Temp\\claude\\eb7164b3a8a8609a\\2ade3d67-588b-4a0d-82ef-8acf31aad402\\scratchpad\\rootpaging\\work\\sources\\distributed-file\\entry-00000\\",
+     "C:\\Users\\Jam\\AppData\\Local\\Temp\\claude\\eb7164b3a8a8609a\\2ade3d67-588b-4a0d-82ef-8acf31aad402\\scratchpad\\rootpaging\\work\\sources\\distributed-file\\entry-00001\\"
+    ],
+    "last": [
+     "C:\\Users\\Jam\\AppData\\Local\\Temp\\claude\\eb7164b3a8a8609a\\2ade3d67-588b-4a0d-82ef-8acf31aad402\\scratchpad\\rootpaging\\work\\sources\\distributed-file\\entry-01999\\"
+    ]
+   },
+   "pageRoots_page0": {
+    "raw": null,
+    "status": 200,
+    "bytes": 3044,
+    "ms_median": 86.0,
+    "ms_all": [
+     86.0,
+     86.7,
+     68.1,
+     105.9,
+     72.4
+    ],
+    "count": 10,
+    "pageInfo": {
+     "Page": 0,
+     "PageSize": 10,
+     "Total": 2000,
+     "Pages": 200
+    },
+    "first": [
+     "C:\\Users\\Jam\\AppData\\Local\\Temp\\claude\\eb7164b3a8a8609a\\2ade3d67-588b-4a0d-82ef-8acf31aad402\\scratchpad\\rootpaging\\work\\sources\\distributed-file\\entry-00000\\",
+     "C:\\Users\\Jam\\AppData\\Local\\Temp\\claude\\eb7164b3a8a8609a\\2ade3d67-588b-4a0d-82ef-8acf31aad402\\scratchpad\\rootpaging\\work\\sources\\distributed-file\\entry-00001\\"
+    ],
+    "last": [
+     "C:\\Users\\Jam\\AppData\\Local\\Temp\\claude\\eb7164b3a8a8609a\\2ade3d67-588b-4a0d-82ef-8acf31aad402\\scratchpad\\rootpaging\\work\\sources\\distributed-file\\entry-00009\\"
+    ]
+   },
+   "pageRoots_page1": {
+    "raw": null,
+    "status": 200,
+    "bytes": 3037,
+    "ms_median": 71.9,
+    "ms_all": [
+     71.9
+    ],
+    "count": 10,
+    "pageInfo": {
+     "Page": 1,
+     "PageSize": 10,
+     "Total": 2000,
+     "Pages": 200
+    },
+    "first": [
+     "C:\\Users\\Jam\\AppData\\Local\\Temp\\claude\\eb7164b3a8a8609a\\2ade3d67-588b-4a0d-82ef-8acf31aad402\\scratchpad\\rootpaging\\work\\sources\\distributed-file\\entry-00010\\",
+     "C:\\Users\\Jam\\AppData\\Local\\Temp\\claude\\eb7164b3a8a8609a\\2ade3d67-588b-4a0d-82ef-8acf31aad402\\scratchpad\\rootpaging\\work\\sources\\distributed-file\\entry-00011\\"
+    ],
+    "last": [
+     "C:\\Users\\Jam\\AppData\\Local\\Temp\\claude\\eb7164b3a8a8609a\\2ade3d67-588b-4a0d-82ef-8acf31aad402\\scratchpad\\rootpaging\\work\\sources\\distributed-file\\entry-00019\\"
+    ]
+   },
+   "pageRoots_last": {
+    "raw": null,
+    "status": 200,
+    "bytes": 3049,
+    "ms_median": 70.4,
+    "ms_all": [
+     70.4
+    ],
+    "count": 10,
+    "pageInfo": {
+     "Page": 199,
+     "PageSize": 10,
+     "Total": 2000,
+     "Pages": 200
+    },
+    "first": [
+     "C:\\Users\\Jam\\AppData\\Local\\Temp\\claude\\eb7164b3a8a8609a\\2ade3d67-588b-4a0d-82ef-8acf31aad402\\scratchpad\\rootpaging\\work\\sources\\distributed-file\\entry-01990\\",
+     "C:\\Users\\Jam\\AppData\\Local\\Temp\\claude\\eb7164b3a8a8609a\\2ade3d67-588b-4a0d-82ef-8acf31aad402\\scratchpad\\rootpaging\\work\\sources\\distributed-file\\entry-01991\\"
+    ],
+    "last": [
+     "C:\\Users\\Jam\\AppData\\Local\\Temp\\claude\\eb7164b3a8a8609a\\2ade3d67-588b-4a0d-82ef-8acf31aad402\\scratchpad\\rootpaging\\work\\sources\\distributed-file\\entry-01999\\"
+    ]
+   },
+   "pageRoots_past": {
+    "raw": null,
+    "status": 200,
+    "bytes": 120,
+    "ms_median": 66.8,
+    "ms_all": [
+     66.8
+    ],
+    "count": 0,
+    "pageInfo": {
+     "Page": 200,
+     "PageSize": 10,
+     "Total": 2000,
+     "Pages": 200
+    },
+    "first": [],
+    "last": []
+   },
+   "pageRoots_size0": {
+    "raw": null,
+    "status": 200,
+    "bytes": 585813,
+    "ms_median": 121.9,
+    "ms_all": [
+     121.9
+    ],
+    "count": 2000,
+    "pageInfo": {
+     "Page": 0,
+     "PageSize": 2000,
+     "Total": 2000,
+     "Pages": 1
+    },
+    "first": [
+     "C:\\Users\\Jam\\AppData\\Local\\Temp\\claude\\eb7164b3a8a8609a\\2ade3d67-588b-4a0d-82ef-8acf31aad402\\scratchpad\\rootpaging\\work\\sources\\distributed-file\\entry-00000\\",
+     "C:\\Users\\Jam\\AppData\\Local\\Temp\\claude\\eb7164b3a8a8609a\\2ade3d67-588b-4a0d-82ef-8acf31aad402\\scratchpad\\rootpaging\\work\\sources\\distributed-file\\entry-00001\\"
+    ],
+    "last": [
+     "C:\\Users\\Jam\\AppData\\Local\\Temp\\claude\\eb7164b3a8a8609a\\2ade3d67-588b-4a0d-82ef-8acf31aad402\\scratchpad\\rootpaging\\work\\sources\\distributed-file\\entry-01999\\"
+    ]
+   },
+   "concatenated": {
+    "pages": 200,
+    "count": 2000,
+    "equalsFull": true,
+    "unique": true
+   },
+   "omittedEqualsFull": false
+  },
+  "same-folder-file": {
+   "omitted": {
+    "raw": "",
+    "status": 400,
+    "bytes": 0,
+    "ms_median": 2.0,
+    "ms_all": [
+     2.0,
+     9.9,
+     1.7,
+     1.5,
+     12.9
+    ],
+    "count": 0,
+    "pageInfo": null,
+    "first": [],
+    "last": []
+   },
+   "pageSize0": {
+    "raw": null,
+    "status": 200,
+    "bytes": 391,
+    "ms_median": 74.2,
+    "ms_all": [
+     90.1,
+     68.7,
+     64.6,
+     78.0,
+     74.2
+    ],
+    "count": 1,
+    "pageInfo": {
+     "Page": 0,
+     "PageSize": 1,
+     "Total": 1,
+     "Pages": 1
+    },
+    "first": [
+     "C:\\Users\\Jam\\AppData\\Local\\Temp\\claude\\eb7164b3a8a8609a\\2ade3d67-588b-4a0d-82ef-8acf31aad402\\scratchpad\\rootpaging\\work\\sources\\same-folder-file\\"
+    ],
+    "last": [
+     "C:\\Users\\Jam\\AppData\\Local\\Temp\\claude\\eb7164b3a8a8609a\\2ade3d67-588b-4a0d-82ef-8acf31aad402\\scratchpad\\rootpaging\\work\\sources\\same-folder-file\\"
+    ]
+   },
+   "pageSize10_page0": {
+    "raw": null,
+    "status": 200,
+    "bytes": 391,
+    "ms_median": 66.9,
+    "ms_all": [
+     60.0,
+     66.2,
+     76.9,
+     68.0,
+     66.9
+    ],
+    "count": 1,
+    "pageInfo": {
+     "Page": 0,
+     "PageSize": 1,
+     "Total": 1,
+     "Pages": 1
+    },
+    "first": [
+     "C:\\Users\\Jam\\AppData\\Local\\Temp\\claude\\eb7164b3a8a8609a\\2ade3d67-588b-4a0d-82ef-8acf31aad402\\scratchpad\\rootpaging\\work\\sources\\same-folder-file\\"
+    ],
+    "last": [
+     "C:\\Users\\Jam\\AppData\\Local\\Temp\\claude\\eb7164b3a8a8609a\\2ade3d67-588b-4a0d-82ef-8acf31aad402\\scratchpad\\rootpaging\\work\\sources\\same-folder-file\\"
+    ]
+   },
+   "pageSize10_page1": {
+    "raw": null,
+    "status": 200,
+    "bytes": 391,
+    "ms_median": 67.7,
+    "ms_all": [
+     67.7
+    ],
+    "count": 1,
+    "pageInfo": {
+     "Page": 0,
+     "PageSize": 1,
+     "Total": 1,
+     "Pages": 1
+    },
+    "first": [
+     "C:\\Users\\Jam\\AppData\\Local\\Temp\\claude\\eb7164b3a8a8609a\\2ade3d67-588b-4a0d-82ef-8acf31aad402\\scratchpad\\rootpaging\\work\\sources\\same-folder-file\\"
+    ],
+    "last": [
+     "C:\\Users\\Jam\\AppData\\Local\\Temp\\claude\\eb7164b3a8a8609a\\2ade3d67-588b-4a0d-82ef-8acf31aad402\\scratchpad\\rootpaging\\work\\sources\\same-folder-file\\"
+    ]
+   },
+   "pageRoots_page0": {
+    "raw": null,
+    "status": 200,
+    "bytes": 392,
+    "ms_median": 78.9,
+    "ms_all": [
+     83.7,
+     68.2,
+     83.6,
+     63.2,
+     78.9
+    ],
+    "count": 1,
+    "pageInfo": {
+     "Page": 0,
+     "PageSize": 10,
+     "Total": 1,
+     "Pages": 1
+    },
+    "first": [
+     "C:\\Users\\Jam\\AppData\\Local\\Temp\\claude\\eb7164b3a8a8609a\\2ade3d67-588b-4a0d-82ef-8acf31aad402\\scratchpad\\rootpaging\\work\\sources\\same-folder-file\\"
+    ],
+    "last": [
+     "C:\\Users\\Jam\\AppData\\Local\\Temp\\claude\\eb7164b3a8a8609a\\2ade3d67-588b-4a0d-82ef-8acf31aad402\\scratchpad\\rootpaging\\work\\sources\\same-folder-file\\"
+    ]
+   },
+   "pageRoots_page1": {
+    "raw": null,
+    "status": 200,
+    "bytes": 113,
+    "ms_median": 65.4,
+    "ms_all": [
+     65.4
+    ],
+    "count": 0,
+    "pageInfo": {
+     "Page": 1,
+     "PageSize": 10,
+     "Total": 1,
+     "Pages": 1
+    },
+    "first": [],
+    "last": []
+   },
+   "pageRoots_last": {
+    "raw": null,
+    "status": 200,
+    "bytes": 392,
+    "ms_median": 70.4,
+    "ms_all": [
+     70.4
+    ],
+    "count": 1,
+    "pageInfo": {
+     "Page": 0,
+     "PageSize": 10,
+     "Total": 1,
+     "Pages": 1
+    },
+    "first": [
+     "C:\\Users\\Jam\\AppData\\Local\\Temp\\claude\\eb7164b3a8a8609a\\2ade3d67-588b-4a0d-82ef-8acf31aad402\\scratchpad\\rootpaging\\work\\sources\\same-folder-file\\"
+    ],
+    "last": [
+     "C:\\Users\\Jam\\AppData\\Local\\Temp\\claude\\eb7164b3a8a8609a\\2ade3d67-588b-4a0d-82ef-8acf31aad402\\scratchpad\\rootpaging\\work\\sources\\same-folder-file\\"
+    ]
+   },
+   "pageRoots_past": {
+    "raw": null,
+    "status": 200,
+    "bytes": 113,
+    "ms_median": 85.7,
+    "ms_all": [
+     85.7
+    ],
+    "count": 0,
+    "pageInfo": {
+     "Page": 1,
+     "PageSize": 10,
+     "Total": 1,
+     "Pages": 1
+    },
+    "first": [],
+    "last": []
+   },
+   "pageRoots_size0": {
+    "raw": null,
+    "status": 200,
+    "bytes": 391,
+    "ms_median": 83.7,
+    "ms_all": [
+     83.7
+    ],
+    "count": 1,
+    "pageInfo": {
+     "Page": 0,
+     "PageSize": 1,
+     "Total": 1,
+     "Pages": 1
+    },
+    "first": [
+     "C:\\Users\\Jam\\AppData\\Local\\Temp\\claude\\eb7164b3a8a8609a\\2ade3d67-588b-4a0d-82ef-8acf31aad402\\scratchpad\\rootpaging\\work\\sources\\same-folder-file\\"
+    ],
+    "last": [
+     "C:\\Users\\Jam\\AppData\\Local\\Temp\\claude\\eb7164b3a8a8609a\\2ade3d67-588b-4a0d-82ef-8acf31aad402\\scratchpad\\rootpaging\\work\\sources\\same-folder-file\\"
+    ]
+   },
+   "concatenated": {
+    "pages": 1,
+    "count": 1,
+    "equalsFull": true,
+    "unique": true
+   },
+   "omittedEqualsFull": false
+  }
+ }
+}
