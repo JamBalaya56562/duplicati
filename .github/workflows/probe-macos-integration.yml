@@ -1,0 +1,40 @@
+name: Probe macOS integration crash
+
+# Fork-only probe: PR 8119 had "Test host process crashed" in the macOS
+# integration tests. Runs them twice with crash and hang dumps.
+on:
+  push:
+    branches: [probe/macos-integration-crash]
+
+permissions:
+  contents: read
+
+jobs:
+  integration:
+    runs-on: macos-latest
+    timeout-minutes: 120
+    env:
+      DUPLICATI__AES_V3_ITERATIONS: 10000
+    strategy:
+      fail-fast: false
+      matrix:
+        attempt: [1, 2]
+    name: integration ${{ matrix.attempt }}
+    steps:
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.x
+      - uses: actions/checkout@v7
+      - run: dotnet restore Duplicati.slnx
+      - run: dotnet build --no-restore Duplicati.slnx
+      - name: Run integration tests with blame
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/TestResults"
+          dotnet test --no-build --verbosity normal --filter "Category=Integration" --blame-crash --blame-hang-timeout 20m --results-directory "$GITHUB_WORKSPACE/TestResults" Duplicati/UnitTest/Duplicati.UnitTest.csproj || echo "TESTS FAILED $?"
+          find "$GITHUB_WORKSPACE/TestResults" -name 'Sequence*.xml' -exec sh -c 'echo "=== $1"; tail -c 3000 "$1"' _ {} \;
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: blame-${{ matrix.attempt }}
+          path: TestResults/**/Sequence*.xml
+          retention-days: 3
