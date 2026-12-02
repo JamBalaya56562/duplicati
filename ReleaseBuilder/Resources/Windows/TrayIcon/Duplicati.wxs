@@ -436,7 +436,7 @@
       <!-- Note: This is suboptimal, but the ref counting is not working, so we use Early REP.
            Chained as: FindRelatedProducts, WriteUpgradeSentinel,
            RemoveExistingProducts, ClearUpgradeSentinel -->
-      <RemoveExistingProducts After="WriteUpgradeSentinel" />
+      <RemoveExistingProducts After="InstallExecute" />
 
       <!-- Set NOHOSTEDSERVERARG so the shortcut Arguments column expands to
            the no-hosted-server flag when the service feature is installed

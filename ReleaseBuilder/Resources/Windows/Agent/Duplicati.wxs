@@ -149,7 +149,7 @@
     <!-- Remove old versions -->
     <InstallExecuteSequence>
       <!-- Note: This is suboptimal, but the ref counting is not working, so we use Early REP -->
-      <RemoveExistingProducts After="FindRelatedProducts" />
+      <RemoveExistingProducts After="InstallExecute" />
 
       <!-- Keep the install directory of the previous version, unless one
            was given on the command line. -->
