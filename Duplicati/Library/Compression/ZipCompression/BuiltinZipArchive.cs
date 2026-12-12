@@ -156,7 +156,7 @@ public class BuiltinZipArchive : IZipArchive
         return m_entries.GetValueOrDefault(file);
     }
 
-    private bool MatchesPrefix(string file, string prefix)
+    private bool MatchesPrefix(string file, string? prefix)
         => string.IsNullOrWhiteSpace(prefix)
             || file.StartsWith(prefix, Utility.Utility.ClientFilenameStringComparison)
             || file.Replace('\\', '/').StartsWith(prefix, Utility.Utility.ClientFilenameStringComparison);
@@ -167,11 +167,11 @@ public class BuiltinZipArchive : IZipArchive
     public DateTime GetLastWriteTime(string file)
         => GetEntry(file)?.LastWriteTime.DateTime ?? new DateTime(0, DateTimeKind.Utc);
 
-    public string[] ListFiles(string prefix)
+    public string[] ListFiles(string? prefix)
         => m_entries.Keys.Where(x => MatchesPrefix(x, prefix))
             .ToArray();
 
-    public IEnumerable<KeyValuePair<string, long>> ListFilesWithSize(string prefix)
+    public IEnumerable<KeyValuePair<string, long>> ListFilesWithSize(string? prefix)
         => m_entries.Select(e => new KeyValuePair<string, long>(e.Key, e.Value.Length))
             .Where(x => MatchesPrefix(x.Key, prefix));
 

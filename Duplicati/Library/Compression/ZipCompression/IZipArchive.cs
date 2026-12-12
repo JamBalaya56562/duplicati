@@ -36,7 +36,7 @@ public interface IZipArchive : IDisposable
     Stream CreateFile(string file, CompressionHint hint, DateTime lastWrite);
     bool FileExists(string file);
     DateTime GetLastWriteTime(string file);
-    string[] ListFiles(string prefix);
-    IEnumerable<KeyValuePair<string, long>> ListFilesWithSize(string prefix);
+    string[] ListFiles(string? prefix);
+    IEnumerable<KeyValuePair<string, long>> ListFilesWithSize(string? prefix);
     Stream? OpenRead(string file);
 }

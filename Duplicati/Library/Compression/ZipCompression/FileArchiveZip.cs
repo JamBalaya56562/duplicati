@@ -232,10 +232,10 @@ namespace Duplicati.Library.Compression.ZipCompression
             m_fallbackArchive?.Dispose();
         }
 
-        public string[] ListFiles(string prefix)
+        public string[] ListFiles(string? prefix)
             => m_archive.ListFiles(prefix);
 
-        public IEnumerable<KeyValuePair<string, long>> ListFilesWithSize(string prefix)
+        public IEnumerable<KeyValuePair<string, long>> ListFilesWithSize(string? prefix)
             => m_archive.ListFilesWithSize(prefix);
 
         public Stream? OpenRead(string file)
