@@ -66,14 +66,14 @@ namespace Duplicati.Library.Common.IO
         FileAttributes GetFileAttributes(string path);
         void SetFileAttributes(string path, FileAttributes attributes);
         void CreateSymlink(string symlinkfile, string target, bool asDir);
-        string GetSymlinkTarget(string path);
-        string PathGetDirectoryName(string path);
+        string? GetSymlinkTarget(string path);
+        string? PathGetDirectoryName(string path);
         string PathGetFileName(string path);
         string PathGetExtension(string path);
-        string PathChangeExtension(string path, string extension);
+        string PathChangeExtension(string path, string? extension);
         string PathCombine(params string[] paths);
         string PathGetFullPath(string path);
-        string GetPathRoot(string path);
+        string? GetPathRoot(string path);
         string[] GetDirectories(string path);
         string[] GetFiles(string path);
         string[] GetFiles(string path, string searchPattern);

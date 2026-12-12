@@ -467,7 +467,7 @@ namespace Duplicati.Library.Main.Operation.Restore
                             }
                             else
                             {
-                                var foldername = SystemIO.IO_OS.PathGetDirectoryName(file.TargetPath);
+                                var foldername = SystemIO.IO_OS.PathGetDirectoryName(file.TargetPath)!; // A file always has a parent folder
                                 try
                                 {
                                     if (await restoreDestination.CreateFolderIfNotExists(foldername, results.TaskControl.ProgressToken).ConfigureAwait(false))
@@ -555,7 +555,7 @@ namespace Duplicati.Library.Main.Operation.Restore
                                 }
                                 else
                                 {
-                                    var foldername = SystemIO.IO_OS.PathGetDirectoryName(file.TargetPath);
+                                    var foldername = SystemIO.IO_OS.PathGetDirectoryName(file.TargetPath)!; // A file always has a parent folder
                                     try
                                     {
                                         if (await restoreDestination.CreateFolderIfNotExists(foldername, results.TaskControl.ProgressToken).ConfigureAwait(false))
