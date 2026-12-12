@@ -120,9 +120,9 @@ namespace Duplicati.Library.Snapshots
         /// <returns>The metadata for the given file or folder</returns>
         /// <param name="localPath">The file or folder to examine</param>
         /// <param name="isSymlink">A flag indicating if the target is a symlink</param>
-        public override Dictionary<string, string> GetMetadata(string localPath, bool isSymlink)
+        public override Dictionary<string, string?> GetMetadata(string localPath, bool isSymlink)
         {
-            return SystemIO.IO_OS.GetMetadata(localPath, isSymlink, FollowSymlinks);
+            return SystemIO.IO_OS.GetMetadata(localPath, isSymlink, FollowSymlinks)!;
         }
 
         /// <summary>
@@ -150,7 +150,7 @@ namespace Duplicati.Library.Snapshots
         /// </summary>
         /// <returns>The hardlink ID</returns>
         /// <param name="localPath">The file or folder to examine</param>
-        public override string HardlinkTargetID(string localPath)
+        public override string? HardlinkTargetID(string localPath)
         {
             var normalizePath = SystemIOLinux.NormalizePath(localPath);
             return PosixFile.GetHardlinkCount(normalizePath) <= 1

@@ -45,7 +45,7 @@ namespace Duplicati.Library.Snapshots
         /// <summary>
         /// The SeBackupPrivilege token, if used
         /// </summary>
-        private readonly IDisposable m_seBackupPrivilege;
+        private readonly IDisposable? m_seBackupPrivilege;
 
         /// <summary>
         /// A flag indicating if alternate data streams should be backed up
@@ -147,7 +147,7 @@ namespace Duplicati.Library.Snapshots
             => SystemIO.IO_OS.FileExists(localFilePath);
 
         /// <inheritdoc />
-        public override ISourceProviderEntry GetFilesystemEntry(string path, bool isFolder)
+        public override ISourceProviderEntry? GetFilesystemEntry(string path, bool isFolder)
         {
             if (m_enableAdsBackup && SystemIO.IO_OS.IsAlternateDataStream(path))
             {
@@ -204,8 +204,8 @@ namespace Duplicati.Library.Snapshots
         /// <returns>The metadata for the given file or folder</returns>
         /// <param name="localPath">The file or folder to examine</param>
         /// <param name="isSymlink">A flag indicating if the target is a symlink</param>
-        public override Dictionary<string, string> GetMetadata(string localPath, bool isSymlink)
-            => SystemIO.IO_OS.GetMetadata(localPath, isSymlink, FollowSymlinks);
+        public override Dictionary<string, string?> GetMetadata(string localPath, bool isSymlink)
+            => SystemIO.IO_OS.GetMetadata(localPath, isSymlink, FollowSymlinks)!;
 
         /// <inheritdoc />
         public override string ConvertToLocalPath(string snapshotPath)

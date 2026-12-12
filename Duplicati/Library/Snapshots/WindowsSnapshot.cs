@@ -127,7 +127,7 @@ namespace Duplicati.Library.Snapshots
         /// <param name="extraSnapshotPaths">Paths that are not sources, but must be readable through the snapshot; they only determine which volumes to include</param>
         /// <param name="options">A set of commandline options</param>
         /// <param name="followSymlinks">A flag indicating if symlinks should be followed</param>
-        public WindowsSnapshot(IEnumerable<string> sources, IEnumerable<string> extraSnapshotPaths, IDictionary<string, string> options, bool followSymlinks)
+        public WindowsSnapshot(IEnumerable<string> sources, IEnumerable<string> extraSnapshotPaths, IDictionary<string, string?> options, bool followSymlinks)
             : this(sources, extraSnapshotPaths, options, followSymlinks, WindowsShimLoader.GetSnapshotProvider)
         {
         }
@@ -140,25 +140,27 @@ namespace Duplicati.Library.Snapshots
         /// <param name="options">A set of commandline options</param>
         /// <param name="followSymlinks">A flag indicating if symlinks should be followed</param>
         /// <param name="providerFactory">The factory used to create the snapshot provider</param>
-        internal WindowsSnapshot(IEnumerable<string> sources, IEnumerable<string> extraSnapshotPaths, IDictionary<string, string> options, bool followSymlinks, Func<WindowsSnapshotProvider, TimeSpan, Guid, ISnapshotProvider> providerFactory)
+        internal WindowsSnapshot(IEnumerable<string> sources, IEnumerable<string> extraSnapshotPaths, IDictionary<string, string?> options, bool followSymlinks, Func<WindowsSnapshotProvider, TimeSpan, Guid, ISnapshotProvider> providerFactory)
             : base(followSymlinks)
         {
             _providerFactory = providerFactory;
-            _enableAdsBackup = Utility.Utility.ParseBoolOption(options.AsReadOnly(), "enable-ads-backup");
+            var readOnlyOptions = options.AsReadOnly();
+            _enableAdsBackup = Utility.Utility.ParseBoolOption(readOnlyOptions, "enable-ads-backup");
             // For Windows, ensure we don't store paths with extended device path prefixes (i.e., @"\\?\" or @"\\?\UNC\")
             _sourceEntries = sources.Select(SystemIOWindows.RemoveExtendedDevicePathPrefix).ToList();
             _snapshotPaths = _sourceEntries.Concat(extraSnapshotPaths.Select(SystemIOWindows.RemoveExtendedDevicePathPrefix)).ToList();
 
-            var provider = Utility.Utility.ParseEnumOption(options.AsReadOnly(), "snapshot-provider", DEFAULT_WINDOWS_SNAPSHOT_PROVIDER);
-            var vssTimeout = Utility.Utility.ParseTimespanOption(options.AsReadOnly(), "vss-timeout", SnapshotManager.DefaultMaxWaitTime);
-            var useMapping = Utility.Utility.ParseBoolOption(options.AsReadOnly(), "vss-use-mapping");
-            var providerId = Utility.Utility.ParseGuidOption(options.AsReadOnly(), "vss-provider-id", Guid.Empty);
+            var provider = Utility.Utility.ParseEnumOption(readOnlyOptions, "snapshot-provider", DEFAULT_WINDOWS_SNAPSHOT_PROVIDER);
+            var vssTimeout = Utility.Utility.ParseTimespanOption(readOnlyOptions, "vss-timeout", SnapshotManager.DefaultMaxWaitTime);
+            var useMapping = Utility.Utility.ParseBoolOption(readOnlyOptions, "vss-use-mapping");
+            var providerId = Utility.Utility.ParseGuidOption(readOnlyOptions, "vss-provider-id", Guid.Empty);
 
             // Default to exclude the System State writer
             var excludedWriters = new Guid[] { new Guid("{e8132975-6f93-4464-a53e-1050253ae220}") };
             if (options.TryGetValue("vss-exclude-writers", out var excludedWritersString))
             {
-                excludedWriters = excludedWritersString
+                // An option without a value excludes no writers, as an empty value does
+                excludedWriters = (excludedWritersString ?? "")
                     .Split(';')
                     .Where(x => !string.IsNullOrWhiteSpace(x) && x.Trim().Length > 0)
                     .Select(x => new Guid(x))
@@ -464,7 +466,7 @@ namespace Duplicati.Library.Snapshots
         }
 
         /// <inheritdoc />
-        public override ISourceProviderEntry GetFilesystemEntry(string path, bool isFolder)
+        public override ISourceProviderEntry? GetFilesystemEntry(string path, bool isFolder)
         {
             if (_enableAdsBackup && SystemIO.IO_OS.IsAlternateDataStream(path))
             {
@@ -524,16 +526,16 @@ namespace Duplicati.Library.Snapshots
         /// <returns>The metadata for the given file or folder</returns>
         /// <param name="localPath">The file or folder to examine</param>
         /// <param name="isSymlink">A flag indicating if the target is a symlink</param>
-        public override Dictionary<string, string> GetMetadata(string localPath, bool isSymlink)
+        public override Dictionary<string, string?> GetMetadata(string localPath, bool isSymlink)
         {
-            return SystemIO.IO_OS.GetMetadata(ConvertToSnapshotPath(localPath), isSymlink, FollowSymlinks);
+            return SystemIO.IO_OS.GetMetadata(ConvertToSnapshotPath(localPath), isSymlink, FollowSymlinks)!;
         }
 
         /// <inheritdoc />
         public override bool IsSpecialFile(string localPath) => false;
 
         /// <inheritdoc />
-        public override string HardlinkTargetID(string localPath) => null;
+        public override string? HardlinkTargetID(string localPath) => null;
 
         /// <inheritdoc />
         public override string ConvertToLocalPath(string snapshotPath)
