@@ -39,6 +39,6 @@ namespace Duplicati.Library.Interface
         /// </summary>
         /// <param name="result">The result object, if this derives from an exception, the operation failed</param>
         /// <param name="exception">The exception that stopped the backup, or null</param>
-        void OnFinish(IBasicResults result, Exception exception);
+        void OnFinish(IBasicResults? result, Exception? exception);
     }
 }

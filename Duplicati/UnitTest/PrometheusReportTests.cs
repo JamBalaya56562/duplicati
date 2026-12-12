@@ -74,7 +74,7 @@ public class PrometheusReportTests : BasicSetupHelper
         public bool Interrupted { get; init; }
     }
 
-    private static PrometheusReport Configured(Dictionary<string, string> options, HttpMessageHandler? handler = null)
+    private static PrometheusReport Configured(Dictionary<string, string?> options, HttpMessageHandler? handler = null)
     {
         var module = handler == null ? new PrometheusReport() : new PrometheusReport(handler);
         module.Configure(options);

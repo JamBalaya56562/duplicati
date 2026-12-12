@@ -82,7 +82,7 @@ namespace Duplicati.Library.Interface
     /// stack frames, without any message text; or <c>null</c> if the sender did not compute one.
     /// It is computed from the exception itself, which only the sender has.
     /// </param>
-    public record ReportLogEntry(string Message, string Level, string Tag, string Id, DateTime Timestamp, string Exception, string RedactedMessage = null, string ReducedMessage = null);
+    public record ReportLogEntry(string? Message, string Level, string Tag, string? Id, DateTime Timestamp, string? Exception, string? RedactedMessage = null, string? ReducedMessage = null);
 
     /// <summary>
     /// A snapshot of the operation progress, passed to <see cref="IReportModule.OnProgressTickAsync"/>
@@ -108,7 +108,7 @@ namespace Duplicati.Library.Interface
         long FileCount,
         long FileSize,
         bool CountingFiles,
-        string CurrentFilename,
+        string? CurrentFilename,
         long CurrentFileSize,
         long CurrentFileOffset,
         ReportBackendEvent[] ActiveTransfers);
@@ -168,7 +168,7 @@ namespace Duplicati.Library.Interface
         /// <param name="exception">The exception that stopped the operation, or <c>null</c> on success.</param>
         /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
         /// <returns>A task that represents the asynchronous operation.</returns>
-        Task OnOperationCompletedAsync(IBasicResults result, Exception exception, CancellationToken cancellationToken);
+        Task OnOperationCompletedAsync(IBasicResults? result, Exception? exception, CancellationToken cancellationToken);
 
         /// <summary>
         /// Called for each backend event reported by the operation's message sink.
