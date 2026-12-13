@@ -54,7 +54,7 @@ namespace Duplicati.UnitTest
         /// <param name="Uri">The request URL</param>
         /// <param name="ContentType">The media type of the body, if any</param>
         /// <param name="Form">The fields of the form in the body</param>
-        private sealed record ReceivedRequest(HttpMethod Method, Uri Uri, string ContentType, Dictionary<string, string> Form);
+        private sealed record ReceivedRequest(HttpMethod Method, Uri Uri, string? ContentType, Dictionary<string, string> Form);
 
         /// <summary>
         /// Accepts every request without a network and keeps each request and the text of each message
@@ -94,9 +94,9 @@ namespace Duplicati.UnitTest
         /// </summary>
         private sealed class TestableTelegramModule : SendTelegramMessage
         {
-            public TestableTelegramModule(string topicId = null)
+            public TestableTelegramModule(string? topicId = null)
             {
-                var options = new Dictionary<string, string>
+                var options = new Dictionary<string, string?>
                 {
                     ["send-telegram-channel-id"] = "1",
                     ["send-telegram-bot-id"] = "1",
@@ -110,7 +110,7 @@ namespace Duplicati.UnitTest
             public void Send(string body) => SendMessage(string.Empty, body);
         }
 
-        private StubTelegram m_telegram;
+        private StubTelegram m_telegram = null!; // Set in SetUp
 
         [SetUp]
         public void SetUp()

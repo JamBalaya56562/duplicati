@@ -125,7 +125,7 @@ public class ScheduleTagLookupTests
             Metadata = new Dictionary<string, string>(),
         };
         _connection.AddOrUpdateBackupAndSchedule(backup, null);
-        return long.Parse(backup.ID);
+        return long.Parse(backup.ID!);
     }
 
     [Test]

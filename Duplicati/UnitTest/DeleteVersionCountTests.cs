@@ -42,9 +42,9 @@ public class DeleteVersionCountTests : BasicSetupHelper
     /// <summary>
     /// Makes three versions, changing a file each time
     /// </summary>
-    private async Task<Dictionary<string, string>> BackupThreeVersionsAsync()
+    private async Task<Dictionary<string, string?>> BackupThreeVersionsAsync()
     {
-        var options = new Dictionary<string, string>(TestOptions) { ["no-encryption"] = "true" };
+        var options = new Dictionary<string, string?>(TestOptions) { ["no-encryption"] = "true" };
         for (var n = 0; n < 3; n++)
         {
             File.WriteAllText(Path.Combine(DATAFOLDER, "a.txt"), $"version {n}");
@@ -56,7 +56,7 @@ public class DeleteVersionCountTests : BasicSetupHelper
     }
 
     private static IParsedBackendStatistics Statistics(IDeleteResults result)
-        => (IParsedBackendStatistics)result.BackendStatistics;
+        => (IParsedBackendStatistics)result.BackendStatistics!;
 
     /// <summary>
     /// Checks that the size and the number of files match what the destination holds

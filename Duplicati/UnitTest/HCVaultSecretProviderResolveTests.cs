@@ -46,12 +46,12 @@ public class HCVaultSecretProviderResolveTests
     private sealed class FakeVault : IDisposable
     {
         private readonly HttpListener _listener = new();
-        private readonly Dictionary<string, Dictionary<string, string>> _secrets;
+        private readonly Dictionary<string, Dictionary<string, string?>> _secrets;
         private readonly Task _loop;
 
         public int Port { get; }
 
-        public FakeVault(Dictionary<string, Dictionary<string, string>> secrets)
+        public FakeVault(Dictionary<string, Dictionary<string, string?>> secrets)
         {
             _secrets = secrets;
             var probe = new TcpListener(IPAddress.Loopback, 0);

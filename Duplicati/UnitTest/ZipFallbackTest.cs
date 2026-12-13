@@ -266,7 +266,7 @@ namespace Duplicati.UnitTest
             using (Library.Logging.Log.StartIsolatingScope(true))
             using (Library.Logging.Log.StartScope(messages.Enqueue))
             using (var stream = new MemoryStream(bytes))
-            using (var reader = new Library.Compression.ZipCompression.FileArchiveZip(stream, Library.Interface.ArchiveMode.Read, new System.Collections.Generic.Dictionary<string, string>()))
+            using (var reader = new Library.Compression.ZipCompression.FileArchiveZip(stream, Library.Interface.ArchiveMode.Read, new System.Collections.Generic.Dictionary<string, string?>()))
                 files = reader.ListFiles(null);
 
             Assert.That(files, Is.EquivalentTo(new[] { "a.txt", "b.txt" }), "SharpCompress should read the archive");

@@ -134,7 +134,7 @@ public class SslCertificateValidatorTests
         var validator = new SslCertificateValidator(true, null, false);
 
         var result = validator.ValidateServerCertificate(
-            null, caPair.Certificate, null, SslPolicyErrors.None);
+            null!, caPair.Certificate, null, SslPolicyErrors.None); // The sender is not used; the test passes null on purpose
 
         Assert.IsTrue(result);
     }
@@ -146,7 +146,7 @@ public class SslCertificateValidatorTests
         var validator = new SslCertificateValidator(true, null, false);
 
         var result = validator.ValidateServerCertificate(
-            null, expired, null, SslPolicyErrors.RemoteCertificateChainErrors);
+            null!, expired, null, SslPolicyErrors.RemoteCertificateChainErrors); // The sender is not used; the test passes null on purpose
 
         Assert.IsTrue(result);
     }
@@ -158,7 +158,7 @@ public class SslCertificateValidatorTests
         var validator = new SslCertificateValidator(true, null, false);
 
         var result = validator.ValidateServerCertificate(
-            null, caPair.Certificate, null, SslPolicyErrors.RemoteCertificateNameMismatch);
+            null!, caPair.Certificate, null, SslPolicyErrors.RemoteCertificateNameMismatch); // The sender is not used; the test passes null on purpose
 
         Assert.IsTrue(result);
     }
@@ -176,7 +176,7 @@ public class SslCertificateValidatorTests
         var validator = new SslCertificateValidator(false, null, false);
 
         var result = validator.ValidateServerCertificate(
-            null, caPair.Certificate, null, SslPolicyErrors.None);
+            null!, caPair.Certificate, null, SslPolicyErrors.None); // The sender is not used; the test passes null on purpose
 
         Assert.IsFalse(result);
     }
@@ -192,7 +192,7 @@ public class SslCertificateValidatorTests
         var validator = new SslCertificateValidator(false, null, true);
 
         var result = validator.ValidateServerCertificate(
-            null, caPair.Certificate, null, SslPolicyErrors.None);
+            null!, caPair.Certificate, null, SslPolicyErrors.None); // The sender is not used; the test passes null on purpose
 
         Assert.IsFalse(result);
     }
@@ -209,7 +209,7 @@ public class SslCertificateValidatorTests
         var validator = new SslCertificateValidator(false, new[] { hash }, false);
 
         var result = validator.ValidateServerCertificate(
-            null, caPair.Certificate, null, SslPolicyErrors.RemoteCertificateNameMismatch);
+            null!, caPair.Certificate, null, SslPolicyErrors.RemoteCertificateNameMismatch); // The sender is not used; the test passes null on purpose
 
         Assert.IsTrue(result);
     }
@@ -224,7 +224,7 @@ public class SslCertificateValidatorTests
         var validator = new SslCertificateValidator(false, new[] { hash }, false);
 
         var result = validator.ValidateServerCertificate(
-            null, expired, null, SslPolicyErrors.RemoteCertificateChainErrors);
+            null!, expired, null, SslPolicyErrors.RemoteCertificateChainErrors); // The sender is not used; the test passes null on purpose
 
         Assert.IsFalse(result);
     }
@@ -238,7 +238,7 @@ public class SslCertificateValidatorTests
         var validator = new SslCertificateValidator(false, new[] { "00FF00FF00FF" }, false);
 
         var result = validator.ValidateServerCertificate(
-            null, expired, null, SslPolicyErrors.None);
+            null!, expired, null, SslPolicyErrors.None); // The sender is not used; the test passes null on purpose
 
         Assert.IsFalse(result);
     }
@@ -252,7 +252,7 @@ public class SslCertificateValidatorTests
         var validator = new SslCertificateValidator(false, new[] { hash }, false);
 
         var result = validator.ValidateServerCertificate(
-            null, caPair.Certificate, null, SslPolicyErrors.None);
+            null!, caPair.Certificate, null, SslPolicyErrors.None); // The sender is not used; the test passes null on purpose
 
         Assert.IsTrue(result);
     }
@@ -266,7 +266,7 @@ public class SslCertificateValidatorTests
         var validator = new SslCertificateValidator(false, new[] { "", "   ", realHash }, false);
 
         var result = validator.ValidateServerCertificate(
-            null, caPair.Certificate, null, SslPolicyErrors.None);
+            null!, caPair.Certificate, null, SslPolicyErrors.None); // The sender is not used; the test passes null on purpose
 
         Assert.IsTrue(result);
     }
@@ -282,7 +282,7 @@ public class SslCertificateValidatorTests
         var validator = new SslCertificateValidator(false, null, false);
 
         var result = validator.ValidateServerCertificate(
-            null, expired, null, SslPolicyErrors.None);
+            null!, expired, null, SslPolicyErrors.None); // The sender is not used; the test passes null on purpose
 
         Assert.IsFalse(result);
     }
@@ -294,7 +294,7 @@ public class SslCertificateValidatorTests
         var validator = new SslCertificateValidator(false, null, false);
 
         var result = validator.ValidateServerCertificate(
-            null, future, null, SslPolicyErrors.None);
+            null!, future, null, SslPolicyErrors.None); // The sender is not used; the test passes null on purpose
 
         Assert.IsFalse(result);
     }
@@ -314,7 +314,7 @@ public class SslCertificateValidatorTests
 
         var inner = AssertThrowsInvalidCert(() =>
             validator.ValidateServerCertificate(
-                null, caPair.Certificate, null, SslPolicyErrors.RemoteCertificateNameMismatch));
+                null!, caPair.Certificate, null, SslPolicyErrors.RemoteCertificateNameMismatch)); // The sender is not used; the test passes null on purpose
 
         Assert.AreEqual(expectedHash, inner.Certificate);
         Assert.AreEqual(SslPolicyErrors.RemoteCertificateNameMismatch, inner.SslError);
@@ -331,7 +331,7 @@ public class SslCertificateValidatorTests
 
         var inner = AssertThrowsInvalidCert(() =>
             validator.ValidateServerCertificate(
-                null, caPair.Certificate, null, SslPolicyErrors.RemoteCertificateChainErrors));
+                null!, caPair.Certificate, null, SslPolicyErrors.RemoteCertificateChainErrors)); // The sender is not used; the test passes null on purpose
 
         Assert.AreEqual(expectedHash, inner.Certificate);
         Assert.AreEqual(SslPolicyErrors.RemoteCertificateChainErrors, inner.SslError);
@@ -361,7 +361,7 @@ public class SslCertificateValidatorTests
         // The validator throws ArgumentNullException inside the try block, which the
         // outer catch-all wraps in a generic Exception.
         var ex = Assert.Throws<Exception>(() =>
-            validator.ValidateServerCertificate(null, null, null, SslPolicyErrors.None));
+            validator.ValidateServerCertificate(null!, null, null, SslPolicyErrors.None)); // The test passes null on purpose
         Assert.IsNotNull(ex);
         Assert.IsInstanceOf<ArgumentNullException>(ex!.InnerException);
     }
@@ -379,7 +379,7 @@ public class SslCertificateValidatorTests
 
         AssertThrowsInvalidCert(() =>
             validator.ValidateServerCertificate(
-                null, caPair.Certificate, null, SslPolicyErrors.RemoteCertificateNameMismatch));
+                null!, caPair.Certificate, null, SslPolicyErrors.RemoteCertificateNameMismatch)); // The sender is not used; the test passes null on purpose
     }
 
     [Test]
@@ -392,7 +392,7 @@ public class SslCertificateValidatorTests
 
         AssertThrowsInvalidCert(() =>
             validator.ValidateServerCertificate(
-                null, caPair.Certificate, null, SslPolicyErrors.RemoteCertificateChainErrors));
+                null!, caPair.Certificate, null, SslPolicyErrors.RemoteCertificateChainErrors)); // The sender is not used; the test passes null on purpose
     }
 
     [Test]
@@ -428,7 +428,7 @@ public class SslCertificateValidatorTests
         // A chain error must still be rejected because the chain status is not revocation-only.
         AssertThrowsInvalidCert(() =>
             validator.ValidateServerCertificate(
-                null, caPair.Certificate, chain, SslPolicyErrors.RemoteCertificateChainErrors));
+                null!, caPair.Certificate, chain, SslPolicyErrors.RemoteCertificateChainErrors)); // The sender is not used; the test passes null on purpose
     }
 
     [Test]
@@ -459,7 +459,7 @@ public class SslCertificateValidatorTests
 
         AssertThrowsInvalidCert(() =>
             validator.ValidateServerCertificate(
-                null, caPair.Certificate, chain, SslPolicyErrors.RemoteCertificateChainErrors));
+                null!, caPair.Certificate, chain, SslPolicyErrors.RemoteCertificateChainErrors)); // The sender is not used; the test passes null on purpose
     }
 
     [Test]
@@ -472,7 +472,7 @@ public class SslCertificateValidatorTests
 
         AssertThrowsInvalidCert(() =>
             validator.ValidateServerCertificate(
-                null, caPair.Certificate, null, SslPolicyErrors.RemoteCertificateChainErrors));
+                null!, caPair.Certificate, null, SslPolicyErrors.RemoteCertificateChainErrors)); // The sender is not used; the test passes null on purpose
     }
 
     #endregion
@@ -489,7 +489,7 @@ public class SslCertificateValidatorTests
 
         AssertThrowsInvalidCert(() =>
             validator.ValidateServerCertificate(
-                null, caPair.Certificate, null, SslPolicyErrors.RemoteCertificateChainErrors));
+                null!, caPair.Certificate, null, SslPolicyErrors.RemoteCertificateChainErrors)); // The sender is not used; the test passes null on purpose
     }
 
     #endregion
