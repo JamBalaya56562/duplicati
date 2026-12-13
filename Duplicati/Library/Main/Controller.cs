@@ -53,7 +53,7 @@ namespace Duplicati.Library.Main
         /// <summary>
         /// The optional secret provider, if none provided in options
         /// </summary>
-        public ISecretProvider SecretProvider { get; private set; }
+        public ISecretProvider? SecretProvider { get; private set; }
         /// <summary>
         /// The destination for all output messages during execution
         /// </summary>
@@ -64,7 +64,7 @@ namespace Duplicati.Library.Main
         /// <summary>
         /// The current executing task
         /// </summary>
-        private ITaskControl m_currentTaskControl = null;
+        private ITaskControl? m_currentTaskControl = null;
 
         /// <summary>
         /// Guards the current task control together with the requests kept for it
@@ -101,12 +101,12 @@ namespace Duplicati.Library.Main
         /// <summary>
         /// The current backend manager
         /// </summary>
-        private IBackendManager m_currentBackendManager = null;
+        private IBackendManager? m_currentBackendManager = null;
 
         /// <summary>
         /// If not null, active locale change that needs to be reset
         /// </summary>
-        private LocaleChange m_localeChange = null;
+        private LocaleChange? m_localeChange = null;
 
         /// <summary>
         /// The handle for the report modules loaded for the current operation. Set in
@@ -114,7 +114,7 @@ namespace Duplicati.Library.Main
         /// <see cref="OperationCompleteAsync"/> so the completion callbacks fire before the
         /// module instances themselves are disposed.
         /// </summary>
-        private ReportModuleController.ReportModulesHandle ReportModulesHandler;
+        private ReportModuleController.ReportModulesHandle? ReportModulesHandler;
 
         /// <summary>
         /// The ID of the job log entry holding the results of the current operation, or -1 if none was written.
@@ -130,12 +130,12 @@ namespace Duplicati.Library.Main
         /// <summary>
         /// Callback method invoked when an operation is started
         /// </summary>
-        public Action<IBasicResults> OnOperationStarted { get; set; }
+        public Action<IBasicResults>? OnOperationStarted { get; set; }
 
         /// <summary>
         /// Callback method invoked when an operation is completed
         /// </summary>
-        public Action<IBasicResults, Exception> OnOperationCompleted { get; set; }
+        public Action<IBasicResults, Exception?>? OnOperationCompleted { get; set; }
 
         /// <summary>
         /// The names of the options that stop the operation when they are not supported, instead of
@@ -143,24 +143,25 @@ namespace Duplicati.Library.Main
         /// a misspelled option does not run the operation without it, while saved jobs and the
         /// options of modules that are not loaded keep working elsewhere.
         /// </summary>
-        public IReadOnlySet<string> RejectUnsupportedOptions { get; set; }
+        public IReadOnlySet<string>? RejectUnsupportedOptions { get; set; }
 
         /// <summary>
         /// The names of the options that the caller handles itself, such as the options of the
         /// command line tool, so they are not reported as unsupported.
         /// </summary>
-        public IReadOnlySet<string> OptionsHandledByCaller { get; set; }
+        public IReadOnlySet<string>? OptionsHandledByCaller { get; set; }
 
         /// <summary>
         /// Constructs a new interface for performing backup and restore operations
         /// </summary>
         /// <param name="backendUrl">The url for the backend to use</param>
         /// <param name="options">All required options</param>
-        public Controller(string backendUrl, Dictionary<string, string> options, IMessageSink messageSink)
+        public Controller(string backendUrl, Dictionary<string, string?> options, IMessageSink? messageSink)
         {
             m_backendUrl = backendUrl;
             m_options = new Options(options);
-            m_messageSink = messageSink;
+            // Without a sink the messages go nowhere, and a sink can still be appended
+            m_messageSink = messageSink ?? new MultiMessageSink();
         }
 
         /// <inheritdoc />
@@ -174,7 +175,7 @@ namespace Duplicati.Library.Main
         }
 
         /// <inheritdoc />
-        public Task SetSecretProviderAsync(ISecretProvider secretProvider)
+        public Task SetSecretProviderAsync(ISecretProvider? secretProvider)
         {
             SecretProvider = secretProvider;
             return Task.CompletedTask;
@@ -183,17 +184,17 @@ namespace Duplicati.Library.Main
         /// <summary>
         /// The provider that supplies a backup with the paths that changed since the previous backup, if any
         /// </summary>
-        public IChangeListProvider ChangeListProvider { get; private set; }
+        public IChangeListProvider? ChangeListProvider { get; private set; }
 
         /// <inheritdoc />
-        public Task SetChangeListProviderAsync(IChangeListProvider changeListProvider)
+        public Task SetChangeListProviderAsync(IChangeListProvider? changeListProvider)
         {
             ChangeListProvider = changeListProvider;
             return Task.CompletedTask;
         }
 
         /// <inheritdoc />
-        public async Task<IBackupResults> BackupAsync(string[] inputsources, IFilter inputFilter = null)
+        public async Task<IBackupResults> BackupAsync(string[] inputsources, IFilter? inputFilter = null)
         {
             UsageReporter.Reporter.Report("USE_BACKEND", new Library.Utility.RelaxedUri(m_backendUrl).Scheme);
             UsageReporter.Reporter.Report("USE_COMPRESSION", m_options.CompressionModule);
@@ -307,7 +308,7 @@ namespace Duplicati.Library.Main
         }
 
         /// <inheritdoc />
-        public async Task<IRestoreResults> RestoreAsync(string[] paths, IFilter inputFilter = null)
+        public async Task<IRestoreResults> RestoreAsync(string[]? paths, IFilter? inputFilter = null)
         {
             return await RunActionAsync(new RestoreResults(), null, inputFilter, new { paths }, static async config =>
             {
@@ -329,7 +330,8 @@ namespace Duplicati.Library.Main
 
                     // Remote destination
                     ? await DynamicLoader.RestoreDestinationProviderLoader.GetRestoreDestinationProvider(
-                        config.Options.Restorepath.Substring(1),
+                        // It starts with @, so it is set
+                        config.Options.Restorepath!.Substring(1),
                         config.Options.RawOptions,
                         config.Result.TaskControl.ProgressToken)
                         .ConfigureAwait(false)
@@ -364,7 +366,7 @@ namespace Duplicati.Library.Main
         }
 
         /// <inheritdoc />
-        public async Task<IRestoreControlFilesResults> RestoreControlFilesAsync(IEnumerable<string> files = null, IFilter inputFilter = null)
+        public async Task<IRestoreControlFilesResults> RestoreControlFilesAsync(IEnumerable<string>? files = null, IFilter? inputFilter = null)
         {
             return await RunActionAsync(new RestoreControlFilesResults(), null, inputFilter, new { files }, static config =>
                 new Operation.RestoreControlFilesHandler(config.Options, config.Result)
@@ -382,7 +384,7 @@ namespace Duplicati.Library.Main
         }
 
         /// <inheritdoc />
-        public async Task<IRepairResults> RepairAsync(IFilter inputFilter = null)
+        public async Task<IRepairResults> RepairAsync(IFilter? inputFilter = null)
         {
             return await RunActionAsync(new RepairResults(), null, inputFilter, false, static config =>
                 new Operation.RepairHandler(config.Options, config.Result)
@@ -403,19 +405,19 @@ namespace Duplicati.Library.Main
             ).ConfigureAwait(false);
 
         /// <inheritdoc />
-        public async Task<IListFolderResults> ListFolderAsync(string[] folders, long offset, long limit, bool extendedData, bool pageRoots = false)
+        public async Task<IListFolderResults> ListFolderAsync(string[]? folders, long offset, long limit, bool extendedData, bool pageRoots = false)
             => await RunActionAsync(new ListFolderResults(), null, null, new { folders, offset, limit, extendedData, pageRoots }, static config =>
                 Operation.ListFolderHandler.RunAsync(config.Options, config.Result, config.Context.folders, config.Context.offset, config.Context.limit, config.Context.extendedData, config.Context.pageRoots)
             ).ConfigureAwait(false);
 
         /// <inheritdoc />
-        public async Task<IListFileVersionsResults> ListFileVersionsAsync(string[] files, long offset, long limit)
+        public async Task<IListFileVersionsResults> ListFileVersionsAsync(string[]? files, long offset, long limit)
             => await RunActionAsync(new ListFileVersionsResults(), null, null, new { files, offset, limit }, static config =>
                 Operation.ListFileVersionsHandler.RunAsync(config.Options, config.Result, config.Context.files, config.Context.offset, config.Context.limit)
             ).ConfigureAwait(false);
 
         /// <inheritdoc />
-        public async Task<ISearchFilesResults> SearchEntriesAsync(string[] pathprefixes, IFilter inputFilter, bool caseSensitive, long offset, long limit, bool returnExtendedData, bool searchMetadata)
+        public async Task<ISearchFilesResults> SearchEntriesAsync(string[]? pathprefixes, IFilter? inputFilter, bool caseSensitive, long offset, long limit, bool returnExtendedData, bool searchMetadata)
             => await RunActionAsync(new SearchFilesResults(), null, inputFilter, new { pathprefixes, caseSensitive, offset, limit, returnExtendedData, searchMetadata }, static config =>
                 Operation.SearchEntriesHandler.RunAsync(config.Options, config.Result, config.Context.pathprefixes, config.Filter, config.Context.caseSensitive, config.Context.offset, config.Context.limit, config.Context.returnExtendedData, config.Context.searchMetadata)
             ).ConfigureAwait(false);
@@ -425,11 +427,11 @@ namespace Duplicati.Library.Main
             => ListAsync(null, null);
 
         /// <inheritdoc />
-        public Task<IListResults> ListAsync(string filterstring)
+        public Task<IListResults> ListAsync(string? filterstring)
             => ListAsync(filterstring == null ? null : new string[] { filterstring }, null);
 
         /// <inheritdoc />
-        public async Task<IListResults> ListAsync(IEnumerable<string> filterstrings, IFilter inputFilter)
+        public async Task<IListResults> ListAsync(IEnumerable<string>? filterstrings, IFilter? inputFilter)
         {
             return await RunActionAsync(new ListResults(), null, inputFilter, new { filterstrings }, static config =>
                 new Operation.ListFilesHandler(config.Options, config.Result)
@@ -438,7 +440,7 @@ namespace Duplicati.Library.Main
         }
 
         /// <inheritdoc />
-        public async Task<IListResults> ListControlFilesAsync(IEnumerable<string> filterstrings, IFilter inputFilter)
+        public async Task<IListResults> ListControlFilesAsync(IEnumerable<string>? filterstrings, IFilter? inputFilter)
         {
             return await RunActionAsync(new ListResults(), null, inputFilter, new { filterstrings }, static config =>
                 new Operation.ListControlFilesHandler(config.Options, config.Result)
@@ -452,7 +454,7 @@ namespace Duplicati.Library.Main
             return await RunActionAsync(new ListRemoteResults(), null, null, false, static async config =>
             {
                 using var tf = File.Exists(config.Options.Dbpath) ? null : new TempFile();
-                await using var db = await LocalDatabase.CreateLocalDatabaseAsync(((string)tf) ?? config.Options.Dbpath, "list-remote", true, null, config.Result.TaskControl.ProgressToken).ConfigureAwait(false);
+                await using var db = await LocalDatabase.CreateLocalDatabaseAsync(((string?)tf) ?? config.Options.Dbpath!, "list-remote", true, null, config.Result.TaskControl.ProgressToken).ConfigureAwait(false);
                 config.Result.SetResult(await config.BackendManager.ListAsync(null, CancellationToken.None).ConfigureAwait(false));
             }).ConfigureAwait(false);
         }
@@ -466,9 +468,8 @@ namespace Duplicati.Library.Main
                 {
                     // Only delete files that match the expected pattern and prefix
                     var list = (await config.BackendManager.ListAsync(null, config.Result.TaskControl.ProgressToken).ConfigureAwait(false))
-                        .Select(x => Volumes.VolumeBase.ParseFilename(x))
-                        .Where(x => x != null)
-                        .Where(x => x.Prefix == config.Options.Prefix)
+                        .Select(x => (File: x, Volume: Volumes.VolumeBase.ParseFilename(x)))
+                        .Where(x => x.Volume != null && x.Volume.Prefix == config.Options.Prefix)
                         .ToList();
 
                     // If the local database is available, we will use it to avoid deleting unrelated files
@@ -548,7 +549,7 @@ namespace Duplicati.Library.Main
         }
 
         /// <inheritdoc />
-        public async Task<IRecreateDatabaseResults> UpdateDatabaseWithVersionsAsync(IFilter inputFilter = null)
+        public async Task<IRecreateDatabaseResults> UpdateDatabaseWithVersionsAsync(IFilter? inputFilter = null)
         {
             return await RunActionAsync(new RecreateDatabaseResults(), null, inputFilter, false, static async config =>
             {
@@ -568,7 +569,7 @@ namespace Duplicati.Library.Main
         }
 
         /// <inheritdoc />
-        public async Task<IListChangesResults> ListChangesAsync(string baseVersion, string targetVersion, IEnumerable<string> filterstrings = null, IFilter inputFilter = null, Action<IListChangesResults, IEnumerable<Tuple<ListChangesChangeType, ListChangesElementType, string>>> callback = null)
+        public async Task<IListChangesResults> ListChangesAsync(string? baseVersion, string? targetVersion, IEnumerable<string>? filterstrings = null, IFilter? inputFilter = null, Action<IListChangesResults, IEnumerable<Tuple<ListChangesChangeType, ListChangesElementType, string>>>? callback = null)
         {
 
             return await RunActionAsync(new ListChangesResults(), null, inputFilter, new { baseVersion, targetVersion, filterstrings, callback }, async static config =>
@@ -578,7 +579,7 @@ namespace Duplicati.Library.Main
         }
 
         /// <inheritdoc />
-        public async Task<IListAffectedResults> ListAffectedAsync(List<string> args, Action<IListAffectedResults> callback = null)
+        public async Task<IListAffectedResults> ListAffectedAsync(List<string>? args, Action<IListAffectedResults>? callback = null)
         {
             return await RunActionAsync(new ListAffectedResults(), null, null, new { args, callback }, static config =>
                 new Operation.ListAffected(config.Options, config.Result)
@@ -587,7 +588,7 @@ namespace Duplicati.Library.Main
         }
 
         /// <inheritdoc />
-        public async Task<IListRestoreVolumesResults> ListRestoreVolumesAsync(string[] paths, IFilter filter = null)
+        public async Task<IListRestoreVolumesResults> ListRestoreVolumesAsync(string[]? paths, IFilter? filter = null)
         {
             return await RunActionAsync(new ListRestoreVolumesResults(), null, filter, new { paths }, static config =>
                 new Operation.ListRestoreVolumesHandler(config.Options, config.Result)
@@ -596,7 +597,7 @@ namespace Duplicati.Library.Main
         }
 
         /// <inheritdoc />
-        public async Task<IUnfreezeResults> UnfreezeAsync(string[] paths, IFilter filter = null)
+        public async Task<IUnfreezeResults> UnfreezeAsync(string[]? paths, IFilter? filter = null)
         {
             return await RunActionAsync(new UnfreezeResults(), null, filter, new { paths }, static config =>
                 new Operation.UnfreezeHandler(config.Options, config.Result)
@@ -617,7 +618,7 @@ namespace Duplicati.Library.Main
         }
 
         /// <inheritdoc />
-        public async Task<IRestoreTestResults> RestoreTestAsync(IFilter inputFilter = null)
+        public async Task<IRestoreTestResults> RestoreTestAsync(IFilter? inputFilter = null)
         {
             return await RunActionAsync(new RestoreTestResults(), null, inputFilter, false, static config =>
                 new Operation.RestoreTestHandler(config.Options, config.Result)
@@ -626,7 +627,7 @@ namespace Duplicati.Library.Main
         }
 
         /// <inheritdoc />
-        public async Task<ITestFilterResults> TestFilterAsync(string[] paths, IFilter inputFilter = null)
+        public async Task<ITestFilterResults> TestFilterAsync(string[] paths, IFilter? inputFilter = null)
         {
             m_options.RawOptions["dry-run"] = "true";
             m_options.RawOptions["dbpath"] = "INVALID!";
@@ -655,16 +656,16 @@ namespace Duplicati.Library.Main
         }
 
         /// <inheritdoc />
-        public async Task<IPurgeFilesResults> PurgeFilesAsync(IFilter inputFilter)
+        public async Task<IPurgeFilesResults> PurgeFilesAsync(string[]? paths, IFilter? inputFilter)
         {
-            return await RunActionAsync(new PurgeFilesResults(), null, inputFilter, false, static config =>
+            return await RunActionAsync(new PurgeFilesResults(), paths, inputFilter, false, static config =>
                 new Operation.PurgeFilesHandler(config.Options, config.Result)
-                    .RunAsync(config.BackendManager, config.Filter)
+                    .RunAsync(config.BackendManager, config.Paths, config.Filter)
             ).ConfigureAwait(false);
         }
 
         /// <inheritdoc />
-        public async Task<IListBrokenFilesResults> ListBrokenFilesAsync(IFilter inputFilter, Func<long, DateTime, long, string, long, bool> callbackhandler = null)
+        public async Task<IListBrokenFilesResults> ListBrokenFilesAsync(IFilter? inputFilter, Func<long, DateTime, long, string, long, bool>? callbackhandler = null)
         {
             return await RunActionAsync(new ListBrokenFilesResults(), null, inputFilter, new { callbackhandler }, static config =>
                 new Operation.ListBrokenFilesHandler(config.Options, config.Result)
@@ -673,7 +674,7 @@ namespace Duplicati.Library.Main
         }
 
         /// <inheritdoc />
-        public async Task<IPurgeBrokenFilesResults> PurgeBrokenFilesAsync(IFilter inputFilter)
+        public async Task<IPurgeBrokenFilesResults> PurgeBrokenFilesAsync(IFilter? inputFilter)
         {
             return await RunActionAsync(new PurgeBrokenFilesResults(), null, inputFilter, false, static config =>
                 new Operation.PurgeBrokenFilesHandler(config.Options, config.Result)
@@ -687,7 +688,7 @@ namespace Duplicati.Library.Main
             m_options.RawOptions["send-mail-level"] = "all";
             m_options.RawOptions["send-mail-any-operation"] = "true";
             const string sendMailModuleKey = "sendmail";
-            m_options.RawOptions.TryGetValue("send-mail-to", out string targetmail);
+            m_options.RawOptions.TryGetValue("send-mail-to", out var targetmail);
             if (string.IsNullOrWhiteSpace(targetmail))
                 throw new Exception(string.Format("No email specified, please use --{0}", "send-mail-to"));
 
@@ -701,7 +702,8 @@ namespace Duplicati.Library.Main
             );
 
             /// Forward all messages from the email module to the message sink
-            var filtertag = Logging.Log.LogTagFromType(DynamicLoader.GenericLoader.GetModule(sendMailModuleKey).GetType());
+            // The send mail module is built in
+            var filtertag = Logging.Log.LogTagFromType(DynamicLoader.GenericLoader.GetModule(sendMailModuleKey)!.GetType());
             using (Logging.Log.StartScope(m_messageSink.WriteMessage, x => x.FilterTag.Contains(filtertag)))
             {
                 return await RunActionAsync(new SendMailResults(), null, null, false, static config =>
@@ -714,7 +716,24 @@ namespace Duplicati.Library.Main
             }
         }
 
-        public async Task<ISyncResults> SyncAsync(string[] sourcePaths, IFilter filter)
+        /// <summary>
+        /// Prevents a missing destination folder from being created by a sync when that would be wrong:
+        /// a dry run does not write anything, and a run that relies on the local state only uploads what
+        /// changed, so a folder that has gone away would come back with only a part of the files.
+        /// </summary>
+        /// <param name="target">The destination</param>
+        /// <param name="options">The options the backend manager of the destination uses</param>
+        /// <param name="cancellationToken">The cancellation token</param>
+        /// <returns>An awaitable task</returns>
+        private static async Task DisableFolderCreationIfUnsafeAsync(Operation.Sync.SyncTarget target, Options options, CancellationToken cancellationToken)
+        {
+            if (target.DryRun
+                || (target.StateMode == SyncRemoteState.UseLocalState && !options.SyncRecheck
+                    && await target.Database.HasAnyInventoryAsync(cancellationToken).ConfigureAwait(false)))
+                options.RawOptions["disable-autocreate-folder"] = "true";
+        }
+
+        public async Task<ISyncResults> SyncAsync(string[] sourcePaths, IFilter? filter)
         {
             SourceProviderFactory.EnableMetadataStorageIfRequiredBySources(sourcePaths, m_options.RawOptions, true);
             SourceProviderFactory.EnableCaseSensitiveFiltersIfRequiredBySources(sourcePaths, m_options.RawOptions, true);
@@ -739,11 +758,13 @@ namespace Duplicati.Library.Main
                         options.SyncRemoteState,
                         options.Dryrun));
 
+                    var targetsOptions = new List<Options> { options };
+
                     // The additional destinations of --remote-sync-json-config receive the same files
                     var remoteSync = Operation.RemoteSyncConfig.Parse(options, config.BackendUrl, problemsAreErrors: false);
                     foreach (var dest in (remoteSync?.Destinations ?? []).Where(x => x.IsUsable))
                     {
-                        Backend.BackendManager manager = null;
+                        Backend.BackendManager? manager = null;
                         try
                         {
                             var targetOptions = new Options(Operation.RemoteSyncConfig.BuildTargetOptions(options.RawOptions, dest.Target));
@@ -754,6 +775,7 @@ namespace Duplicati.Library.Main
                                 dest.DisplayDestination,
                                 dest.Target.Force ? SyncRemoteState.BlindlyUpload : options.SyncRemoteState,
                                 options.Dryrun || dest.Target.DryRun));
+                            targetsOptions.Add(targetOptions);
                         }
                         catch (Exception ex)
                         {
@@ -762,9 +784,14 @@ namespace Duplicati.Library.Main
                         }
                     }
 
-                    using var sourceProvider = await SourceProviderFactory.GetSourceProviderAsync(config.Paths, options, ct).ConfigureAwait(false);
+                    // This is done after the loop, as the additional destinations start from a copy of the options of the primary one
+                    foreach (var (target, targetOptions) in targets.Zip(targetsOptions))
+                        await DisableFolderCreationIfUnsafeAsync(target, targetOptions, ct).ConfigureAwait(false);
+
+                    // A sync is always given its source paths
+                    using var sourceProvider = await SourceProviderFactory.GetSourceProviderAsync(config.Paths!, options, ct).ConfigureAwait(false);
                     var summary = await new Operation.Sync.SyncHandler(options, result.OperationProgressUpdater)
-                        .RunAsync(sourceProvider, config.Paths, targets, config.Filter, options.SyncMaxDepth, reportPhases: true, onTargetStarted: null, ct)
+                        .RunAsync(sourceProvider, config.Paths!, targets, config.Filter, options.SyncMaxDepth, reportPhases: true, onTargetStarted: null, ct)
                         .ConfigureAwait(false);
 
                     // Flush the counters into the results so callers (CLI, IPC, web UI) see them
@@ -796,15 +823,15 @@ namespace Duplicati.Library.Main
             )).ConfigureAwait(false);
 
         /// <inheritdoc />
-        public async Task<IListFolderResults> ListSyncFolderAsync(string[] sourcePaths, string[] folders, long offset, long limit)
+        public async Task<IListFolderResults> ListSyncFolderAsync(string[] sourcePaths, string[]? folders, long offset, long limit)
             => await RunSyncDatabaseActionAsync(() => RunActionAsync(new ListFolderResults(), null, null, new { sourcePaths, folders, offset, limit }, static config =>
                 Operation.Sync.SyncRestoreHandler.ListFolderAsync(config.Options, config.Result, config.BackendManager, config.Context.sourcePaths, config.Context.folders, config.Context.offset, config.Context.limit)
             )).ConfigureAwait(false);
 
         /// <inheritdoc />
-        public async Task<IRestoreResults> SyncRestoreAsync(string[] sourcePaths, string[] paths)
-            => await RunSyncDatabaseActionAsync(() => RunActionAsync(new RestoreResults(), null, null, new { sourcePaths, paths }, static config =>
-                Operation.Sync.SyncRestoreHandler.RestoreAsync(config.Options, config.Result, config.BackendManager, config.Context.sourcePaths, config.Context.paths)
+        public async Task<IRestoreResults> SyncRestoreAsync(string[] sourcePaths, string[]? paths, IFilter? inputFilter)
+            => await RunSyncDatabaseActionAsync(() => RunActionAsync(new RestoreResults(), null, inputFilter, new { sourcePaths, paths }, static config =>
+                Operation.Sync.SyncRestoreHandler.RestoreAsync(config.Options, config.Result, config.BackendManager, config.Context.sourcePaths, config.Context.paths, config.Filter)
             )).ConfigureAwait(false);
 
         /// <summary>
@@ -839,13 +866,13 @@ namespace Duplicati.Library.Main
             TRes Result,
             TCon Context,
             string BackendUrl,
-            string[] Paths,
+            string[]? Paths,
             Options Options,
-            IFilter Filter,
+            IFilter? Filter,
             IBackendManager BackendManager,
             ControllerMultiLogTarget LogTarget);
 
-        private async Task<TRes> RunActionAsync<TRes, TCon>(TRes result, string[] paths, IFilter filter, TCon context, Func<RunActionData<TRes, TCon>, Task> method)
+        private async Task<TRes> RunActionAsync<TRes, TCon>(TRes result, string[]? paths, IFilter? filter, TCon context, Func<RunActionData<TRes, TCon>, Task> method)
             where TRes : ISetCommonOptions, ITaskControlProvider, Logging.ILogDestination, IBasicResults, IBackendWriterProvider
         {
             OnOperationStarted?.Invoke(result);
@@ -926,13 +953,15 @@ namespace Duplicati.Library.Main
                         {
                             m_uploadSchedule = ThrottleSchedule.Parse(m_options.ThrottleUploadSchedule, "throttle-upload-schedule");
                             m_downloadSchedule = ThrottleSchedule.Parse(m_options.ThrottleDownloadSchedule, "throttle-download-schedule");
+                            m_uploadNetworks = ThrottleNetworks.Parse(m_options.ThrottleUploadNetworks, "throttle-upload-networks");
+                            m_downloadNetworks = ThrottleNetworks.Parse(m_options.ThrottleDownloadNetworks, "throttle-download-networks");
                             m_currentBackendManager = backend;
-                            ApplyThrottle();
+                            UpdateNetworkAndApplyThrottle();
 
-                            // The limits of a schedule change with the time of day, also while the operation runs
-                            using var throttleTimer = m_uploadSchedule == null && m_downloadSchedule == null
+                            // The limits change with the time of day and the network, also while the operation runs
+                            using var throttleTimer = m_uploadSchedule == null && m_downloadSchedule == null && m_uploadNetworks == null && m_downloadNetworks == null
                                 ? null
-                                : new Timer(_ => ApplyThrottle(), null, ThrottleScheduleCheckInterval, ThrottleScheduleCheckInterval);
+                                : new Timer(_ => UpdateNetworkAndApplyThrottle(), null, ThrottleScheduleCheckInterval, ThrottleScheduleCheckInterval);
                             var config = new RunActionData<TRes, TCon>(result, context, m_backendUrl, paths, m_options, filter, backend, logTarget);
                             await method(config).ConfigureAwait(false);
                         }
@@ -1218,7 +1247,7 @@ namespace Duplicati.Library.Main
         /// <param name="options">The options to push the filter into</param>
         /// <param name="filter">The filter to push</param>
         /// <returns>A disposable that removes the key when disposed</returns>
-        internal static IDisposable PushFilterToOptions(Options options, IFilter filter)
+        internal static IDisposable PushFilterToOptions(Options options, IFilter? filter)
             => PushFilterToOptions(options, filter, out var _);
         /// <summary>
         /// Temporarily pushes the filter into the raw options so modules can read it.
@@ -1227,7 +1256,7 @@ namespace Duplicati.Library.Main
         /// <param name="options">The options to push the filter into</param>
         /// <param name="filter">The filter to push</param>
         /// <returns>A disposable that removes the key when disposed</returns>
-        internal static IDisposable PushFilterToOptions(Options options, IFilter filter, out string filterString)
+        internal static IDisposable PushFilterToOptions(Options options, IFilter? filter, out string? filterString)
         {
             filterString = filter != null && !filter.Empty
                 ? string.Join(Path.PathSeparator.ToString(), FilterExpression.Serialize(filter))
@@ -1247,7 +1276,7 @@ namespace Duplicati.Library.Main
             public void Dispose() => m_opts?.RawOptions.Remove("filter");
         }
 
-        private async Task OperationCompleteAsync(IBasicResults result, Exception exception, IFilter filter)
+        private async Task OperationCompleteAsync(IBasicResults result, Exception? exception, IFilter? filter)
         {
             using var _ = PushFilterToOptions(m_options, filter);
 
@@ -1296,13 +1325,17 @@ namespace Duplicati.Library.Main
             OnOperationCompleted?.Invoke(result, exception);
         }
 
-        private (string[] paths, IFilter filter) SetupCommonOptions(ISetCommonOptions result, string[] paths, IFilter filter, ControllerMultiLogTarget logTarget)
+        private (string[]? paths, IFilter? filter) SetupCommonOptions(ISetCommonOptions result, string[]? paths, IFilter? filter, ControllerMultiLogTarget logTarget)
         {
             m_options.MainAction = result.MainOperation;
 
             switch (m_options.MainAction)
             {
                 case OperationMode.Backup:
+                    break;
+
+                case OperationMode.Sync:
+                    // Decided for each destination when the sync starts, see DisableFolderCreationIfUnsafeAsync
                     break;
 
                 default:
@@ -1326,14 +1359,15 @@ namespace Duplicati.Library.Main
                 if (!active)
                     continue;
 
-                m_options.AddLoadedModule(DynamicLoader.GenericLoader.GetModule(m.Key));
+                // The key comes from the loaded modules
+                m_options.AddLoadedModule(DynamicLoader.GenericLoader.GetModule(m.Key)!);
             }
 
             // Store the URL connection options separately, as these should only be visible to modules implementing IConnectionModule
-            var conopts = new Dictionary<string, string>(m_options.RawOptions);
+            var conopts = new Dictionary<string, string?>(m_options.RawOptions);
             var qp = new Library.Utility.RelaxedUri(m_backendUrl).QueryParameters;
             foreach (var k in qp.Keys)
-                conopts[(string)k] = qp[(string)k];
+                conopts[(string)k!] = qp[(string)k!];
 
             // Make the filter read-n-write able in the generic modules
             using (PushFilterToOptions(m_options, filter, out var pristinefilter))
@@ -1342,7 +1376,7 @@ namespace Duplicati.Library.Main
                 // started before the report modules, so the remaining modules are still configured
                 // and started. Otherwise their OnFinish has nothing to report the failure with.
                 // A script asking to skip the run without a warning or error is not reported.
-                System.Runtime.ExceptionServices.ExceptionDispatchInfo startFailure = null;
+                System.Runtime.ExceptionServices.ExceptionDispatchInfo? startFailure = null;
                 foreach (var mx in m_options.LoadedModules)
                 {
                     if (mx is IConnectionModule)
@@ -1356,7 +1390,7 @@ namespace Duplicati.Library.Main
                         {
                             // A run-script-before script can change the options by printing them,
                             // so the changes are logged to show what the operation runs with
-                            var optionsBefore = IsRunScriptModule(mx) ? new Dictionary<string, string>(m_options.RawOptions, m_options.RawOptions.Comparer) : null;
+                            var optionsBefore = IsRunScriptModule(mx) ? new Dictionary<string, string?>(m_options.RawOptions, m_options.RawOptions.Comparer) : null;
                             var backendUrlBefore = m_backendUrl;
                             var pathsBefore = paths;
 
@@ -1384,13 +1418,13 @@ namespace Duplicati.Library.Main
 
                 // If the filters were changed by a module, read them back in
                 if (pristinefilter != m_options.RawOptions["filter"])
-                    filter = FilterExpression.Deserialize(m_options.RawOptions["filter"].Split([Path.PathSeparator.ToString()], StringSplitOptions.RemoveEmptyEntries));
+                    filter = FilterExpression.Deserialize((m_options.RawOptions["filter"] ?? string.Empty).Split([Path.PathSeparator.ToString()], StringSplitOptions.RemoveEmptyEntries));
             }
 
             if (!string.IsNullOrEmpty(m_options.Logfile))
             {
                 var path = Path.GetDirectoryName(Path.GetFullPath(m_options.Logfile));
-                if (!Directory.Exists(path))
+                if (!string.IsNullOrEmpty(path) && !Directory.Exists(path))
                     Directory.CreateDirectory(path);
 
                 logTarget.AddTarget(
@@ -1437,7 +1471,7 @@ namespace Duplicati.Library.Main
         /// <param name="backendUrlBefore">The remote URL before the script was run</param>
         /// <param name="pathsBefore">The local paths before the script was run</param>
         /// <param name="paths">The local paths after the script was run</param>
-        private void LogScriptChanges(Dictionary<string, string> optionsBefore, string backendUrlBefore, string[] pathsBefore, string[] paths)
+        private void LogScriptChanges(Dictionary<string, string?> optionsBefore, string backendUrlBefore, string[]? pathsBefore, string[]? paths)
         {
             if (!string.Equals(backendUrlBefore, m_backendUrl, StringComparison.Ordinal))
                 Logging.Log.WriteInformationMessage(LOGTAG, "ScriptChangedRemoteUrl", Strings.Controller.ScriptChangedRemoteUrl(Library.Utility.Utility.GetUrlWithoutCredentials(m_backendUrl)));
@@ -1508,7 +1542,7 @@ namespace Duplicati.Library.Main
         private async Task ApplySecretProviderAsync(CancellationToken cancellationToken)
         {
             var args = new[] { new Library.Utility.RelaxedUri(m_backendUrl) };
-            var provider = await SecretProviderHelper.ApplySecretProviderAsync([], args, m_options.RawOptions, TempFolder.SystemTempPath, SecretProvider, cancellationToken).ConfigureAwait(false);
+            var provider = await SecretProviderHelper.ApplySecretProviderAsync([], args, m_options.RawOptions, SecretProvider, cancellationToken).ConfigureAwait(false);
             // Write back the backend argument, if it was modified by the secret provider
             m_backendUrl = args[0].ToString();
 
@@ -1543,7 +1577,7 @@ namespace Duplicati.Library.Main
         /// <param name="options">The options that are given</param>
         /// <param name="name">The name of the option</param>
         /// <returns><c>true</c> if the option is in effect</returns>
-        private static bool IsOptionInEffect(IReadOnlyDictionary<string, ICommandLineArgument> supportedOptions, IReadOnlyDictionary<string, string> options, string name)
+        private static bool IsOptionInEffect(IReadOnlyDictionary<string, ICommandLineArgument?> supportedOptions, IReadOnlyDictionary<string, string?> options, string name)
         {
             if (!options.TryGetValue(name, out var value))
                 return false;
@@ -1562,7 +1596,7 @@ namespace Duplicati.Library.Main
         /// <param name="paths">The source paths, used to determine the options supported by source providers; null for operations without sources.</param>
         /// <param name="cancellationToken">The cancellation token</param>
         /// <returns>An awaitable task</returns>
-        private async Task ValidateOptionsAsync(string[] paths, CancellationToken cancellationToken)
+        private async Task ValidateOptionsAsync(string[]? paths, CancellationToken cancellationToken)
         {
             // The ids are passed around by the console and in reports, where some characters break the handling
             WarnOnProblematicIdentifier("backup-id", "BackupIdSpecialCharacters");
@@ -1616,10 +1650,10 @@ namespace Duplicati.Library.Main
                 throw new UserInformationException("The volume size must be at least twice the block size", "VolumeSizeTooSmall");
 
             //Keep a list of all supplied options
-            var ropts = new Dictionary<string, string>(m_options.RawOptions);
+            var ropts = new Dictionary<string, string?>(m_options.RawOptions);
 
             //Keep a list of all supported options
-            var supportedOptions = new Dictionary<string, ICommandLineArgument>();
+            var supportedOptions = new Dictionary<string, ICommandLineArgument?>();
 
             //There are a few internal options that are not accessible from outside, and thus not listed
             foreach (var s in Options.InternalOptions)
@@ -1668,7 +1702,7 @@ namespace Duplicati.Library.Main
 
                     // Throw url-encoded options into the mix
                     //TODO: This can hide values if both commandline and url-parameters supply the same key
-                    foreach (var k in sourceUri.QueryParameters.AllKeys)
+                    foreach (var k in sourceUri.QueryParameters.AllKeys.WhereNotNull())
                         ropts[k] = sourceUri.QueryParameters[k];
 
                     // Each source provider scheme contributes its options once,
@@ -1705,7 +1739,7 @@ namespace Duplicati.Library.Main
                     var restoreUri = new Library.Utility.RelaxedUri(restorepath.Substring(1));
 
                     // Throw url-encoded options into the mix
-                    foreach (var k in restoreUri.QueryParameters.AllKeys)
+                    foreach (var k in restoreUri.QueryParameters.AllKeys.WhereNotNull())
                         ropts[k] = restoreUri.QueryParameters[k];
 
                     var restorecommands = await DynamicLoader.RestoreDestinationProviderLoader.GetSupportedCommandsAsync(restorepath.Substring(1), cancellationToken).ConfigureAwait(false);
@@ -1721,11 +1755,11 @@ namespace Duplicati.Library.Main
             // Throw url-encoded options into the mix
             //TODO: This can hide values if both commandline and url-parameters supply the same key
             var ext = new Library.Utility.RelaxedUri(m_backendUrl).QueryParameters;
-            foreach (var k in ext.AllKeys)
+            foreach (var k in ext.AllKeys.WhereNotNull())
                 ropts[k] = ext[k];
 
             var backendCommands = DynamicLoader.BackendLoader.GetSupportedCommands(m_backendUrl);
-            var encryptionCommands = m_options.NoEncryption ? [] : DynamicLoader.EncryptionLoader.GetSupportedCommands(m_options.EncryptionModule);
+            var encryptionCommands = m_options.EncryptionModule is { } encryptionModule ? DynamicLoader.EncryptionLoader.GetSupportedCommands(encryptionModule) : [];
             var compressionCommands = DynamicLoader.CompressionLoader.GetSupportedCommands(m_options.CompressionModule);
             var parityCommands = string.IsNullOrEmpty(m_options.ParityModule) ? [] : DynamicLoader.ParityLoader.GetSupportedCommands(m_options.ParityModule);
 
@@ -1735,7 +1769,7 @@ namespace Duplicati.Library.Main
             // while keeping re-declarations with a differing definition, so the duplicate check
             // below still reports those.
             var declaredOptions = new Dictionary<string, ICommandLineArgument>(StringComparer.OrdinalIgnoreCase);
-            foreach (var l in new IEnumerable<ICommandLineArgument>[] { m_options.SupportedCommands, backendCommands, encryptionCommands, moduleOptions, compressionCommands, parityCommands })
+            foreach (var l in new IEnumerable<ICommandLineArgument>?[] { m_options.SupportedCommands, backendCommands, encryptionCommands, moduleOptions, compressionCommands, parityCommands })
                 if (l != null)
                     foreach (var a in l)
                     {
@@ -1749,7 +1783,7 @@ namespace Duplicati.Library.Main
             restoreDestinationOptions = FilterIdenticalRedeclarations(restoreDestinationOptions, declaredOptions);
 
             //Now run through all supported options, and look for deprecated options
-            foreach (var l in new IEnumerable<ICommandLineArgument>[] {
+            foreach (var l in new IEnumerable<ICommandLineArgument>?[] {
                 m_options.SupportedCommands,
                 backendCommands,
                 encryptionCommands,
@@ -1790,7 +1824,7 @@ namespace Duplicati.Library.Main
                                     if (a.Name != s)
                                         optname += " (" + s + ")";
 
-                                    Logging.Log.WriteWarningMessage(LOGTAG, "DeprecatedOption", null, Strings.Controller.DeprecatedOptionUsedWarning(optname, a.DeprecationMessage), null);
+                                    Logging.Log.WriteWarningMessage(LOGTAG, "DeprecatedOption", null, Strings.Controller.DeprecatedOptionUsedWarning(optname, a.DeprecationMessage ?? ""), null);
                                 }
 
                         }
@@ -1874,7 +1908,7 @@ namespace Duplicati.Library.Main
             }
 
             //Inform the user about unmaintained backends
-            if (BackendModules.DeprecatedBackendModules.Contains(scheme))
+            if (scheme != null && BackendModules.DeprecatedBackendModules.Contains(scheme))
                 Logging.Log.WriteWarningMessage(LOGTAG, "BackendDeprecated", null, $"The backend {scheme} is deprecated and should be migrated away from.");
 
             //Warn about experimental diskimage filesystem parsing
@@ -1921,7 +1955,7 @@ namespace Duplicati.Library.Main
         /// <param name="options">The options.</param>
         /// <param name="missingSources">When not null, and <c>--keep-missing-sources</c> is set, receives the full paths of the local sources that do not exist.</param>
         /// <returns>The expanded and filtered sources.</returns>
-        internal static (string[] Sources, IFilter Filter) ExpandInputSources(string[] inputsources, IFilter filter, Options options, List<string> missingSources = null)
+        internal static (string[] Sources, IFilter? Filter) ExpandInputSources(string[]? inputsources, IFilter? filter, Options options, List<string>? missingSources = null)
         {
             if (inputsources == null || inputsources.Length == 0)
                 throw new UserInformationException(Strings.Controller.NoSourceFoldersError, "NoSourceFolders");
@@ -1934,7 +1968,7 @@ namespace Duplicati.Library.Main
             // What the filter names at the root of a drive is also at the root of a share
             filter = SourceProviderFactory.AddDriveRootEntriesForRemoteSources(filter, inputsources);
 
-            DriveInfo[] drives = null;
+            DriveInfo[]? drives = null;
 
             //Make sure they all have the same format and exist
             foreach (var inputsource in inputsources)
@@ -1943,7 +1977,7 @@ namespace Duplicati.Library.Main
                 // Only a source that names one path is kept when missing; a wildcard or volume
                 // source that matches nothing does not say which path it stands for
                 var namesOnePath = false;
-                string missingPath = null;
+                string? missingPath = null;
 
                 if (OperatingSystem.IsWindows() && (inputsource.StartsWith("*:", StringComparison.Ordinal) || inputsource.StartsWith("?:", StringComparison.Ordinal)))
                 {
@@ -1970,7 +2004,7 @@ namespace Duplicati.Library.Main
                     if (Guid.TryParse(inputsource.Substring(@"\\?\Volume{".Length, @"XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX".Length), out volumeGuid))
                     {
                         // The drive letter, or the folder the volume is mounted on when it has none
-                        string mountPath = Library.Utility.Utility.GetMountPathFromVolumeGuid(volumeGuid);
+                        string? mountPath = Library.Utility.Utility.GetMountPathFromVolumeGuid(volumeGuid);
                         if (!string.IsNullOrEmpty(mountPath))
                         {
                             string expandedSource = Library.Utility.Utility.CombineVolumeMountPath(mountPath, inputsource.Substring(@"\\?\Volume{XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX}".Length));
@@ -2134,7 +2168,7 @@ namespace Duplicati.Library.Main
             for (int i = 0; i < sources.Count; i++)
             {
                 // A link on the way that the walk stores as a link, if one was met
-                string storedLink = null;
+                string? storedLink = null;
 
                 for (int j = 0; j < sources.Count; j++)
                     if (i != j
@@ -2246,7 +2280,7 @@ namespace Duplicati.Library.Main
         /// <param name="filter">The filter to ask.</param>
         /// <param name="options">The options that decide what the walk leaves out.</param>
         /// <param name="link">The link that is stored as a link, if that is where the walk stops.</param>
-        internal static NestedSourceReach WalkTowards(string source, string container, IFilter filter, Options options, out string link)
+        internal static NestedSourceReach WalkTowards(string source, string container, IFilter? filter, Options options, out string? link)
         {
             link = null;
 
@@ -2295,7 +2329,7 @@ namespace Duplicati.Library.Main
         /// <param name="path">The path to check, ending with a separator if it is a folder.</param>
         /// <param name="filter">The filter to ask, or <c>null</c> to not ask it.</param>
         /// <param name="options">The options that decide what the walk leaves out.</param>
-        private static NestedSourceReach WalkPast(string path, IFilter filter, Options options)
+        private static NestedSourceReach WalkPast(string path, IFilter? filter, Options options)
         {
             var isFolder = path.EndsWith(Util.DirectorySeparatorString, StringComparison.Ordinal);
 
@@ -2304,7 +2338,7 @@ namespace Duplicati.Library.Main
             {
                 try
                 {
-                    if (ignorenames.Any(n => SystemIO.IO_OS.FileExists(Path.Combine(path, n))))
+                    if (ignorenames.Any(n => SystemIO.IO_OS.FileExists(new PathString(Path.Combine(path, n)))))
                         return NestedSourceReach.CutOff;
                 }
                 catch
@@ -2315,7 +2349,7 @@ namespace Duplicati.Library.Main
             FileAttributes? attributes = null;
             try
             {
-                attributes = SystemIO.IO_OS.GetFileAttributes(path);
+                attributes = SystemIO.IO_OS.GetFileAttributes(new PathString(path));
             }
             catch
             {
@@ -2343,7 +2377,7 @@ namespace Duplicati.Library.Main
             {
                 try
                 {
-                    var metadata = SystemIO.IO_OS.GetMetadata(path, isLink, options.SymlinkPolicy == Options.SymlinkStrategy.Follow);
+                    var metadata = SystemIO.IO_OS.GetMetadata(new PathString(path), isLink, options.SymlinkPolicy == Options.SymlinkStrategy.Follow);
                     if (metadata != null && metadata.Keys.Any(Operation.Backup.FileEnumerationProcess.ExcludedBackupAttributes.Contains))
                         return NestedSourceReach.CutOff;
                 }
@@ -2384,7 +2418,7 @@ namespace Duplicati.Library.Main
         /// <inheritdoc />
         public Task StopAsync()
         {
-            ITaskControl ct;
+            ITaskControl? ct;
             lock (m_taskControlLock)
             {
                 ct = m_currentTaskControl;
@@ -2403,7 +2437,7 @@ namespace Duplicati.Library.Main
         /// <inheritdoc />
         public Task AbortAsync()
         {
-            ITaskControl ct;
+            ITaskControl? ct;
             lock (m_taskControlLock)
             {
                 ct = m_currentTaskControl;
@@ -2426,19 +2460,19 @@ namespace Duplicati.Library.Main
         }
 
         /// <summary>
-        /// How often the limits of a throttle schedule are checked while an operation runs
+        /// How often the limits for the time of day and the network are checked while an operation runs
         /// </summary>
         internal static TimeSpan ThrottleScheduleCheckInterval = TimeSpan.FromSeconds(15);
 
         /// <summary>
         /// The upload limits for times of the day, or null if there are none
         /// </summary>
-        private ThrottleSchedule m_uploadSchedule;
+        private ThrottleSchedule? m_uploadSchedule;
 
         /// <summary>
         /// The download limits for times of the day, or null if there are none
         /// </summary>
-        private ThrottleSchedule m_downloadSchedule;
+        private ThrottleSchedule? m_downloadSchedule;
 
         /// <summary>
         /// The limits from the schedules that were applied last, to log only a change
@@ -2446,7 +2480,43 @@ namespace Duplicati.Library.Main
         private long m_scheduledUpload, m_scheduledDownload;
 
         /// <summary>
+        /// The upload limits for networks, or null if there are none
+        /// </summary>
+        private ThrottleNetworks? m_uploadNetworks;
+
+        /// <summary>
+        /// The download limits for networks, or null if there are none
+        /// </summary>
+        private ThrottleNetworks? m_downloadNetworks;
+
+        /// <summary>
+        /// Reads the hardware addresses of the gateways of the networks the computer is connected to
+        /// </summary>
+        internal static Func<string[]> ReadNetworkGateways = NetworkGateways.GetHardwareAddresses;
+
+        /// <summary>
+        /// The gateways that were found last
+        /// </summary>
+        private volatile string[] m_networkGateways = [];
+
+        /// <summary>
+        /// The gateways and the limits for the network that were applied last, to log only a change
+        /// </summary>
+        private string? m_networkUpload, m_networkDownload;
+
+        /// <summary>
+        /// Finds the network the computer is connected to, if there are limits for networks, and applies the limits
+        /// </summary>
+        private void UpdateNetworkAndApplyThrottle()
+        {
+            if (m_uploadNetworks != null || m_downloadNetworks != null)
+                m_networkGateways = ReadNetworkGateways();
+            ApplyThrottle();
+        }
+
+        /// <summary>
         /// Gives the backend the limits of the options, lowered by the schedules for the time it is now
+        /// and by the limits for the network the computer is connected to
         /// </summary>
         private void ApplyThrottle()
         {
@@ -2458,14 +2528,39 @@ namespace Duplicati.Library.Main
             var scheduledUpload = m_uploadSchedule?.LimitAt(now) ?? 0;
             var scheduledDownload = m_downloadSchedule?.LimitAt(now) ?? 0;
 
-            if (m_uploadSchedule != null && Interlocked.Exchange(ref m_scheduledUpload, scheduledUpload) != scheduledUpload)
-                Logging.Log.WriteInformationMessage(LOGTAG, "ThrottleScheduleApplied", Strings.Controller.ThrottleScheduleApplied("upload", DescribeLimit(ThrottleSchedule.Combine(m_options.MaxUploadPrSecond, scheduledUpload))));
-            if (m_downloadSchedule != null && Interlocked.Exchange(ref m_scheduledDownload, scheduledDownload) != scheduledDownload)
-                Logging.Log.WriteInformationMessage(LOGTAG, "ThrottleScheduleApplied", Strings.Controller.ThrottleScheduleApplied("download", DescribeLimit(ThrottleSchedule.Combine(m_options.MaxDownloadPrSecond, scheduledDownload))));
+            var gateways = m_networkGateways;
+            var networkUpload = m_uploadNetworks?.LimitFor(gateways) ?? 0;
+            var networkDownload = m_downloadNetworks?.LimitFor(gateways) ?? 0;
 
-            backend.UpdateThrottleValues(
-                ThrottleSchedule.Combine(m_options.MaxUploadPrSecond, scheduledUpload),
-                ThrottleSchedule.Combine(m_options.MaxDownloadPrSecond, scheduledDownload));
+            var upload = ThrottleSchedule.Combine(ThrottleSchedule.Combine(m_options.MaxUploadPrSecond, scheduledUpload), networkUpload);
+            var download = ThrottleSchedule.Combine(ThrottleSchedule.Combine(m_options.MaxDownloadPrSecond, scheduledDownload), networkDownload);
+
+            if (m_uploadSchedule != null && Interlocked.Exchange(ref m_scheduledUpload, scheduledUpload) != scheduledUpload)
+                Logging.Log.WriteInformationMessage(LOGTAG, "ThrottleScheduleApplied", Strings.Controller.ThrottleScheduleApplied("upload", DescribeLimit(upload)));
+            if (m_downloadSchedule != null && Interlocked.Exchange(ref m_scheduledDownload, scheduledDownload) != scheduledDownload)
+                Logging.Log.WriteInformationMessage(LOGTAG, "ThrottleScheduleApplied", Strings.Controller.ThrottleScheduleApplied("download", DescribeLimit(download)));
+            if (m_uploadNetworks != null)
+                LogNetworkChange(ref m_networkUpload, gateways, networkUpload, "upload", upload);
+            if (m_downloadNetworks != null)
+                LogNetworkChange(ref m_networkDownload, gateways, networkDownload, "download", download);
+
+            backend.UpdateThrottleValues(upload, download);
+        }
+
+        /// <summary>
+        /// Logs the gateways and the limit, if they changed since the last time
+        /// </summary>
+        /// <param name="last">The gateways and the limit that were logged last</param>
+        /// <param name="gateways">The gateways</param>
+        /// <param name="networkLimit">The limit for the network</param>
+        /// <param name="direction">The direction of the limit, for the log</param>
+        /// <param name="limit">The limit that applies, with all other limits</param>
+        private static void LogNetworkChange(ref string? last, string[] gateways, long networkLimit, string direction, long limit)
+        {
+            var names = string.Join(", ", gateways.Select(NetworkGateways.Format));
+            var current = $"{names}={networkLimit}";
+            if (Interlocked.Exchange(ref last, current) != current)
+                Logging.Log.WriteInformationMessage(LOGTAG, "ThrottleNetworkApplied", Strings.Controller.ThrottleNetworkApplied(names.Length == 0 ? Strings.Controller.UnknownGateway : names, direction, DescribeLimit(limit)));
         }
 
         /// <summary>

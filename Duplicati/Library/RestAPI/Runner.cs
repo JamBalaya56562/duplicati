@@ -19,7 +19,6 @@
 // FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
 
-#nullable enable
 
 using System;
 using System.Linq;
@@ -109,6 +108,11 @@ namespace Duplicati.Server
             /// Whether a restore goes to a temporary folder, to be downloaded by the browser
             /// </summary>
             internal bool RestoreForDownload { get; set; }
+
+            /// <summary>
+            /// The filter that is applied inside the paths of a restore or a purge, if any
+            /// </summary>
+            internal Library.Utility.IFilter? SelectionFilter { get; set; }
 
             public DateTime? TaskStarted { get; set; }
             public DateTime? TaskFinished { get; set; }
@@ -345,7 +349,7 @@ namespace Duplicati.Server
         /// <param name="backup">The job</param>
         /// <returns>The source folders</returns>
         private static string[] GetExpandedSources(IBackup backup)
-            => backup.Sources
+            => (backup.Sources ?? [])
                 .Select(n => SpecialFolders.ExpandEnvironmentVariables(n))
                 .WhereNotNullOrWhiteSpace()
                 .ToArray();
@@ -559,28 +563,31 @@ namespace Duplicati.Server
         }
 
         /// <summary>
-        /// Creates a task that purges files matching the filters from the backup.
+        /// Creates a task that purges files from the backup.
         /// </summary>
         /// <param name="backup">The backup to purge files from</param>
-        /// <param name="filterStrings">The filter strings selecting the files to purge</param>
+        /// <param name="paths">The paths or filter expressions selecting the files to purge</param>
+        /// <param name="filter">The filter to apply inside the paths, if any; an entry it leaves out is not purged</param>
         /// <param name="versions">The versions to purge from, or null to purge from all versions</param>
         /// <param name="extraOptions">Optional extra options</param>
         /// <returns>The runner task</returns>
-        public static IRunnerData CreatePurgeFilesTask(IBackup backup, string[]? filterStrings, long[]? versions, IDictionary<string, string?>? extraOptions = null)
+        public static IRunnerData CreatePurgeFilesTask(IBackup backup, string[]? paths, Library.Utility.IFilter? filter, long[]? versions, IDictionary<string, string?>? extraOptions = null)
         {
             var dict = extraOptions ?? new Dictionary<string, string?>();
             if (versions != null && versions.Length > 0)
                 dict["version"] = string.Join(",", versions.Select(v => v.ToString(CultureInfo.InvariantCulture)));
 
-            return CreateTask(
+            var task = CreateTask(
                 DuplicatiOperation.PurgeFiles,
                 backup,
                 dict,
-                filterStrings);
+                paths);
+            ((RunnerData)task).SelectionFilter = filter;
+            return task;
         }
 
 
-        public static IRunnerData CreateRestoreTask(IBackup backup, string[]? filters,
+        public static IRunnerData CreateRestoreTask(IBackup backup, string[]? paths, Library.Utility.IFilter? filter,
                                                     DateTime time, string? restoreTarget, bool? overwrite, bool? restore_permissions,
                                                     bool? skip_metadata, string? passphrase,
                                                     IReadOnlyDictionary<string, string?>? options,
@@ -620,8 +627,9 @@ namespace Duplicati.Server
                 DuplicatiOperation.Restore,
                 backup,
                 dict,
-                filters);
+                paths);
             ((RunnerData)task).RestoreForDownload = download;
+            ((RunnerData)task).SelectionFilter = filter;
             return task;
         }
 
@@ -829,7 +837,7 @@ namespace Duplicati.Server
             public Task PhaseChangedAsync { get { return m_phaseChangeTcs.Task; } }
 
             #region IMessageSink implementation
-            public void BackendEvent(Duplicati.Library.Main.BackendActionType action, Duplicati.Library.Main.BackendEventType type, string path, long size)
+            public void BackendEvent(Duplicati.Library.Main.BackendActionType action, Duplicati.Library.Main.BackendEventType type, string? path, long size)
             {
                 lock (m_lock)
                 {
@@ -1059,6 +1067,44 @@ namespace Duplicati.Server
                 _ => false
             };
 
+        /// <summary>
+        /// Sends progress updates while a task runs, until it is disposed
+        /// </summary>
+        private sealed class ProgressUpdateLoop : IDisposable
+        {
+            /// <summary>
+            /// Cancelled when the updates should stop
+            /// </summary>
+            private readonly CancellationTokenSource m_stop = new();
+
+            /// <summary>
+            /// Starts sending the updates
+            /// </summary>
+            /// <param name="eventPollNotify">The instance to send the updates to</param>
+            /// <param name="sink">The progress to send</param>
+            public void Start(EventPollNotify eventPollNotify, MessageSink sink)
+            {
+                // The source is disposed while the loop may still be running, so only its token is used there
+                var token = m_stop.Token;
+                Task.Run(async () =>
+                {
+                    while (!token.IsCancellationRequested)
+                    {
+                        await Task.WhenAny(sink.PhaseChangedAsync, Task.Delay(Library.Main.ProgressReporting.Interval, token));
+                        if (!token.IsCancellationRequested)
+                            eventPollNotify.SignalProgressUpdate(sink.Copy);
+                    }
+                }).FireAndForget();
+            }
+
+            /// <inheritdoc />
+            public void Dispose()
+            {
+                m_stop.Cancel();
+                m_stop.Dispose();
+            }
+        }
+
         private static async Task<IBasicResults?> RunAndReleaseMemoryAsync(Connection databaseConnection, EventPollNotify eventPollNotify, INotificationUpdateService notificationUpdateService, IProgressStateProviderService progressStateProviderService, IApplicationSettings applicationSettings, IChangeTrackingService? changeTracking, IRunnerData data, bool fromQueue)
         {
             try
@@ -1083,7 +1129,7 @@ namespace Duplicati.Server
                 try
                 {
                     var sink = new MessageSink(task.TaskID, null);
-                    progressStateProviderService.GenerateProgressState = sink.Copy;
+                    progressStateProviderService.AddTaskProgress(task.TaskID, sink.Copy);
                     eventPollNotify.SignalNewEvent();
                     eventPollNotify.SignalProgressUpdate(sink.Copy);
 
@@ -1094,16 +1140,8 @@ namespace Duplicati.Server
                     });
 
                     // Keep emitting progress updates during the operation
-                    using var cts = new CancellationTokenSource();
-                    Task.Run(async () =>
-                    {
-                        while (!cts.IsCancellationRequested)
-                        {
-                            await Task.WhenAny(sink.PhaseChangedAsync, Task.Delay(Library.Main.ProgressReporting.Interval, cts.Token));
-                            if (!cts.IsCancellationRequested)
-                                eventPollNotify.SignalProgressUpdate(sink.Copy);
-                        }
-                    }).FireAndForget();
+                    using var progressUpdates = new ProgressUpdateLoop();
+                    progressUpdates.Start(eventPollNotify, sink);
 
                     task.Run(sink);
                     eventPollNotify.SignalProgressUpdate(sink.Copy);
@@ -1114,6 +1152,7 @@ namespace Duplicati.Server
                 }
                 finally
                 {
+                    progressStateProviderService.RemoveTaskProgress(task.TaskID);
                     eventPollNotify.SignalProgressUpdate(null);
                     data.TaskFinished = DateTime.UtcNow;
                 }
@@ -1132,26 +1171,18 @@ namespace Duplicati.Server
             try
             {
                 var sink = new MessageSink(data.TaskID, backup.ID);
-                using var cts = new CancellationTokenSource();
+                using var progressUpdates = new ProgressUpdateLoop();
                 // Non-queue are "wrong" tasks that are running directly and often cause
                 // timeouts. They should be removed, but for now we keep them,
                 // but do not report progress updates.
                 if (fromQueue)
                 {
-                    progressStateProviderService.GenerateProgressState = () => sink.Copy();
+                    progressStateProviderService.AddTaskProgress(data.TaskID, sink.Copy);
                     eventPollNotify.SignalNewEvent();
                     eventPollNotify.SignalProgressUpdate(sink.Copy);
 
                     // Keep emitting progress updates during the operation
-                    Task.Run(async () =>
-                    {
-                        while (!cts.IsCancellationRequested)
-                        {
-                            await Task.WhenAny(sink.PhaseChangedAsync, Task.Delay(Library.Main.ProgressReporting.Interval, cts.Token));
-                            if (!cts.IsCancellationRequested)
-                                eventPollNotify.SignalProgressUpdate(sink.Copy);
-                        }
-                    }).FireAndForget();
+                    progressUpdates.Start(eventPollNotify, sink);
                 }
 
                 var commonOptions = GetCommonOptions(databaseConnection);
@@ -1308,9 +1339,10 @@ namespace Duplicati.Server
                             }
                         case DuplicatiOperation.Restore:
                             {
+                                var filter = (data as RunnerData)?.SelectionFilter;
                                 var r = backup.OperationType == OperationType.Sync
-                                    ? await controller.SyncRestoreAsync(GetExpandedSources(backup), data.FilterStrings).ConfigureAwait(false)
-                                    : await controller.RestoreAsync(data.FilterStrings).ConfigureAwait(false);
+                                    ? await controller.SyncRestoreAsync(GetExpandedSources(backup), data.FilterStrings, filter).ConfigureAwait(false)
+                                    : await controller.RestoreAsync(data.FilterStrings, filter).ConfigureAwait(false);
                                 UpdateMetadataBase(databaseConnection, eventPollNotify, notificationUpdateService, backup, r);
                                 if (downloadFolder != null)
                                     RegisterRestoreDownload(databaseConnection, backup, downloadFolder);
@@ -1469,8 +1501,7 @@ namespace Duplicati.Server
 
                         case DuplicatiOperation.PurgeFiles:
                             {
-                                var filter = data.FilterStrings == null ? null : new FilterExpression(data.FilterStrings);
-                                var r = await controller.PurgeFilesAsync(filter).ConfigureAwait(false);
+                                var r = await controller.PurgeFilesAsync(data.FilterStrings, (data as RunnerData)?.SelectionFilter).ConfigureAwait(false);
                                 UpdateMetadataBase(databaseConnection, eventPollNotify, notificationUpdateService, backup, r);
                                 return r;
                             }
@@ -1494,7 +1525,9 @@ namespace Duplicati.Server
             {
                 data.SetController(null);
                 data.TaskFinished = DateTime.UtcNow;
-                eventPollNotify.SignalProgressUpdate(progressStateProviderService?.GenerateProgressState);
+                // Report the last progress of this task; a task that did not run from the queue has none of its own
+                var lastProgress = progressStateProviderService?.RemoveTaskProgress(data.TaskID) ?? progressStateProviderService?.GenerateProgressState;
+                eventPollNotify.SignalProgressUpdate(lastProgress);
             }
         }
 
@@ -1541,15 +1574,16 @@ namespace Duplicati.Server
 
             if (skipReason != null)
             {
-                // A watcher left from an earlier run records changes nobody reads, so it is stopped
-                if (await changeTracking.StopAsync(backup.ID, CancellationToken.None).ConfigureAwait(false) || useFileWatcher)
+                // A watcher left from an earlier run records changes nobody reads, so it is stopped (a stored backup has an ID)
+                if (await changeTracking.StopAsync(backup.ID!, CancellationToken.None).ConfigureAwait(false) || useFileWatcher)
                     Library.Logging.Log.WriteInformationMessage(LOGTAG, "FileWatcherSkipped", "The file watcher is not used for backup {0} because {1}", backup.ID, skipReason);
                 return null;
             }
 
             try
             {
-                return await changeTracking.PrepareHandoffAsync(backup.ID, localSources, ComputeChangeTrackingHash(sources, filter, options), CancellationToken.None).ConfigureAwait(false);
+                // A stored backup has an ID
+                return await changeTracking.PrepareHandoffAsync(backup.ID!, localSources, ComputeChangeTrackingHash(sources, filter, options), CancellationToken.None).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
@@ -1783,7 +1817,8 @@ namespace Duplicati.Server
                 {
                     taskdata = databaseConnection.Backups
                         .Where(x => !x.IsTemporary)
-                        .Select(x => PrepareBackupForExport(databaseConnection, databaseConnection.GetBackup(x.ID)!, effectiveMode.RemoveSecrets));
+                        // A stored backup has an ID
+                        .Select(x => PrepareBackupForExport(databaseConnection, databaseConnection.GetBackup(x.ID!)!, effectiveMode.RemoveSecrets));
                 }
                 else
                 {
@@ -1809,11 +1844,12 @@ namespace Duplicati.Server
 
         private static void UpdateMetadataError(Connection databaseConnection, INotificationUpdateService notificationUpdateService, IBackup backup, Exception ex)
         {
+            backup.Metadata ??= new Dictionary<string, string>();
             backup.Metadata["LastErrorDate"] = Utility.SerializeDateTime(DateTime.UtcNow);
             backup.Metadata["LastErrorMessage"] = ex.Message;
 
             if (!backup.IsTemporary)
-                databaseConnection.SetMetadata(backup.Metadata, long.Parse(backup.ID), null);
+                databaseConnection.SetMetadata(backup.Metadata, long.Parse(backup.ID!), null); // A stored backup has an ID
 
             string? messageid = null;
             if (ex is UserInformationException exception)
@@ -1840,6 +1876,7 @@ namespace Duplicati.Server
 
         private static void UpdateMetadataLastCompact(IBackup backup, ICompactResults r)
         {
+            backup.Metadata ??= new Dictionary<string, string>();
             if (r != null)
             {
                 backup.Metadata["LastCompactDuration"] = r.Duration.ToString();
@@ -1850,6 +1887,7 @@ namespace Duplicati.Server
 
         private static void UpdateMetadataLastVacuum(IBackup backup, IVacuumResults r)
         {
+            backup.Metadata ??= new Dictionary<string, string>();
             if (r != null)
             {
                 backup.Metadata["LastVacuumDuration"] = r.Duration.ToString();
@@ -1860,6 +1898,7 @@ namespace Duplicati.Server
 
         private static void UpdateMetadataLastRestoreTest(IBackup backup, IRestoreTestResults r)
         {
+            backup.Metadata ??= new Dictionary<string, string>();
             if (r != null)
             {
                 backup.Metadata["LastRestoreTestDuration"] = r.Duration.ToString();
@@ -1911,6 +1950,7 @@ namespace Duplicati.Server
         /// <param name="r">The sync results</param>
         internal static void UpdateMetadataLastSync(IBackup backup, ISyncResults r)
         {
+            backup.Metadata ??= new Dictionary<string, string>();
             if (r != null && !r.Interrupted)
             {
                 backup.Metadata["SourceFilesSize"] = r.SizeOfSourceFiles.ToString();
@@ -1924,6 +1964,7 @@ namespace Duplicati.Server
 
         private static void UpdateMetadataStatistics(IBackup backup, IParsedBackendStatistics r)
         {
+            backup.Metadata ??= new Dictionary<string, string>();
             if (r != null && r.RemoteCalls > 0)
             {
                 backup.Metadata["LastBackupDate"] = Utility.SerializeDateTime(r.LastBackupDate.ToUniversalTime());
@@ -1941,6 +1982,7 @@ namespace Duplicati.Server
 
         internal static void UpdateMetadataBase(Connection databaseConnection, EventPollNotify eventPollNotify, INotificationUpdateService notificationUpdateService, IBackup backup, IBasicResults result)
         {
+            backup.Metadata ??= new Dictionary<string, string>();
             if (result is IRestoreResults r1)
             {
                 backup.Metadata["LastRestoreDuration"] = r1.Duration.ToString();
@@ -2017,7 +2059,7 @@ namespace Duplicati.Server
                 // whether or not this run has a warning or error of its own
                 try
                 {
-                    databaseConnection.DismissNotificationsForBackup(backup.ID);
+                    databaseConnection.DismissNotificationsForBackup(backup.ID!); // A stored backup has an ID
                 }
                 catch (Exception ex)
                 {
@@ -2099,7 +2141,7 @@ namespace Duplicati.Server
                 RegisterRestoreTestNotification(databaseConnection, backup, backupResults.RestoreTestResults);
 
             if (!backup.IsTemporary)
-                databaseConnection.SetMetadata(backup.Metadata, long.Parse(backup.ID), null);
+                databaseConnection.SetMetadata(backup.Metadata, long.Parse(backup.ID!), null); // A stored backup has an ID
 
             notificationUpdateService.IncrementLastDataUpdateId();
             eventPollNotify.SignalNewEvent();
@@ -2265,7 +2307,8 @@ namespace Duplicati.Server
         {
             var dbpath = backup.Settings?
                 .FirstOrDefault(s => s.Name.Equals("--dbpath", StringComparison.OrdinalIgnoreCase))?.Value;
-            return string.IsNullOrWhiteSpace(dbpath) ? backup.DBPath : dbpath;
+            // A stored or temporary backup has a database path
+            return string.IsNullOrWhiteSpace(dbpath) ? backup.DBPath! : dbpath;
         }
 
         /// <summary>
@@ -2457,10 +2500,12 @@ namespace Duplicati.Server
             {
                 var nf =
                     (from n in f2
+                     // A stored filter has an expression
+                     let expression = n.Expression!
                      let exp =
-                         n.Expression.StartsWith("[", StringComparison.Ordinal) && n.Expression.EndsWith("]", StringComparison.Ordinal)
-                         ? SpecialFolders.ExpandEnvironmentVariablesRegexp(n.Expression)
-                         : SpecialFolders.ExpandEnvironmentVariables(n.Expression)
+                         expression.StartsWith("[", StringComparison.Ordinal) && expression.EndsWith("]", StringComparison.Ordinal)
+                         ? SpecialFolders.ExpandEnvironmentVariablesRegexp(expression)
+                         : SpecialFolders.ExpandEnvironmentVariables(expression)
                      orderby n.Order
                      select (Library.Utility.IFilter)new FilterExpression(exp, n.Include))
                     .Aggregate((a, b) => FilterExpression.Combine(a, b));
@@ -2506,7 +2551,8 @@ namespace Duplicati.Server
             return
                 (from n in filters
                  orderby n.Order
-                 let exp = Environment.ExpandEnvironmentVariables(n.Expression)
+                 // A stored filter has an expression
+                 let exp = Environment.ExpandEnvironmentVariables(n.Expression!)
                  select (Library.Utility.IFilter)new FilterExpression(exp, n.Include))
                 .Aggregate((a, b) => FilterExpression.Combine(a, b));
         }

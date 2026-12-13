@@ -19,7 +19,6 @@
 // FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER 
 // DEALINGS IN THE SOFTWARE.
 
-#nullable enable
 
 using System;
 using Duplicati.Library.Interface;
@@ -76,7 +75,7 @@ public interface ILogWriteHandler : ILogDestination, IDisposable
         /// <summary>
         /// The message ID
         /// </summary>
-        public readonly string MessageID;
+        public readonly string? MessageID;
 
         /// <summary>
         /// The message ID
@@ -101,7 +100,7 @@ public interface ILogWriteHandler : ILogDestination, IDisposable
         /// <summary>
         /// The task ID, if any
         /// </summary>
-        public readonly string TaskID;
+        public readonly string? TaskID;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="LiveLogEntry"/> struct.

@@ -54,7 +54,7 @@ public class MaxUploadPerRunTests : BasicSetupHelper
 
     private async Task<IBackupResults> BackupAsync(string? maxUpload)
     {
-        var options = new Dictionary<string, string>(this.TestOptions)
+        var options = new Dictionary<string, string?>(this.TestOptions)
         {
             ["dblock-size"] = "100kb",
             ["blocksize"] = "4kb",
@@ -70,7 +70,7 @@ public class MaxUploadPerRunTests : BasicSetupHelper
 
     private async Task<int> RestoredFileCountAsync()
     {
-        var options = new Dictionary<string, string>(this.TestOptions)
+        var options = new Dictionary<string, string?>(this.TestOptions)
         {
             ["restore-path"] = this.RESTOREFOLDER,
             ["blocksize"] = "4kb",
@@ -106,7 +106,7 @@ public class MaxUploadPerRunTests : BasicSetupHelper
         Assert.That(results.PartialBackup, Is.True, "the backup should stop before it has backed up every file");
         Assert.That(results.Warnings.Count(x => x.Contains("max-upload-per-run")), Is.EqualTo(1), string.Join("; ", results.Warnings));
         // The source is 2.5 MB of random data, so a full backup uploads far more than this
-        Assert.That(results.BackendStatistics.BytesUploaded, Is.LessThan(2L * 1024 * 1024));
+        Assert.That(results.BackendStatistics!.BytesUploaded, Is.LessThan(2L * 1024 * 1024));
         Assert.That(await RestoredFileCountAsync(), Is.LessThan(FileCount));
     }
 

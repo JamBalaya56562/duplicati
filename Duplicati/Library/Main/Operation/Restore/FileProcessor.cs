@@ -32,8 +32,6 @@ using Duplicati.Library.Interface;
 using Duplicati.Library.Main.Database.Local;
 using Duplicati.Library.Utility;
 
-#nullable enable
-
 namespace Duplicati.Library.Main.Operation.Restore
 {
 
@@ -308,9 +306,13 @@ namespace Duplicati.Library.Main.Operation.Restore
                         long bytes_verified;
                         List<BlockRequest> missing_blocks, verified_blocks;
                         bool target_differs, target_truncated;
+                        // Whether a file is at the target path, as found while it was checked. This is read again
+                        // below rather than asked of the file system once more, which takes a check of the path
+                        // for each restored file. It is unknown after the file is given another name.
+                        bool? target_exists;
                         try
                         {
-                            (bytes_verified, missing_blocks, verified_blocks, target_differs, target_truncated) = await VerifyTargetBlocksAsync(file, restoreDestination, blocks, filehasher, blockhasher, buffer, options, results, results.TaskControl.ProgressToken).ConfigureAwait(false);
+                            (bytes_verified, missing_blocks, verified_blocks, target_differs, target_truncated, target_exists) = await VerifyTargetBlocksAsync(file, restoreDestination, blocks, filehasher, blockhasher, buffer, options, results, results.TaskControl.ProgressToken).ConfigureAwait(false);
                         }
                         // Now that the reads observe the token, a shutdown reaches this handler.
                         // Letting it through matters twice over: continuing would carry on with
@@ -401,6 +403,8 @@ namespace Duplicati.Library.Main.Operation.Restore
                                     missing_blocks = [.. blocks.Select(x => { x.RequestType = BlockRequestType.Download; return x; })];
                                 }
                                 file = new_file;
+                                // The copy of the blocks that were found makes the file under the new name
+                                target_exists = null;
                             }
                         }
                         sw_work_retarget?.Stop();
@@ -433,7 +437,7 @@ namespace Duplicati.Library.Main.Operation.Restore
                             && missing_blocks.Count > 0
                             && file.BlocksetID != LocalDatabase.SYMLINK_BLOCKSET_ID
                             && !(blocks.Length == 0 || (blocks.Length == 1 && blocks[0].BlockSize == 0))
-                            && !await restoreDestination.FileExists(file.TargetPath, results.TaskControl.ProgressToken).ConfigureAwait(false))
+                            && !(target_exists ?? await restoreDestination.FileExists(file.TargetPath, results.TaskControl.ProgressToken).ConfigureAwait(false)))
                             restoringPath = GetRestoringPath(file.TargetPath);
                         var writeFile = restoringPath == null ? file : new FileRequest(
                             ID: file.ID,
@@ -467,7 +471,7 @@ namespace Duplicati.Library.Main.Operation.Restore
                             }
                             else
                             {
-                                var foldername = SystemIO.IO_OS.PathGetDirectoryName(file.TargetPath);
+                                var foldername = SystemIO.IO_OS.PathGetDirectoryName(file.TargetPath)!; // A file always has a parent folder
                                 try
                                 {
                                     if (await restoreDestination.CreateFolderIfNotExists(foldername, results.TaskControl.ProgressToken).ConfigureAwait(false))
@@ -555,7 +559,7 @@ namespace Duplicati.Library.Main.Operation.Restore
                                 }
                                 else
                                 {
-                                    var foldername = SystemIO.IO_OS.PathGetDirectoryName(file.TargetPath);
+                                    var foldername = SystemIO.IO_OS.PathGetDirectoryName(file.TargetPath)!; // A file always has a parent folder
                                     try
                                     {
                                         if (await restoreDestination.CreateFolderIfNotExists(foldername, results.TaskControl.ProgressToken).ConfigureAwait(false))
@@ -1286,14 +1290,15 @@ namespace Duplicati.Library.Main.Operation.Restore
         /// <param name="options">The Duplicati configuration options.</param>
         /// <param name="results">The restoration results.</param>
         /// <param name="cancellationToken">The cancellation token.</param>
-        /// <returns>An awaitable `Task`, which returns the number of bytes verified, the data blocks that are missing, the data blocks that are verified, whether the file that is there is a different file although every block matches, and whether the file was cut back to the restored content, which is all it needed.</returns>
-        private static async Task<(long, List<BlockRequest>, List<BlockRequest>, bool, bool)> VerifyTargetBlocksAsync(FileRequest file, IRestoreDestinationProvider restoreDestination, BlockRequest[] blocks, System.Security.Cryptography.HashAlgorithm filehasher, System.Security.Cryptography.HashAlgorithm blockhasher, byte[] buffer, Options options, RestoreResults results, CancellationToken cancellationToken)
+        /// <returns>An awaitable `Task`, which returns the number of bytes verified, the data blocks that are missing, the data blocks that are verified, whether the file that is there is a different file although every block matches, whether the file was cut back to the restored content, which is all it needed, and whether a file is at the target path.</returns>
+        private static async Task<(long, List<BlockRequest>, List<BlockRequest>, bool, bool, bool)> VerifyTargetBlocksAsync(FileRequest file, IRestoreDestinationProvider restoreDestination, BlockRequest[] blocks, System.Security.Cryptography.HashAlgorithm filehasher, System.Security.Cryptography.HashAlgorithm blockhasher, byte[] buffer, Options options, RestoreResults results, CancellationToken cancellationToken)
         {
             long bytes_read = 0;
             List<BlockRequest> missing_blocks = [];
             List<BlockRequest> verified_blocks = [];
             var target_differs = false;
             var target_truncated = false;
+            var target_exists = false;
 
             // Check if the file exists. A symbolic link has no content to compare: it is
             // made from its metadata. What is at its path may be a link as well, and reading
@@ -1301,6 +1306,7 @@ namespace Duplicati.Library.Main.Operation.Restore
             if (file.BlocksetID != LocalDatabase.SYMLINK_BLOCKSET_ID
                 && await restoreDestination.FileExists(file.TargetPath, cancellationToken).ConfigureAwait(false))
             {
+                target_exists = true;
                 filehasher.Initialize();
                 try
                 {
@@ -1413,7 +1419,7 @@ namespace Duplicati.Library.Main.Operation.Restore
                 missing_blocks.AddRange(blocks);
             }
 
-            return (bytes_read, missing_blocks, verified_blocks, target_differs, target_truncated);
+            return (bytes_read, missing_blocks, verified_blocks, target_differs, target_truncated, target_exists);
         }
 
         /// <summary>
@@ -1462,7 +1468,7 @@ namespace Duplicati.Library.Main.Operation.Restore
             List<BlockRequest> verified_blocks = [];
 
             // Check if the file exists (ignore if this was a remote source)
-            if (SystemIO.IO_OS.FileExists(file.OriginalPath))
+            if (SystemIO.IO_OS.FileExists(new PathString(file.OriginalPath)))
             {
                 filehasher.Initialize();
 
@@ -1473,7 +1479,7 @@ namespace Duplicati.Library.Main.Operation.Restore
                 Stream? opened_original;
                 try
                 {
-                    opened_original = SystemIO.IO_OS.FileOpenRead(file.OriginalPath);
+                    opened_original = SystemIO.IO_OS.FileOpenRead(new PathString(file.OriginalPath));
                 }
                 catch (Exception ex) when (!RestoreCancellation.IsShutdownRequested(results.TaskControl))
                 {

@@ -25,8 +25,6 @@ using System.Threading.Tasks;
 using Duplicati.Library.Utility;
 using Duplicati.Library.Interface;
 
-#nullable enable
-
 namespace Duplicati.Library.Main;
 
 /// <summary>
@@ -163,7 +161,7 @@ public interface IController : IDisposable
     /// <param name="filter">Optional filter to apply</param>
     /// <param name="callback">Optional callback for progress updates</param>
     /// <returns>The list changes results</returns>
-    Task<IListChangesResults> ListChangesAsync(string baseVersion, string targetVersion, IEnumerable<string>? filterstrings = null, IFilter? filter = null, Action<IListChangesResults, IEnumerable<Tuple<ListChangesChangeType, ListChangesElementType, string>>>? callback = null);
+    Task<IListChangesResults> ListChangesAsync(string? baseVersion, string? targetVersion, IEnumerable<string>? filterstrings = null, IFilter? filter = null, Action<IListChangesResults, IEnumerable<Tuple<ListChangesChangeType, ListChangesElementType, string>>>? callback = null);
 
     /// <summary>
     /// Lists control files in the backup
@@ -215,9 +213,10 @@ public interface IController : IDisposable
     /// <summary>
     /// Purges files from the backup
     /// </summary>
-    /// <param name="filter">The filter to apply</param>
+    /// <param name="paths">The paths to purge, or <c>null</c> to purge what the filter selects</param>
+    /// <param name="filter">The filter to apply inside the paths; an entry it leaves out is not purged</param>
     /// <returns>The purge files results</returns>
-    Task<IPurgeFilesResults> PurgeFilesAsync(IFilter? filter);
+    Task<IPurgeFilesResults> PurgeFilesAsync(string[]? paths, IFilter? filter);
 
     /// <summary>
     /// Reads lock information
@@ -236,7 +235,7 @@ public interface IController : IDisposable
     /// Restores files from the backup
     /// </summary>
     /// <param name="paths">The paths to restore</param>
-    /// <param name="filter">An optional filter to apply</param>
+    /// <param name="filter">An optional filter that is applied to the entries matching the paths</param>
     /// <returns>The restore results</returns>
     Task<IRestoreResults> RestoreAsync(string[]? paths, IFilter? filter = null);
 
@@ -398,6 +397,7 @@ public interface IController : IDisposable
     /// </summary>
     /// <param name="sourcePaths">The source folders of the sync job</param>
     /// <param name="paths">The files and folders to restore; a folder ends with a separator, optionally followed by <c>*</c></param>
+    /// <param name="filter">The filter that is applied to the selected files and folders, if any</param>
     /// <returns>The restore results</returns>
-    Task<IRestoreResults> SyncRestoreAsync(string[] sourcePaths, string[]? paths);
+    Task<IRestoreResults> SyncRestoreAsync(string[] sourcePaths, string[]? paths, IFilter? filter);
 }

@@ -10,8 +10,6 @@ using Newtonsoft.Json;
 
 namespace Duplicati.Library.Main.Backend;
 
-#nullable enable
-
 partial class BackendManager
 {
     /// <summary>
@@ -74,7 +72,8 @@ partial class BackendManager
         /// <summary>
         /// The local filename as a string
         /// </summary>
-        public string LocalFilename => LocalTempfile;
+        // Set from the creation of the operation until the file is deleted after the upload
+        public string LocalFilename => LocalTempfile!;
         /// <summary>
         /// Flag to indicate if the file is not tracked in the database
         /// </summary>
@@ -152,8 +151,10 @@ partial class BackendManager
                     LocalTempfile = tempfile;
                 }
 
+                // A file that is not recorded has no use for the hash, which reads the whole file.
+                // The size is still known, so it is reported and checked by the verification of the upload.
                 if (!TrackedInDb)
-                    return (string.Empty, -1L);
+                    return (string.Empty, new System.IO.FileInfo(LocalFilename).Length);
 
                 return CalculateHashAndSize();
 
@@ -442,7 +443,8 @@ partial class BackendManager
         /// <param name="cancelToken">The cancellation token</param>
         private async Task RenameFileAfterErrorAsync(long Size, CancellationToken cancelToken)
         {
-            var p = VolumeBase.ParseFilename(RemoteFilename);
+            var p = VolumeBase.ParseFilename(RemoteFilename)
+                ?? throw new InvalidOperationException($"The file {RemoteFilename} is not a volume and cannot be renamed");
             var guid = VolumeWriterBase.GenerateGuid();
             var time = p.Time.Ticks == 0 ? p.Time : p.Time.AddSeconds(1);
             var newname = VolumeBase.GenerateFilename(p.FileType, p.Prefix, guid, time, p.CompressionModule, p.EncryptionModule);

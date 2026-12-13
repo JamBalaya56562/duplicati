@@ -8,8 +8,7 @@ using System.Threading.Tasks;
 using Duplicati.Library.Interface;
 using Duplicati.Library.Main.Database.Sync;
 using Duplicati.Library.Common.IO;
-
-#nullable enable
+using Duplicati.Library.Utility;
 
 namespace Duplicati.Library.Main.Operation.Sync;
 
@@ -58,7 +57,7 @@ internal static class SyncRestoreHandler
     /// <summary>
     /// An entry of a folder listing.
     /// </summary>
-    private sealed record SyncFolderEntry(string Path, long Size, bool IsDirectory, bool IsSymlink, DateTime LastModified, Dictionary<string, string> Metadata) : IListFolderEntry;
+    private sealed record SyncFolderEntry(string Path, long Size, bool IsDirectory, bool IsSymlink, DateTime LastModified, Dictionary<string, string?>? Metadata) : IListFolderEntry;
 
     /// <summary>
     /// Lists the versions of a sync destination, newest first.
@@ -147,7 +146,8 @@ internal static class SyncRestoreHandler
     /// <param name="backendManager">The backend manager of the destination</param>
     /// <param name="sources">The source folders of the sync job</param>
     /// <param name="paths">The files and folders to restore</param>
-    public static async Task RestoreAsync(Options options, RestoreResults result, IBackendManager backendManager, string[] sources, string[]? paths)
+    /// <param name="filter">The filter that is applied to the selected files and folders, if any</param>
+    public static async Task RestoreAsync(Options options, RestoreResults result, IBackendManager backendManager, string[] sources, string[]? paths, IFilter? filter)
     {
         var ct = result.TaskControl.ProgressToken;
         result.OperationProgressUpdater.UpdatePhase(OperationPhase.Restore_Begin);
@@ -188,9 +188,9 @@ internal static class SyncRestoreHandler
             {
                 var remoteFolder = ToRemotePath(version, roots, path)
                     ?? throw new UserInformationException($"The folder {path} is not part of the sync job", "FolderNotInSyncJob");
-                await CollectFolderAsync(backendManager, remoteFolder, Util.AppendDirSeparator(path), items, folders, ct).ConfigureAwait(false);
+                await CollectFolderAsync(backendManager, remoteFolder, Util.AppendDirSeparator(path), filter, items, folders, ct).ConfigureAwait(false);
             }
-            else
+            else if (FilterExpression.Matches(filter, path, out _))
             {
                 await CollectFileAsync(backendManager, version, roots, path, items, ct).ConfigureAwait(false);
             }
@@ -222,11 +222,25 @@ internal static class SyncRestoreHandler
             return target;
         }
 
+        // The target is checked by name above, but a link below the restore folder can still lead
+        // out of it, so each path is also checked with its links followed before it is written to
+        bool IsInsideRestoreFolder(string localPath, string target)
+        {
+            if (string.IsNullOrEmpty(restorePath) || options.AllowRestoreOutsideTargetDirectory || Util.IsPathInsideTarget(target, restorePath))
+                return true;
+
+            Logging.Log.WriteErrorMessage(LOGTAG, "RestorePathTraversal", null, "Refusing to restore {0} to {1}, because it resolves outside the restore folder {2}", localPath, target, restorePath);
+            return false;
+        }
+
         // 3. Create the folders, so empty folders come back as well
         result.OperationProgressUpdater.UpdatePhase(OperationPhase.Restore_CreateTargetFolders);
         foreach (var folder in folders.OrderBy(x => x.Length))
         {
             var target = TargetOf(folder);
+            if (!IsInsideRestoreFolder(folder, target))
+                continue;
+
             if (options.Dryrun)
             {
                 Logging.Log.WriteDryrunMessage(LOGTAG, "DryRun", "Would create folder: {0}", target);
@@ -252,6 +266,9 @@ internal static class SyncRestoreHandler
             result.OperationProgressUpdater.StartFile(target, item.Size);
             try
             {
+                if (!IsInsideRestoreFolder(item.LocalPath, target))
+                    continue;
+
                 if (File.Exists(target) && !options.Overwrite)
                 {
                     var existing = new FileInfo(target);
@@ -279,7 +296,12 @@ internal static class SyncRestoreHandler
 
                 Logging.Log.WriteVerboseMessage(LOGTAG, "SyncRestoreFile", "Restoring {0} to {1}", item.RemotePath, target);
                 using (var tf = await backendManager.GetFileUnencryptedWithPathAsync(item.RemotePath, ct).ConfigureAwait(false))
+                {
+                    // The name can have changed, and a link can have been made during the download
+                    if (!IsInsideRestoreFolder(item.LocalPath, target))
+                        continue;
                     File.Copy(tf, target, true);
+                }
                 File.SetLastWriteTimeUtc(target, item.LastModified);
 
                 result.RestoredFiles++;
@@ -432,24 +454,32 @@ internal static class SyncRestoreHandler
             });
 
     /// <summary>
-    /// Adds every file and folder below a folder to the restore selection.
+    /// Adds every file and folder below a folder to the restore selection, if the filter does not leave it out.
     /// </summary>
-    private static async Task CollectFolderAsync(IBackendManager backendManager, string remoteFolder, string localFolder, Dictionary<string, RestoreItem> items, HashSet<string> folders, CancellationToken ct)
+    private static async Task CollectFolderAsync(IBackendManager backendManager, string remoteFolder, string localFolder, IFilter? filter, Dictionary<string, RestoreItem> items, HashSet<string> folders, CancellationToken ct)
     {
+        // An include rule can select something inside a folder that is left out, so such a folder
+        // is only skipped without listing it when there are no include rules
+        FilterExpression.AnalyzeFilters(filter, out var hasIncludes, out _);
+
         var pending = new Stack<(string Remote, string Local)>();
         pending.Push((remoteFolder, localFolder));
         while (pending.Count > 0)
         {
             ct.ThrowIfCancellationRequested();
             var (remote, local) = pending.Pop();
-            folders.Add(local);
+            if (FilterExpression.Matches(filter, local, out _))
+                folders.Add(local);
+            else if (!hasIncludes)
+                continue;
+
             foreach (var entry in await ListRemoteFolderAsync(backendManager, remote, ct).ConfigureAwait(false))
             {
                 var name = entry.Name.TrimEnd('/', '\\');
                 var remotePath = string.IsNullOrEmpty(remote) ? name : remote + "/" + name;
                 if (entry.IsFolder)
                     pending.Push((remotePath, Util.AppendDirSeparator(local + name)));
-                else
+                else if (FilterExpression.Matches(filter, local + name, out _))
                     items[local + name] = new RestoreItem(remotePath, local + name, Math.Max(entry.Size, 0), entry.LastModification.ToUniversalTime());
             }
         }

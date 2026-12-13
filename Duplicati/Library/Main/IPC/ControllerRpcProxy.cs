@@ -34,8 +34,6 @@ using Duplicati.Library.Utility;
 using StreamJsonRpc;
 using StreamJsonRpc.Protocol;
 
-#nullable enable
-
 namespace Duplicati.Library.Main.IPC;
 
 /// <summary>
@@ -549,7 +547,7 @@ public class ControllerRpcProxy : IController, IDisposable, IControllerRpcCallba
     /// <summary>
     /// Called by the RPC server for backend events
     /// </summary>
-    public Task OnBackendEventAsync(BackendActionType action, BackendEventType type, string path, long size)
+    public Task OnBackendEventAsync(BackendActionType action, BackendEventType type, string? path, long size)
     {
         _messageSink?.BackendEvent(action, type, path, size);
         return Task.CompletedTask;
@@ -676,8 +674,8 @@ public class ControllerRpcProxy : IController, IDisposable, IControllerRpcCallba
         => await InvokeAsync<IListFolderResults>(nameof(IController.ListSyncFolderAsync), sourcePaths, folders, offset, limit).ConfigureAwait(false);
 
     /// <inheritdoc />
-    public async Task<IRestoreResults> SyncRestoreAsync(string[] sourcePaths, string[]? paths)
-        => await InvokeAsync<IRestoreResults>(nameof(IController.SyncRestoreAsync), sourcePaths, paths).ConfigureAwait(false);
+    public async Task<IRestoreResults> SyncRestoreAsync(string[] sourcePaths, string[]? paths, IFilter? filter)
+        => await InvokeAsync<IRestoreResults>(nameof(IController.SyncRestoreAsync), sourcePaths, paths, filter).ConfigureAwait(false);
 
     /// <inheritdoc />
     public async Task<ITestResults> TestAsync(long samples = 1)
@@ -732,8 +730,8 @@ public class ControllerRpcProxy : IController, IDisposable, IControllerRpcCallba
         => await InvokeAsync<IRecreateDatabaseResults>(nameof(IController.UpdateDatabaseWithVersionsAsync), filter).ConfigureAwait(false);
 
     /// <inheritdoc />
-    public async Task<IPurgeFilesResults> PurgeFilesAsync(IFilter? filter)
-        => await InvokeAsync<IPurgeFilesResults>(nameof(IController.PurgeFilesAsync), filter).ConfigureAwait(false);
+    public async Task<IPurgeFilesResults> PurgeFilesAsync(string[]? paths, IFilter? filter)
+        => await InvokeAsync<IPurgeFilesResults>(nameof(IController.PurgeFilesAsync), paths, filter).ConfigureAwait(false);
 
     /// <inheritdoc />
     public async Task<IListBrokenFilesResults> ListBrokenFilesAsync(IFilter? filter, Func<long, DateTime, long, string, long, bool>? callbackhandler = null)
@@ -759,7 +757,7 @@ public class ControllerRpcProxy : IController, IDisposable, IControllerRpcCallba
         => await InvokeAsync<ITestFilterResults>(nameof(IController.TestFilterAsync), paths, filter).ConfigureAwait(false);
 
     /// <inheritdoc />
-    public async Task<IListChangesResults> ListChangesAsync(string baseVersion, string targetVersion, IEnumerable<string>? filterstrings = null, IFilter? filter = null, Action<IListChangesResults, IEnumerable<Tuple<ListChangesChangeType, ListChangesElementType, string>>>? callback = null)
+    public async Task<IListChangesResults> ListChangesAsync(string? baseVersion, string? targetVersion, IEnumerable<string>? filterstrings = null, IFilter? filter = null, Action<IListChangesResults, IEnumerable<Tuple<ListChangesChangeType, ListChangesElementType, string>>>? callback = null)
         => await InvokeAsync<IListChangesResults>(nameof(IController.ListChangesAsync), baseVersion, targetVersion, filterstrings, filter).ConfigureAwait(false);
 
     /// <inheritdoc />
@@ -1025,7 +1023,7 @@ public class ControllerRpcProxy : IController, IDisposable, IControllerRpcCallba
             countingfiles = _countingFiles;
         }
 
-        public void UpdateFile(out string filename, out long filesize, out long fileoffset, out bool filecomplete)
+        public void UpdateFile(out string? filename, out long filesize, out long fileoffset, out bool filecomplete)
         {
             filename = _currentFilename ?? string.Empty;
             filesize = _currentFileSize;

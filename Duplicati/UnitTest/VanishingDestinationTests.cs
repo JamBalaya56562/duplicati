@@ -63,7 +63,7 @@ public class VanishingDestinationTests : BasicSetupHelper
         }
 
         // ReSharper disable once UnusedMember.Global
-        public VanishingFileBackend(string url, Dictionary<string, string> options)
+        public VanishingFileBackend(string url, Dictionary<string, string?> options)
         {
             var fileUrl = new Library.Utility.RelaxedUri(url).SetScheme("file").ToString();
             m_backend = Library.DynamicLoader.BackendLoader.GetBackend(fileUrl, options);
@@ -90,7 +90,7 @@ public class VanishingDestinationTests : BasicSetupHelper
         public void Dispose() => m_backend?.Dispose();
     }
 
-    private Dictionary<string, string> Options => TestOptions.Expand(new
+    private Dictionary<string, string?> Options => TestOptions.Expand(new
     {
         no_encryption = true,
         number_of_retries = 2,

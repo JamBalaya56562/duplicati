@@ -9,6 +9,7 @@ using Duplicati.Library.Main;
 using NUnit.Framework;
 using NUnit.Framework.Legacy;
 using Assert = NUnit.Framework.Legacy.ClassicAssert;
+using Duplicati.Library.Common.IO;
 
 namespace Duplicati.UnitTest;
 
@@ -127,6 +128,61 @@ public class SyncHandlerTests : BasicSetupHelper
             Assert.IsEmpty(res.Warnings, string.Join(Environment.NewLine, res.Warnings));
             Assert.AreEqual(0, res.FilesUploaded, "The empty file should not be uploaded again");
         }
+    }
+
+    /// <summary>
+    /// Records the uploads that the backend manager reports
+    /// </summary>
+    private sealed class UploadRecorder : IMessageSink
+    {
+        public System.Collections.Concurrent.ConcurrentQueue<(string Path, long Size)> Started { get; } = new();
+
+        public void BackendEvent(BackendActionType action, BackendEventType type, string path, long size)
+        {
+            if (action == BackendActionType.Put && type == BackendEventType.Started)
+                Started.Enqueue((path, size));
+        }
+
+        public void SetBackendProgress(IBackendProgress progress) { }
+        public void SetOperationProgress(IOperationProgress progress) { }
+        public void WriteMessage(Duplicati.Library.Logging.LogEntry entry) { }
+    }
+
+    /// <summary>
+    /// Verifies that a synced file is uploaded with its size, so the upload is reported with it
+    /// and the check after the upload with --list-verify-uploads compares it with the size on the destination
+    /// </summary>
+    [Test]
+    [Category("Sync")]
+    public async Task TestSyncUploadsWithTheirSizeAsync()
+    {
+        var dataFolder = Path.Combine(BASEFOLDER, "sync_data_sizes");
+        if (Directory.Exists(dataFolder)) Directory.Delete(dataFolder, true);
+        Directory.CreateDirectory(dataFolder);
+
+        File.WriteAllText(Path.Combine(dataFolder, "file1.txt"), "Hello World");
+        File.WriteAllBytes(Path.Combine(dataFolder, "file2.bin"), new byte[12345]);
+
+        var opts = new Dictionary<string, string>
+        {
+            ["no-encryption"] = "true",
+            ["snapshot-policy"] = "off",
+            ["list-verify-uploads"] = "true",
+            ["number-of-retries"] = "0"
+        };
+
+        var recorder = new UploadRecorder();
+        using (var c = new Controller(backendUrl, opts, recorder))
+        {
+            var res = await c.SyncAsync(new[] { dataFolder }, null);
+            Assert.IsEmpty(res.Errors, string.Join(Environment.NewLine, res.Errors));
+            Assert.IsEmpty(res.Warnings, string.Join(Environment.NewLine, res.Warnings));
+            Assert.AreEqual(2, res.FilesUploaded);
+        }
+
+        var sizes = recorder.Started.ToDictionary(x => Path.GetFileName(x.Path), x => x.Size);
+        Assert.AreEqual(11, sizes["file1.txt"]);
+        Assert.AreEqual(12345, sizes["file2.bin"]);
     }
 
     /// <summary>
@@ -1017,6 +1073,103 @@ public class SyncHandlerTests : BasicSetupHelper
     }
 
     /// <summary>
+    /// A sync creates its destination folder when it is missing, as a backup does
+    /// </summary>
+    [Test]
+    [Category("Sync")]
+    public async Task TestSyncCreatesAMissingDestinationFolderAsync(
+        [Values("UseRemoteState", "UseLocalState", "BlindlyUpload")] string stateMode,
+        [Values(true, false)] bool snapshotFolders)
+    {
+        var (dataFolder, opts) = SetupMissingDestination(stateMode);
+        opts["sync-snapshot-folders"] = snapshotFolders.ToString();
+        var secondTarget = targetDir + "-second";
+        opts["remote-sync-json-config"] = @$"{{""destinations"": [{{""url"": ""file://{secondTarget.Replace("\\", "/")}""}}]}}";
+
+        using (var c = new Controller(backendUrl, opts, null))
+        {
+            var res = await c.SyncAsync(new[] { dataFolder }, null);
+            Assert.IsEmpty(res.Warnings, string.Join(Environment.NewLine, res.Warnings));
+            Assert.IsEmpty(res.Errors, string.Join(Environment.NewLine, res.Errors));
+        }
+
+        foreach (var target in new[] { targetDir, secondTarget })
+        {
+            Assert.AreEqual(1, Directory.GetFiles(target, "file1.txt", SearchOption.AllDirectories).Length, target);
+            Assert.AreEqual(1, Directory.GetFiles(target, "file2.txt", SearchOption.AllDirectories).Length, target);
+        }
+    }
+
+    /// <summary>
+    /// A dry run writes nothing, and --disable-autocreate-folder turns the creation off
+    /// </summary>
+    [Test]
+    [Category("Sync")]
+    [TestCase("dry-run")]
+    [TestCase("disable-autocreate-folder")]
+    public async Task TestSyncDoesNotCreateAMissingDestinationFolderWithAsync(string option)
+    {
+        var (dataFolder, opts) = SetupMissingDestination("UseRemoteState");
+        opts[option] = "true";
+
+        using (var c = new Controller(backendUrl, opts, null))
+            Assert.IsNotEmpty((await c.SyncAsync(new[] { dataFolder }, null)).Errors, "The missing folder was not reported");
+
+        Assert.IsFalse(Directory.Exists(targetDir), "The destination folder was created");
+    }
+
+    /// <summary>
+    /// A sync that relies on the local state only uploads what changed. When the destination folder has
+    /// gone away, as an unplugged drive does, it must not be created again with only the changed files.
+    /// </summary>
+    [Test]
+    [Category("Sync")]
+    public async Task TestSyncUseLocalStateDoesNotRecreateADestinationFolderThatIsGoneAsync()
+    {
+        var (dataFolder, opts) = SetupMissingDestination("UseLocalState");
+        using (var c = new Controller(backendUrl, opts, null))
+            await c.SyncAsync(new[] { dataFolder }, null);
+        Assert.IsTrue(File.Exists(Path.Combine(targetDir, "file1.txt")));
+
+        Directory.Delete(targetDir, true);
+        File.WriteAllText(Path.Combine(dataFolder, "file3.txt"), "New file");
+        using (var c = new Controller(backendUrl, opts, null))
+            Assert.IsNotEmpty((await c.SyncAsync(new[] { dataFolder }, null)).Warnings, "The missing folder was not reported");
+        Assert.IsFalse(Directory.Exists(targetDir), "The destination folder was created with only a part of the files");
+
+        // Listing the destination again finds that everything is missing
+        opts["sync-recheck"] = "true";
+        using (var c = new Controller(backendUrl, opts, null))
+            await c.SyncAsync(new[] { dataFolder }, null);
+        Assert.AreEqual(4, Directory.GetFiles(targetDir, "*", SearchOption.AllDirectories).Length);
+    }
+
+    /// <summary>
+    /// Creates a source with files, and points the destination to a folder that does not exist
+    /// </summary>
+    /// <param name="stateMode">How the sync determines the remote state</param>
+    /// <returns>The source folder and the options for the sync</returns>
+    private (string DataFolder, Dictionary<string, string> Options) SetupMissingDestination(string stateMode)
+    {
+        Directory.CreateDirectory(Path.Combine(DATAFOLDER, "subfolder"));
+        File.WriteAllText(Path.Combine(DATAFOLDER, "file1.txt"), "Hello World");
+        File.WriteAllText(Path.Combine(DATAFOLDER, "file2.txt"), "File 2 content");
+        File.WriteAllText(Path.Combine(DATAFOLDER, "subfolder", "inner.txt"), "Inner content");
+
+        targetDir = Path.Combine(BASEFOLDER, "missing-" + Guid.NewGuid().ToString("N"), "target");
+        backendUrl = "file://" + targetDir.Replace("\\", "/");
+        return (DATAFOLDER, new Dictionary<string, string>
+        {
+            ["no-encryption"] = "true",
+            ["snapshot-policy"] = "off",
+            ["number-of-retries"] = "1",
+            ["retry-delay"] = "0s",
+            ["dbpath"] = Path.Combine(BASEFOLDER, "missing-" + Guid.NewGuid().ToString("N") + ".sqlite"),
+            ["sync-remote-state"] = stateMode
+        });
+    }
+
+    /// <summary>
     /// Sync does not record a remote operation log, and keeps its own intent journal.
     /// The backend managers must therefore not collect the remote operation messages,
     /// as nothing flushes them: they would pile up in memory for the whole run and
@@ -1873,8 +2026,8 @@ public class NonFolderSyncHandlerTests : BasicSetupHelper
 
         if (OperatingSystem.IsLinux() || OperatingSystem.IsMacOS())
             Assert.AreNotEqual(
-                Library.Common.IO.PosixFile.GetInodeTargetID(Path.Combine(targetDir, snapshots[0], "same.txt")),
-                Library.Common.IO.PosixFile.GetInodeTargetID(Path.Combine(targetDir, snapshots[1], "same.txt")),
+                Library.Common.IO.PosixFile.GetInodeTargetID(new PathString(Path.Combine(targetDir, snapshots[0], "same.txt"))),
+                Library.Common.IO.PosixFile.GetInodeTargetID(new PathString(Path.Combine(targetDir, snapshots[1], "same.txt"))),
                 "The copies are separate files");
     }
 }
@@ -2628,7 +2781,7 @@ public class SnapshotSyncHandlerTests : BasicSetupHelper
     {
         if (OperatingSystem.IsLinux() || OperatingSystem.IsMacOS())
         {
-            if (Library.Common.IO.PosixFile.GetInodeTargetID(a) != Library.Common.IO.PosixFile.GetInodeTargetID(b))
+            if (Library.Common.IO.PosixFile.GetInodeTargetID(new PathString(a)) != Library.Common.IO.PosixFile.GetInodeTargetID(new PathString(b)))
                 return false;
         }
 
@@ -2790,7 +2943,7 @@ public class SnapshotSyncHandlerTests : BasicSetupHelper
         var restoreOpts = new Dictionary<string, string>(olderOpts) { ["restore-path"] = restoreFolder, ["overwrite"] = "true" };
         using (var c = new Controller(backendUrl, restoreOpts, null))
         {
-            var res = await c.SyncRestoreAsync(new[] { dataFolder }, new[] { keepFolder + "*" });
+            var res = await c.SyncRestoreAsync(new[] { dataFolder }, new[] { keepFolder + "*" }, null);
             Assert.IsEmpty(res.Errors, string.Join(Environment.NewLine, res.Errors));
             Assert.AreEqual(1, res.RestoredFiles);
         }
@@ -2802,7 +2955,7 @@ public class SnapshotSyncHandlerTests : BasicSetupHelper
         // Restoring to the original location without overwrite keeps the current file
         using (var c = new Controller(backendUrl, olderOpts, null))
         {
-            var res = await c.SyncRestoreAsync(new[] { dataFolder }, new[] { Path.Combine(keepFolder, "a.txt") });
+            var res = await c.SyncRestoreAsync(new[] { dataFolder }, new[] { Path.Combine(keepFolder, "a.txt") }, null);
             Assert.AreEqual(1, res.RestoredFiles);
         }
         Assert.AreEqual("second, longer", File.ReadAllText(Path.Combine(keepFolder, "a.txt")), "The current file is not overwritten");
@@ -2810,6 +2963,108 @@ public class SnapshotSyncHandlerTests : BasicSetupHelper
 
         // Browsing and restoring wrote nothing that breaks the next run
         await SyncAsync(opts);
+    }
+
+    /// <summary>
+    /// The filter is applied to every file and folder below the selected paths, also inside a folder
+    /// that is left out when something in it is included again
+    /// </summary>
+    [Test]
+    public async Task TestSyncRestoreAppliesFiltersInsideThePathsAsync()
+    {
+        string FolderOf(params string[] names) => Library.Common.IO.Util.AppendDirSeparator(Path.Combine([dataFolder, .. names]));
+        foreach (var file in new[] { "index.txt", "skipped.txt", Path.Combine("uploads", "logo.png"), Path.Combine("uploads", "2025", "photo.txt"), Path.Combine("uploads-old", "kept.txt") })
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(dataFolder, file)));
+            File.WriteAllText(Path.Combine(dataFolder, file), file);
+        }
+
+        var opts = SnapshotOptions(0, nameof(SyncRemoteState.UseRemoteState));
+        opts.Remove(Options.SYNC_SNAPSHOT_FOLDERS_OPTION);
+        await SyncAsync(opts);
+
+        async Task<string[]> RestoreAsync(string[] paths, params string[] filters)
+        {
+            var restoreFolder = Path.Combine(BASEFOLDER, "filtered_restore");
+            if (Directory.Exists(restoreFolder))
+                Directory.Delete(restoreFolder, true);
+            using (var c = new Controller(backendUrl, new Dictionary<string, string>(opts) { ["restore-path"] = restoreFolder }, null))
+                await c.SyncRestoreAsync(new[] { dataFolder }, paths, Library.Utility.FilterExpression.Deserialize(filters));
+            return Directory.GetFileSystemEntries(restoreFolder, "*", SearchOption.AllDirectories).Select(x => Path.GetRelativePath(restoreFolder, x)).ToArray();
+        }
+
+        var excludes = new[] { "-" + FolderOf("uploads") + "*", "-" + Path.Combine(dataFolder, "skipped.txt") };
+        var expected = new[] { "index.txt", "uploads-old", Path.Combine("uploads-old", "kept.txt") };
+        Assert.That(await RestoreAsync(new[] { FolderOf() + "*" }, excludes), Is.EquivalentTo(expected));
+        Assert.That(await RestoreAsync(null, excludes), Is.EquivalentTo(expected), "No paths selects the sources");
+
+        Assert.That(
+            await RestoreAsync(new[] { FolderOf() + "*" }, excludes.Prepend("+" + Path.Combine(dataFolder, "uploads", "logo.png")).ToArray()),
+            Is.EquivalentTo(expected.Concat(new[] { "uploads", Path.Combine("uploads", "logo.png") })));
+    }
+
+    /// <summary>
+    /// A link below the restore folder must not lead the restore out of it, unless that is allowed,
+    /// while a link that stays inside the restore folder is followed
+    /// </summary>
+    [Test]
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task TestSyncRestoreDoesNotFollowLinksOutOfTheRestoreFolderAsync(bool allowOutside)
+    {
+        foreach (var file in new[] { "plain.txt", "filelink.txt", "dangling.txt", Path.Combine("folderlink", "evil.txt"), Path.Combine("insidelink", "ok.txt") })
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(dataFolder, file)));
+            File.WriteAllText(Path.Combine(dataFolder, file), "restored");
+        }
+        Directory.CreateDirectory(Path.Combine(dataFolder, "folderlink", "empty"));
+
+        var opts = SnapshotOptions(0, nameof(SyncRemoteState.UseRemoteState));
+        opts.Remove(Options.SYNC_SNAPSHOT_FOLDERS_OPTION);
+        await SyncAsync(opts);
+
+        var restoreFolder = Path.Combine(BASEFOLDER, "link_restore");
+        var outside = Path.Combine(BASEFOLDER, "link_restore_outside");
+        foreach (var folder in new[] { restoreFolder, outside })
+        {
+            if (Directory.Exists(folder))
+                Directory.Delete(folder, true);
+            Directory.CreateDirectory(folder);
+        }
+
+        File.WriteAllText(Path.Combine(outside, "existing.txt"), "untouched");
+        Directory.CreateDirectory(Path.Combine(restoreFolder, "real"));
+        try
+        {
+            Directory.CreateSymbolicLink(Path.Combine(restoreFolder, "folderlink"), outside);
+            Directory.CreateSymbolicLink(Path.Combine(restoreFolder, "insidelink"), Path.Combine(restoreFolder, "real"));
+            File.CreateSymbolicLink(Path.Combine(restoreFolder, "filelink.txt"), Path.Combine(outside, "existing.txt"));
+            File.CreateSymbolicLink(Path.Combine(restoreFolder, "dangling.txt"), Path.Combine(outside, "created.txt"));
+        }
+        catch (Exception ex) when (OperatingSystem.IsWindows() && ex is (IOException or UnauthorizedAccessException))
+        {
+            Assert.Ignore($"Symbolic links cannot be made here: {ex.Message}");
+        }
+
+        var restoreOpts = new Dictionary<string, string>(opts)
+        {
+            ["restore-path"] = restoreFolder,
+            ["overwrite"] = "true",
+            ["allow-restore-outside-target-directory"] = allowOutside.ToString()
+        };
+        using (var c = new Controller(backendUrl, restoreOpts, null))
+        {
+            var res = await c.SyncRestoreAsync(new[] { dataFolder }, null, null);
+            Assert.AreEqual(allowOutside ? 5 : 2, res.RestoredFiles);
+            Assert.AreEqual(allowOutside, !res.Errors.Any(), "Every refused path is reported");
+        }
+
+        Assert.AreEqual("restored", File.ReadAllText(Path.Combine(restoreFolder, "plain.txt")));
+        Assert.AreEqual("restored", File.ReadAllText(Path.Combine(restoreFolder, "real", "ok.txt")), "A link inside the restore folder is followed");
+        Assert.AreEqual(allowOutside ? "restored" : "untouched", File.ReadAllText(Path.Combine(outside, "existing.txt")));
+        Assert.AreEqual(allowOutside, File.Exists(Path.Combine(outside, "evil.txt")));
+        Assert.AreEqual(allowOutside, File.Exists(Path.Combine(outside, "created.txt")));
+        Assert.AreEqual(allowOutside, Directory.Exists(Path.Combine(outside, "empty")));
     }
 
     [Test]
@@ -2827,7 +3082,7 @@ public class SnapshotSyncHandlerTests : BasicSetupHelper
         if (Directory.Exists(restoreFolder))
             Directory.Delete(restoreFolder, true);
         using (var c = new Controller(backendUrl, new Dictionary<string, string>(opts) { ["restore-path"] = restoreFolder }, null))
-            await c.SyncRestoreAsync(new[] { dataFolder }, null);
+            await c.SyncRestoreAsync(new[] { dataFolder }, null, null);
         Assert.AreEqual("mirror", File.ReadAllText(Path.Combine(restoreFolder, "file.txt")));
     }
 
@@ -3243,6 +3498,7 @@ public class SyncHandlerTargetTests : BasicSetupHelper
             ["dbpath"] = Path.Combine(BASEFOLDER, $"filtered-already-gone-{Guid.NewGuid():N}.sqlite"),
             ["sync-remote-state"] = "UseLocalState",
             ["sync-then-delete"] = "true",
+            ["retry-delay"] = "0s",
         };
 
         async Task<Library.Interface.ISyncResults> RunAsync()

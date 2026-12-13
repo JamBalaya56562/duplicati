@@ -31,7 +31,6 @@ using Duplicati.Library.AutoUpdater;
 using Microsoft.Extensions.DependencyInjection;
 using Duplicati.Library.Snapshots;
 
-#nullable enable
 
 namespace Duplicati.Server.Database
 {
@@ -56,6 +55,7 @@ namespace Duplicati.Server.Database
         {
             public const string STARTUP_DELAY = "startup-delay";
             public const string PAUSE_SCHEDULE = "pause-schedule";
+            public const string PAUSE_ON_METERED_CONNECTION = "pause-on-metered-connection";
             public const string DOWNLOAD_SPEED_LIMIT = "max-download-speed";
             public const string UPLOAD_SPEED_LIMIT = "max-upload-speed";
             [GuardedInput]
@@ -153,6 +153,7 @@ namespace Duplicati.Server.Database
             public const string MCP_TOKENS = "mcp-tokens";
             public const string USE_OUT_OF_PROCESS_CONTROLLER = "use-out-of-process-controller";
             public const string POST_QUEUE_PROCESSING_SCRIPT = "post-queue-processing-script";
+            public const string MAX_CONCURRENT_TASKS = "max-concurrent-tasks";
 
             // UI support settings
             public const string SHOWN_WELCOME_PAGE_V1 = "shown-welcome-page-v1";
@@ -261,6 +262,16 @@ namespace Duplicati.Server.Database
         {
             get => settings[CONST.PAUSE_SCHEDULE];
             set => SetAndSaveSetting(CONST.PAUSE_SCHEDULE, value);
+        }
+
+        /// <summary>
+        /// Whether the server pauses, transfers included, when the connection becomes metered,
+        /// and resumes when it is no longer metered
+        /// </summary>
+        public bool PauseOnMeteredConnection
+        {
+            get => Utility.ParseBool(settings[CONST.PAUSE_ON_METERED_CONNECTION], false);
+            set => SetAndSaveSetting(CONST.PAUSE_ON_METERED_CONNECTION, value.ToString());
         }
 
         public DateTime? PausedUntil
@@ -1080,6 +1091,24 @@ namespace Duplicati.Server.Database
         {
             get => Utility.ParseBool(settings[CONST.ENABLE_FOLDER_STATUS_SERVICE], false);
             set => SetAndSaveSetting(CONST.ENABLE_FOLDER_STATUS_SERVICE, value.ToString());
+        }
+
+        /// <summary>
+        /// The number of queued tasks that run at the same time when nothing is set
+        /// </summary>
+        public const int DEFAULT_MAX_CONCURRENT_TASKS = 1;
+
+        /// <summary>
+        /// Gets or sets the number of queued tasks that may run at the same time.
+        /// Tasks for the same backup or the same local database never run at the same time.
+        /// A value that is not a positive number counts as the default.
+        /// </summary>
+        public int MaxConcurrentTasks
+        {
+            get => int.TryParse(settings.GetValueOrDefault(CONST.MAX_CONCURRENT_TASKS), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var value) && value > 0
+                ? value
+                : DEFAULT_MAX_CONCURRENT_TASKS;
+            set => SetAndSaveSetting(CONST.MAX_CONCURRENT_TASKS, value.ToString(System.Globalization.CultureInfo.InvariantCulture));
         }
 
         /// <summary>

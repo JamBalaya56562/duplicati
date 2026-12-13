@@ -101,7 +101,7 @@ public class RestoreTargetPathTests : BasicSetupHelper
         using (var c = new Controller("file://" + TARGETFOLDER, TestOptions, null))
             TestUtils.AssertResults(await c.BackupAsync([source]));
 
-        var options = new Dictionary<string, string>(TestOptions) { ["restore-path"] = RESTOREFOLDER };
+        var options = new Dictionary<string, string?>(TestOptions) { ["restore-path"] = RESTOREFOLDER };
         // The folder is selected with the filter the web UI makes for it
         using (var c = new Controller("file://" + TARGETFOLDER, options, null))
             TestUtils.AssertResults(await c.RestoreAsync([$"[{Regex.Escape(source)}.*]"]));

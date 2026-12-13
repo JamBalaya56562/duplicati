@@ -93,12 +93,12 @@ namespace Duplicati.Server
         /// <summary>
         /// When the user tries to launch the application the second time, this event is raised
         /// </summary>
-        public event SecondInstanceDelegate SecondInstanceDetected;
+        public event SecondInstanceDelegate? SecondInstanceDetected;
 
         /// <summary>
         /// The file that is locked to prevent other access
         /// </summary>
-        private IDisposable m_file;
+        private IDisposable? m_file;
 
         /// <summary>
         /// The folder where control files are placed
@@ -113,7 +113,7 @@ namespace Duplicati.Server
         /// <summary>
         /// The watcher that allows interprocess communication
         /// </summary>
-        private System.IO.FileSystemWatcher m_filewatcher;
+        private System.IO.FileSystemWatcher? m_filewatcher;
 
         /// <summary>
         /// Gets a value indicating if this is the first instance of the application
@@ -137,12 +137,12 @@ namespace Duplicati.Server
             m_lockfilename = System.IO.Path.Combine(m_controldir, CONTROL_FILE);
             m_file = null;
 
-            System.IO.Stream temp_fs = null;
+            System.IO.Stream? temp_fs = null;
 
             try
             {
                 if (OperatingSystem.IsMacOS() || OperatingSystem.IsLinux())
-                    temp_fs = PosixFile.OpenExclusive(m_lockfilename, System.IO.FileAccess.Write);
+                    temp_fs = PosixFile.OpenExclusive(new PathString(m_lockfilename), System.IO.FileAccess.Write);
                 else
                     temp_fs = System.IO.File.Open(m_lockfilename, System.IO.FileMode.Create, System.IO.FileAccess.Write, System.IO.FileShare.None);
 
@@ -172,7 +172,7 @@ namespace Duplicati.Server
                 DateTime startup = System.IO.File.GetLastWriteTime(m_lockfilename);
 
                 //Clean up any files that were created before the app launched
-                foreach (string s in SystemIO.IO_OS.GetFiles(m_controldir))
+                foreach (string s in SystemIO.IO_OS.GetFiles(new PathString(m_controldir)))
                     if (s != m_lockfilename && System.IO.File.GetCreationTime(s) < startup)
                         try { System.IO.File.Delete(s); }
                         catch { }
@@ -197,7 +197,7 @@ namespace Duplicati.Server
 
                 //Write out the commandline arguments
                 string[] cmdargs = System.Environment.GetCommandLineArgs();
-                using (System.IO.StreamWriter sw = new System.IO.StreamWriter((OperatingSystem.IsMacOS() || OperatingSystem.IsLinux()) ? PosixFile.OpenExclusive(filename, System.IO.FileAccess.Write)
+                using (System.IO.StreamWriter sw = new System.IO.StreamWriter((OperatingSystem.IsMacOS() || OperatingSystem.IsLinux()) ? PosixFile.OpenExclusive(new PathString(filename), System.IO.FileAccess.Write)
                     : new System.IO.FileStream(filename, System.IO.FileMode.CreateNew, System.IO.FileAccess.Write, System.IO.FileShare.None)))
                     for (int i = 1; i < cmdargs.Length; i++) //Skip the first, as that is the filename
                         sw.WriteLine(cmdargs[i]);
@@ -232,7 +232,7 @@ namespace Duplicati.Server
             //Retry 5 times if the other process is slow on releasing the file lock
             int retrycount = 5;
             //Indicator and holder of arguments passed
-            string[] commandline = null;
+            string[]? commandline = null;
 
             //HACK: Linux has some locking issues
             //The problem is that there is no atomic open-and-lock operation, so the other process
@@ -251,12 +251,12 @@ namespace Duplicati.Server
                         return;
 
                     List<string> args = new List<string>();
-                    using (System.IO.StreamReader sr = new System.IO.StreamReader((OperatingSystem.IsMacOS() || OperatingSystem.IsLinux()) ? PosixFile.OpenExclusive(e.FullPath, System.IO.FileAccess.ReadWrite)
+                    using (System.IO.StreamReader sr = new System.IO.StreamReader((OperatingSystem.IsMacOS() || OperatingSystem.IsLinux()) ? PosixFile.OpenExclusive(new PathString(e.FullPath), System.IO.FileAccess.ReadWrite)
                         : new System.IO.FileStream(e.FullPath, System.IO.FileMode.Open, System.IO.FileAccess.Read, System.IO.FileShare.None)))
                     {
                         while (!sr.EndOfStream)
                         {
-                            args.Add(sr.ReadLine());
+                            args.Add(sr.ReadLine()!); // Not at the end of the stream
                         }
                     }
 

@@ -19,8 +19,6 @@
 // FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
 
-#nullable enable
-
 using System;
 using System.Linq;
 using System.Collections.Generic;
@@ -681,6 +679,8 @@ namespace Duplicati.Library.Main
             new CommandLineArgument("throttle-download", CommandLineArgument.ArgumentType.Size, Strings.Options.ThrottledownloadShort, Strings.Options.ThrottledownloadLong, "0kb"),
             new CommandLineArgument("throttle-upload-schedule", CommandLineArgument.ArgumentType.String, Strings.Options.ThrottleuploadscheduleShort, Strings.Options.ThrottleuploadscheduleLong("throttle-upload")),
             new CommandLineArgument("throttle-download-schedule", CommandLineArgument.ArgumentType.String, Strings.Options.ThrottledownloadscheduleShort, Strings.Options.ThrottledownloadscheduleLong("throttle-download")),
+            new CommandLineArgument("throttle-upload-networks", CommandLineArgument.ArgumentType.String, Strings.Options.ThrottleuploadnetworksShort, Strings.Options.ThrottleuploadnetworksLong("throttle-upload")),
+            new CommandLineArgument("throttle-download-networks", CommandLineArgument.ArgumentType.String, Strings.Options.ThrottledownloadnetworksShort, Strings.Options.ThrottledownloadnetworksLong("throttle-download")),
             new CommandLineArgument("max-upload-per-run", CommandLineArgument.ArgumentType.Size, Strings.Options.MaxUploadPerRunShort, Strings.Options.MaxUploadPerRunLong),
             new CommandLineArgument("max-backup-runtime", CommandLineArgument.ArgumentType.Timespan, Strings.Options.MaxBackupRuntimeShort, Strings.Options.MaxBackupRuntimeLong),
             new CommandLineArgument("throttle-disabled", CommandLineArgument.ArgumentType.Boolean, Strings.Options.DisablethrottleShort, Strings.Options.DisablethrottleLong, "false"),
@@ -808,6 +808,7 @@ namespace Duplicati.Library.Main
             new CommandLineArgument("retention-policy-delete-partials", CommandLineArgument.ArgumentType.Boolean, Strings.Options.RetentionPolicyDeletePartialsShort, Strings.Options.RetentionPolicyDeletePartialsLong, "false"),
             new CommandLineArgument("upload-verification-file", CommandLineArgument.ArgumentType.Boolean, Strings.Options.UploadverificationfileShort, Strings.Options.UploadverificationfileLong, "false"),
             new CommandLineArgument("allow-passphrase-change", CommandLineArgument.ArgumentType.Boolean, Strings.Options.AllowpassphrasechangeShort, Strings.Options.AllowpassphrasechangeLong, "false"),
+            new CommandLineArgument("allow-unencrypted-volumes", CommandLineArgument.ArgumentType.Boolean, Strings.Options.AllowunencryptedvolumesShort, Strings.Options.AllowunencryptedvolumesLong, "false"),
             new CommandLineArgument("no-local-blocks", CommandLineArgument.ArgumentType.Boolean, Strings.Options.NolocalblocksShort, Strings.Options.NolocalblocksLong, "false", null, null, Strings.Options.NolocalblocksDeprecated("restore-with-local-blocks")),
             new CommandLineArgument("restore-with-local-blocks", CommandLineArgument.ArgumentType.Boolean, Strings.Options.RestorewithlocalblocksShort, Strings.Options.RestorewithlocalblocksLong, "false"),
             new CommandLineArgument("full-block-verification", CommandLineArgument.ArgumentType.Boolean, Strings.Options.FullblockverificationShort, Strings.Options.FullblockverificationLong, "false"),
@@ -1532,6 +1533,16 @@ namespace Duplicati.Library.Main
         public string? ThrottleDownloadSchedule => m_options.GetValueOrDefault("throttle-download-schedule");
 
         /// <summary>
+        /// The upload limits for networks, as written in the option
+        /// </summary>
+        public string? ThrottleUploadNetworks => m_options.GetValueOrDefault("throttle-upload-networks");
+
+        /// <summary>
+        /// The download limits for networks, as written in the option
+        /// </summary>
+        public string? ThrottleDownloadNetworks => m_options.GetValueOrDefault("throttle-download-networks");
+
+        /// <summary>
         /// A value indicating if the throttling is disabled
         /// </summary>
         public bool DisableThrottle => GetBool("throttle-disabled");
@@ -2159,6 +2170,11 @@ namespace Duplicati.Library.Main
         /// Gets a value indicating if a passphrase change is allowed
         /// </summary>
         public bool AllowPassphraseChange => GetBool("allow-passphrase-change");
+
+        /// <summary>
+        /// Gets a value indicating if unencrypted remote volumes are accepted when the backup uses encryption
+        /// </summary>
+        public bool AllowUnencryptedVolumes => GetBool("allow-unencrypted-volumes");
 
         /// <summary>
         /// Gets a flag indicating if the current operation should merely output the changes

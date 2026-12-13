@@ -45,7 +45,7 @@ public class PurgeFilesetTimestampTests : BasicSetupHelper
 {
     private static readonly DateTime Start = new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc);
 
-    private Dictionary<string, string> Options => TestOptions.Expand(new
+    private Dictionary<string, string?> Options => TestOptions.Expand(new
     {
         no_encryption = true,
         blocksize = "10KB",
@@ -173,7 +173,7 @@ public class PurgeFilesetTimestampTests : BasicSetupHelper
         await MoveFilesetsAsync(Start, Start.AddSeconds(10), Start.AddSeconds(11));
 
         using (var c = new Controller("file://" + TARGETFOLDER, Options, null))
-            TestUtils.AssertResults(await c.PurgeFilesAsync(new Library.Utility.FilterExpression("*only-in-middle.bin")));
+            TestUtils.AssertResults(await c.PurgeFilesAsync(null, new Library.Utility.FilterExpression("*only-in-middle.bin")));
 
         Assert.That(await FilesetTimesAsync(), Is.EqualTo(new[] { Start, Start.AddSeconds(9), Start.AddSeconds(11) }));
     }

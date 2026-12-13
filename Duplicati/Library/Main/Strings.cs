@@ -28,9 +28,12 @@ namespace Duplicati.Library.Main.Strings
     {
         public static string InvalidThrottleSchedule(string optionName, string window, string message) { return LC.L(@"The window ""{1}"" in --{0} cannot be read: {2}", optionName, window, message); }
         public static string ThrottleScheduleApplied(string direction, string limit) { return LC.L(@"The {0} limit is now {1}", direction, limit); }
+        public static string InvalidThrottleNetwork(string optionName, string network, string message) { return LC.L(@"The network ""{1}"" in --{0} cannot be read: {2}", optionName, network, message); }
+        public static string ThrottleNetworkApplied(string gateways, string direction, string limit) { return LC.L(@"The gateway of the network is {0}, and the {1} limit is now {2}", gateways, direction, limit); }
+        public static string UnknownGateway { get { return LC.L(@"not known"); } }
         public static string TemporarySpaceLowered(string folder, string free, string volumeSize, int compressors, int uploads, int newCompressors, int newUploads) { return LC.L(@"The temporary folder {0} has {1} free, which is too little for {3} compressors and {4} uploads of {2} volumes at once. This backup runs with {5} compressors and {6} uploads instead, which can be slower.", folder, free, volumeSize, compressors, uploads, newCompressors, newUploads); }
         public static string TemporarySpaceTooSmall(string folder, string free, string needed, int compressors, int uploads, string compressorsOption, string uploadsOption, string tempdirOption, string volumeSizeOption) { return LC.L(@"The temporary folder {0} has {1} free, but {3} compressors and {4} uploads can need {2}, so the backup may fail when the folder fills up. Lower --{5} or --{6}, choose a larger folder with --{7}, or use smaller volumes with --{8}.", folder, free, needed, compressors, uploads, compressorsOption, uploadsOption, tempdirOption, volumeSizeOption); }
-        public static string HashMismatchError(string filename, string recordedhash, string actualhash) { return LC.L(@"Hash mismatch on file ""{0}"", recorded hash: {1}, actual hash {2}", filename, recordedhash, actualhash); }
+        public static string HashMismatchError(string filename, string? recordedhash, string actualhash) { return LC.L(@"Hash mismatch on file ""{0}"", recorded hash: {1}, actual hash {2}", filename, recordedhash, actualhash); }
         public static string DownloadedFileSizeError(string filename, long actualsize, long expectedsize) { return LC.L(@"The file {0} was downloaded and had size {1} but the size was expected to be {2}", filename, actualsize, expectedsize); }
         public static string DeprecatedOptionUsedWarning(string optionname, string message) { return LC.L(@"The option --{0} has been deprecated: {1}", optionname, message); }
         public static string OptionNeedsAnotherWarning(string optionname, string neededoptionname) { return LC.L(@"The option --{0} has no effect unless --{1} is also set", optionname, neededoptionname); }
@@ -60,7 +63,7 @@ namespace Duplicati.Library.Main.Strings
         public static string SourceVolumeNameInvalidError(string filename) { return LC.L(@"The source {0} uses an invalid volume name, aborting backup", filename); }
         public static string SourceVolumeNameNotFoundError(string filename, Guid volumeGuid) { return LC.L(@"The source {0} is on volume {1}, which could not be found, aborting backup", filename, volumeGuid); }
         public static string BackendNotSupportedHttpError => LC.L(@"The backend url cannot start with {0} or {1}. If you intend to use a webdav backend, please use a url starting with {2}", "http://", "https://", "webdav://");
-        public static string BackendNotSupportedError(string protocol, string supported) { return LC.L(@"The backend protocol {0} is not supported. Please use one of the following protocols: {1}", protocol, supported); }
+        public static string BackendNotSupportedError(string? protocol, string supported) { return LC.L(@"The backend protocol {0} is not supported. Please use one of the following protocols: {1}", protocol, supported); }
     }
 
     internal static class Options
@@ -85,6 +88,10 @@ namespace Duplicati.Library.Main.Strings
         public static string ThrottleuploadscheduleShort { get { return LC.L(@"Upload limits for times of the day"); } }
         public static string ThrottledownloadscheduleLong(string throttleOption) { return LC.L(@"Use this option to lower the download limit at times of the day. It is written as the upload schedule, for example ""Mon-Fri 08:00-18:00=5MB"". The lowest of --{0} and the windows that hold the time applies.", throttleOption); }
         public static string ThrottledownloadscheduleShort { get { return LC.L(@"Download limits for times of the day"); } }
+        public static string ThrottleuploadnetworksLong(string throttleOption) { return LC.L(@"Use this option to set an upload limit for the network the machine is connected to, such as a lower limit at home than at work. Write one or more networks separated by "";"", each as ""address=size"", for example ""14-00-7D-01-02-03=0; *=300KB"". The address is the hardware (MAC) address of the gateway, which is usually the router, and * is any network that is not listed. The size 0 is no limit. The log of an operation that uses this option tells the address of the current gateway. The lowest of --{0} and the other limits that are set applies, and it changes while an operation runs.", throttleOption); }
+        public static string ThrottleuploadnetworksShort { get { return LC.L(@"Upload limits for networks"); } }
+        public static string ThrottledownloadnetworksLong(string throttleOption) { return LC.L(@"Use this option to set a download limit for the network the machine is connected to. It is written as the upload limits for networks, for example ""14-00-7D-01-02-03=0; *=1MB"". The lowest of --{0} and the other limits that are set applies.", throttleOption); }
+        public static string ThrottledownloadnetworksShort { get { return LC.L(@"Download limits for networks"); } }
         public static string MaxUploadPerRunShort { get { return LC.L(@"Stop a backup after it has uploaded this much"); } }
         public static string MaxUploadPerRunLong { get { return LC.L(@"Use this option to limit how much a backup uploads, for a destination that limits the transfers per day or per month. When the uploads of a backup reach this size, the backup stops after the current file, as if it was stopped by the user, and the files it did not reach are backed up by the next run. The volumes that are being made or uploaded are finished, so a backup can upload somewhat more than this. A value without a unit is in megabytes. The default is no limit."); } }
         public static string MaxUploadPerRunReached(string limit, string uploaded) { return LC.L(@"The backup has uploaded {1}, which reaches the limit set with --max-upload-per-run ({0}), so it stops after the current file. The files it did not reach are backed up by the next run.", limit, uploaded); }
@@ -325,6 +332,8 @@ namespace Duplicati.Library.Main.Strings
         public static string FilereadbuffersizeDeprecated { get { return LC.L(@"The option --{0} is no longer used and has been deprecated.", "file-read-buffer-size"); } }
         public static string AllowpassphrasechangeLong { get { return LC.L(@"Use this option to allow the passphrase to change. Note that this option is not permitted for a backup or repair operation."); } }
         public static string AllowpassphrasechangeShort { get { return LC.L(@"Allow the passphrase to change"); } }
+        public static string AllowunencryptedvolumesLong { get { return LC.L(@"Use this option to read remote volumes that are not encrypted, even though the backup uses encryption. This is needed if the destination has both encrypted and unencrypted volumes, for example after changing the volumes with the recovery tool. Without the option such volumes are refused, as anyone with access to the destination could have placed them there. New volumes are always encrypted."); } }
+        public static string AllowunencryptedvolumesShort { get { return LC.L(@"Accept unencrypted volumes in an encrypted backup"); } }
         public static string ListsetsonlyLong { get { return LC.L(@"Use this option to only list filesets and avoid traversing file names and other metadata which slows down the process."); } }
         public static string ListsetsonlyShort { get { return LC.L(@"List only filesets"); } }
 
@@ -590,7 +599,8 @@ namespace Duplicati.Library.Main.Strings
 
     internal static class BackendMananger
     {
-        public static string EncryptionModuleNotFound(string name) { return LC.L(@"The encryption module {0} was not found", name); }
+        public static string EncryptionModuleNotFound(string? name) { return LC.L(@"The encryption module {0} was not found", name); }
+        public static string UnencryptedRemoteFile(string filename) { return LC.L(@"The remote file {0} is not encrypted, but the backup uses encryption. The file is not used, as anyone with access to the destination could have placed it there. If the destination is supposed to have unencrypted files, set --{1} to accept them.", filename, "allow-unencrypted-volumes"); }
     }
 
 }

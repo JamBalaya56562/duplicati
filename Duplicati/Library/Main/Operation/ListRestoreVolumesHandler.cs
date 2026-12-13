@@ -19,8 +19,6 @@
 // FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
 
-#nullable enable
-
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -88,7 +86,7 @@ namespace Duplicati.Library.Main.Operation
                 throw new UserInformationException(string.Format("Database file does not exist: {0}", options.Dbpath), "DatabaseDoesNotExist");
 
             // The same selection as the restore makes
-            filter = JoinedFilterExpression.Join(new FilterExpression(paths), filter);
+            filter = PathSelectionFilter.Create(paths, filter);
 
             await using var db = await LocalRestoreDatabase.CreateAsync(options.Dbpath, null, token).ConfigureAwait(false);
 

@@ -71,9 +71,9 @@ namespace Duplicati.UnitTest
             public Task DeleteAsync(string remotename, long size, bool waitForComplete, CancellationToken cancelToken) => throw new NotImplementedException();
             public Task DeleteWithPathAsync(string remotename, long size, bool waitForComplete, CancellationToken cancelToken) => throw new NotImplementedException();
             public Task<IQuotaInfo?> GetQuotaInfoAsync(CancellationToken cancelToken) => throw new NotImplementedException();
-            public Task<(TempFile File, string Hash, long Size)> GetWithInfoAsync(string remotename, string hash, long size, bool allowParityRepair, CancellationToken cancelToken) => throw new NotImplementedException();
-            public Task<TempFile> GetAsync(string remotename, string hash, long size, bool allowParityRepair, CancellationToken cancelToken) => throw new NotImplementedException();
-            public Task<TempFile> GetDirectAsync(string remotename, string hash, long size, bool allowParityRepair, CancellationToken cancelToken) => throw new NotImplementedException();
+            public Task<(TempFile File, string Hash, long Size)> GetWithInfoAsync(string remotename, string? hash, long size, bool allowParityRepair, CancellationToken cancelToken) => throw new NotImplementedException();
+            public Task<TempFile> GetAsync(string remotename, string? hash, long size, bool allowParityRepair, CancellationToken cancelToken) => throw new NotImplementedException();
+            public Task<TempFile> GetDirectAsync(string remotename, string? hash, long size, bool allowParityRepair, CancellationToken cancelToken) => throw new NotImplementedException();
             public System.Collections.Generic.IAsyncEnumerable<(TempFile File, string Hash, long Size, string Name)> GetFilesOverlappedAsync(System.Collections.Generic.IEnumerable<IRemoteVolume> volumes, bool allowParityRepair, CancellationToken cancelToken) => throw new NotImplementedException();
             public System.Collections.Generic.IAsyncEnumerable<(TempFile File, string Name)> GetFilesOverlappedDirectAsync(System.Collections.Generic.IEnumerable<IRemoteVolume> volumes, bool allowParityRepair, CancellationToken cancelToken) => throw new NotImplementedException();
             public Task FlushPendingMessagesAsync(IBackendManagerDatabase database, CancellationToken cancellationToken) => Task.CompletedTask;
@@ -138,7 +138,7 @@ namespace Duplicati.UnitTest
             }
 
             // Run delete in a separate controller instance to avoid retention settings impacting the backup steps.
-            var deleteOpts = new System.Collections.Generic.Dictionary<string, string>(backupOpts)
+            var deleteOpts = new System.Collections.Generic.Dictionary<string, string?>(backupOpts)
             {
                 ["keep-versions"] = "1",
                 ["no-auto-compact"] = "true",
@@ -169,7 +169,7 @@ namespace Duplicati.UnitTest
             var lockPollInterval = TimeSpan.FromSeconds(1);
             var lockWaitTimeout = TimeSpan.FromSeconds(60);
 
-            var backupOpts = new System.Collections.Generic.Dictionary<string, string>(TestOptions);
+            var backupOpts = new System.Collections.Generic.Dictionary<string, string?>(TestOptions);
             backupOpts["remote-file-lock-duration"] = LockDurationOptionValue;
             backupOpts["no-auto-compact"] = "true";
 
@@ -266,7 +266,7 @@ namespace Duplicati.UnitTest
                 "Expected oldest fileset to have an active lock after backup when file-lock-duration is configured");
 
             // First delete attempt while the lock is still active should skip deleting the oldest fileset.
-            var deleteOpts = new System.Collections.Generic.Dictionary<string, string>(backupOpts)
+            var deleteOpts = new System.Collections.Generic.Dictionary<string, string?>(backupOpts)
             {
                 ["keep-versions"] = "1",
                 ["no-auto-compact"] = "true",
@@ -293,7 +293,7 @@ namespace Duplicati.UnitTest
             }
 
             // Second delete attempt after the lock has expired should now delete the oldest fileset.
-            var finalDeleteOpts = new System.Collections.Generic.Dictionary<string, string>(backupOpts)
+            var finalDeleteOpts = new System.Collections.Generic.Dictionary<string, string?>(backupOpts)
             {
                 ["keep-versions"] = "1",
                 ["no-auto-compact"] = "true",
@@ -465,7 +465,7 @@ namespace Duplicati.UnitTest
                 .Select(Path.GetFileName)
                 .ToArray();
 
-            var compactOpts = new System.Collections.Generic.Dictionary<string, string>
+            var compactOpts = new System.Collections.Generic.Dictionary<string, string?>
             {
                 ["dbpath"] = DBFILE,
                 ["backup-test-samples"] = "0",

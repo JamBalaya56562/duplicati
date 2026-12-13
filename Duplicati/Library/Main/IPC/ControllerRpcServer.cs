@@ -28,8 +28,6 @@ using Duplicati.Library.Interface;
 using Duplicati.Library.Main.IPC.Dto;
 using Duplicati.Library.Utility;
 
-#nullable enable
-
 namespace Duplicati.Library.Main.IPC;
 
 /// <summary>
@@ -77,7 +75,7 @@ public class ControllerRpcServer : IController, IDisposable
     /// <summary>
     /// Initializes the controller with the given backend URL and options
     /// </summary>
-    public Task InitializeAsync(string backendUrl, Dictionary<string, string> options)
+    public Task InitializeAsync(string backendUrl, Dictionary<string, string?> options)
     {
         if (_controller != null)
             throw new InvalidOperationException("Controller is already initialized");
@@ -193,8 +191,8 @@ public class ControllerRpcServer : IController, IDisposable
         => Controller.ListSyncFolderAsync(sourcePaths, folders, offset, limit);
 
     /// <inheritdoc />
-    public Task<IRestoreResults> SyncRestoreAsync(string[] sourcePaths, string[]? paths)
-        => Controller.SyncRestoreAsync(sourcePaths, paths);
+    public Task<IRestoreResults> SyncRestoreAsync(string[] sourcePaths, string[]? paths, IFilter? filter)
+        => Controller.SyncRestoreAsync(sourcePaths, paths, filter);
 
     /// <inheritdoc />
     public Task<ITestResults> TestAsync(long samples = 1)
@@ -249,8 +247,8 @@ public class ControllerRpcServer : IController, IDisposable
         => Controller.UpdateDatabaseWithVersionsAsync(filter);
 
     /// <inheritdoc />
-    public Task<IPurgeFilesResults> PurgeFilesAsync(IFilter? filter)
-        => Controller.PurgeFilesAsync(filter);
+    public Task<IPurgeFilesResults> PurgeFilesAsync(string[]? paths, IFilter? filter)
+        => Controller.PurgeFilesAsync(paths, filter);
 
     /// <inheritdoc />
     public Task<IListBrokenFilesResults> ListBrokenFilesAsync(IFilter? filter, Func<long, DateTime, long, string, long, bool>? callbackhandler = null)
@@ -273,7 +271,7 @@ public class ControllerRpcServer : IController, IDisposable
         => Controller.TestFilterAsync(paths, filter);
 
     /// <inheritdoc />
-    public Task<IListChangesResults> ListChangesAsync(string baseVersion, string targetVersion, IEnumerable<string>? filterstrings = null, IFilter? filter = null, Action<IListChangesResults, IEnumerable<Tuple<ListChangesChangeType, ListChangesElementType, string>>>? callback = null)
+    public Task<IListChangesResults> ListChangesAsync(string? baseVersion, string? targetVersion, IEnumerable<string>? filterstrings = null, IFilter? filter = null, Action<IListChangesResults, IEnumerable<Tuple<ListChangesChangeType, ListChangesElementType, string>>>? callback = null)
         => Controller.ListChangesAsync(baseVersion, targetVersion, filterstrings, filter, null);
 
     /// <inheritdoc />
@@ -463,7 +461,7 @@ public class CallbackMessageSink : IMessageSink, IDisposable
     }
 
     /// <inheritdoc />
-    public void BackendEvent(BackendActionType action, BackendEventType type, string path, long size)
+    public void BackendEvent(BackendActionType action, BackendEventType type, string? path, long size)
     {
         _callbacks?.OnBackendEventAsync(action, type, path, size).FireAndForget();
     }

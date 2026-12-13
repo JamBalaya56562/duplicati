@@ -23,6 +23,7 @@ using System;
 using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Duplicati.Library.Utility;
@@ -163,7 +164,8 @@ internal class MBR : IPartitionTable
                     VolumeGuid = null,
                     RawDisk = m_rawDisk,
                     StartingLba = entry.StartLBA,
-                    EndingLba = entry.StartLBA + entry.SizeInSectors - 1
+                    EndingLba = entry.StartLBA + entry.SizeInSectors - 1,
+                    MbrTypeByte = entry.PartitionTypeByte
                 });
             }
         }
@@ -298,13 +300,10 @@ internal class MBR : IPartitionTable
         if (!m_parsed)
             throw new InvalidOperationException("MBR not parsed.");
 
-        if (m_partitions == null)
+        if (m_partitions == null || partitionNumber < 1)
             return null;
 
-        if (partitionNumber >= 1 && partitionNumber <= m_partitions.Count)
-            return m_partitions[partitionNumber - 1];
-
-        return null;
+        return m_partitions.FirstOrDefault(p => p.PartitionNumber == partitionNumber);
     }
 
     /// <inheritdoc />

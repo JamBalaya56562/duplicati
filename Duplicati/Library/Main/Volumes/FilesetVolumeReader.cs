@@ -30,6 +30,11 @@ namespace Duplicati.Library.Main.Volumes
 {
     public class FilesetVolumeReader : VolumeReaderBase
     {
+        /// <summary>
+        /// The tag used for logging
+        /// </summary>
+        private static readonly string LOGTAG = Logging.Log.LogTagFromType<FilesetVolumeReader>();
+
         private class FileEntryEnumerable : IEnumerable<IFileEntry>
         {
             private class FileEntryEnumerator : IEnumerator<IFileEntry>
@@ -41,7 +46,7 @@ namespace Duplicati.Library.Main.Volumes
                         private class BlocklistHashEnumerator : IEnumerator<string>
                         {
                             private readonly JsonReader m_reader;
-                            private string m_current;
+                            private string? m_current;
                             private bool m_firstReset = true;
                             private bool m_done = false;
                             public BlocklistHashEnumerator(JsonReader reader)
@@ -50,9 +55,10 @@ namespace Duplicati.Library.Main.Volumes
                             }
 
 
+                            // Read only after MoveNext returned true
                             public string Current
                             {
-                                get { return m_current; }
+                                get { return m_current!; }
                             }
 
                             public void Dispose()
@@ -112,17 +118,18 @@ namespace Duplicati.Library.Main.Volumes
 
                     public FilelistEntryType Type { get; private set; }
                     public string TypeString { get; private set; }
-                    public string Path { get; private set; }
-                    public string Hash { get; private set; }
+                    // Not set for an entry of an unknown type, which the callers do not expect
+                    public string Path { get; private set; } = null!;
+                    public string? Hash { get; private set; }
                     public long Size { get; private set; }
                     public DateTime Time { get; private set; }
-                    public string Metahash { get; private set; }
-                    public string Metablockhash { get; private set; }
+                    public string? Metahash { get; private set; }
+                    public string? Metablockhash { get; private set; }
                     public long Metasize { get; private set; }
-                    public string Blockhash { get; private set; }
+                    public string? Blockhash { get; private set; }
                     public long Blocksize { get; private set; }
-                    public IEnumerable<string> BlocklistHashes { get; private set; }
-                    public IEnumerable<string> MetaBlocklistHashes { get; private set; }
+                    public IEnumerable<string>? BlocklistHashes { get; private set; }
+                    public IEnumerable<string>? MetaBlocklistHashes { get; private set; }
                     private readonly JsonReader m_reader;
 
                     public FileEntry(JsonReader reader)
@@ -139,12 +146,18 @@ namespace Duplicati.Library.Main.Volumes
                         {
                             //Skip this entry by finding the EndObject that matches the StartObject
                             long balance = 1;
+                            // The path is only read to name the entry in the log, so it may be missing
+                            var isPathValue = false;
                             while (balance > 0 && m_reader.Read())
                             {
                                 if (m_reader.TokenType == JsonToken.StartObject)
                                     balance++;
                                 else if (m_reader.TokenType == JsonToken.EndObject)
                                     balance--;
+                                else if (isPathValue && m_reader.TokenType == JsonToken.String)
+                                    this.Path = m_reader.Value?.ToString() ?? string.Empty;
+
+                                isPathValue = balance == 1 && m_reader.TokenType == JsonToken.PropertyName && m_reader.Value?.ToString() == "path";
                             }
 
                             if (balance != 0)
@@ -169,7 +182,7 @@ namespace Duplicati.Library.Main.Volumes
                                 if (!m_reader.Read())
                                     throw new InvalidDataException(string.Format("Invalid JSON, EOF found while reading entry {0}", this.Path));
 
-                                this.Metahash = m_reader.Value.ToString();
+                                this.Metahash = m_reader.Value?.ToString();
                                 this.Metasize = ReadJsonInt64Property(m_reader, "metasize");
 
                                 if (!m_reader.Read())
@@ -185,7 +198,8 @@ namespace Duplicati.Library.Main.Volumes
                                     
                                     while(m_reader.TokenType == JsonToken.String)
                                     {
-                                        metadatablocklisthashes.Add(m_reader.Value.ToString());
+                                        // The token is a string
+                                        metadatablocklisthashes.Add((string)m_reader.Value!);
                                         if (!m_reader.Read())
                                             throw new InvalidDataException(string.Format("Invalid JSON, EOF found while reading entry {0}", this.Path));
                                     }
@@ -202,7 +216,7 @@ namespace Duplicati.Library.Main.Volumes
                                 {
                                     if (!m_reader.Read())
                                         throw new InvalidDataException(string.Format("Invalid JSON, EOF found while reading entry {0}", this.Path));
-                                    this.Metablockhash = m_reader.Value.ToString();
+                                    this.Metablockhash = m_reader.Value?.ToString();
 
                                     if (!m_reader.Read())
                                         throw new InvalidDataException(string.Format("Invalid JSON, EOF found while reading entry {0}", this.Path));
@@ -221,7 +235,7 @@ namespace Duplicati.Library.Main.Volumes
                                 if (!m_reader.Read())
                                     throw new InvalidDataException(string.Format("Invalid JSON, EOF found while reading entry {0}", this.Path));
                                 
-                                this.Blockhash = m_reader.Value.ToString();
+                                this.Blockhash = m_reader.Value?.ToString();
                                 this.Blocksize = ReadJsonInt64Property(m_reader, "blocksize");
                                 this.BlocklistHashes = null;
                             }
@@ -236,9 +250,11 @@ namespace Duplicati.Library.Main.Volumes
                 }
 
                 private readonly ICompression m_compression;
-                private FileEntry m_current;
-                private StreamReader m_stream;
-                private JsonReader m_reader;
+                private FileEntry? m_current;
+                // Set by Reset; cleared on dispose
+                private StreamReader m_stream = null!;
+                // Set by Reset; cleared on dispose
+                private JsonReader m_reader = null!;
                 private bool m_done;
                 private bool m_first;
 
@@ -248,20 +264,21 @@ namespace Duplicati.Library.Main.Volumes
                     this.Reset();
                 }
 
+                // Read only after MoveNext returned true
                 public IFileEntry Current
                 {
-                    get { return m_current; }
+                    get { return m_current!; }
                 }
 
                 public void Dispose()
                 {
                     if (m_reader != null)
                         try { m_reader.Close(); }
-                        finally { m_reader = null; }
+                        finally { m_reader = null!; }
 
                     if (m_stream != null)
                         try { m_stream.Dispose(); }
-                        finally { m_stream = null; }
+                        finally { m_stream = null!; }
                 }
 
                 object System.Collections.IEnumerator.Current
@@ -270,6 +287,24 @@ namespace Duplicati.Library.Main.Volumes
                 }
 
                 public bool MoveNext()
+                {
+                    // An entry of an unknown type has no values that can be used, and maybe no path
+                    while (ReadNextEntry())
+                    {
+                        if (m_current!.Type != FilelistEntryType.Unknown)
+                            return true;
+
+                        Logging.Log.WriteWarningMessage(LOGTAG, "SkippingUnknownFileEntry", null, "Skipping file-entry with unknown type {0}: {1}", m_current.TypeString, m_current.Path);
+                    }
+
+                    return false;
+                }
+
+                /// <summary>
+                /// Reads the next entry, of any type, into <see cref="m_current"/>
+                /// </summary>
+                /// <returns><c>true</c> if an entry was read; <c>false</c> if there are no more entries</returns>
+                private bool ReadNextEntry()
                 {
                     if (m_done)
                         return false;
@@ -305,7 +340,7 @@ namespace Duplicati.Library.Main.Volumes
                 public void Reset()
                 {
                     this.Dispose();
-                    m_stream = new StreamReader(m_compression.OpenRead(FILELIST));
+                    m_stream = new StreamReader(OpenRequiredFile(m_compression, FILELIST));
                     m_reader = new JsonTextReader(m_stream);
 
                     SkipJsonToken(m_reader, JsonToken.StartArray);
@@ -338,7 +373,8 @@ namespace Duplicati.Library.Main.Volumes
             private class ControlFileEnumerator : IEnumerator<KeyValuePair<string, Stream>>
             {
                 private readonly ICompression m_compression;
-                private string[] m_files;
+                // Set by Reset
+                private string[] m_files = null!;
                 private long m_index;
                 private KeyValuePair<string, Stream>? m_current;
 
@@ -348,7 +384,8 @@ namespace Duplicati.Library.Main.Volumes
                     this.Reset();
                 }
 
-                public KeyValuePair<string, Stream> Current { get { return m_current.Value; } }
+                // Read only after MoveNext returned true
+                public KeyValuePair<string, Stream> Current { get { return m_current!.Value; } }
                 object System.Collections.IEnumerator.Current { get { return this.Current; } }
 
                 public void Dispose() 
@@ -368,7 +405,7 @@ namespace Duplicati.Library.Main.Volumes
                         try { m_current.Value.Value.Dispose(); }
                         finally { m_current = null; }
 
-                    m_current = new KeyValuePair<string, Stream>(m_files[m_index].Substring(CONTROL_FILES_FOLDER.Length), m_compression.OpenRead(m_files[m_index]));
+                    m_current = new KeyValuePair<string, Stream>(m_files[m_index].Substring(CONTROL_FILES_FOLDER.Length), OpenRequiredFile(m_compression, m_files[m_index]));
                     return true;
                 }
 
@@ -417,7 +454,7 @@ namespace Duplicati.Library.Main.Volumes
         {
         }
 
-        public FilesetVolumeReader(string compressor, string file, Options options, string remoteName = null)
+        public FilesetVolumeReader(string compressor, string file, Options options, string? remoteName = null)
             : base(compressor, file, options, remoteName)
         {
         }

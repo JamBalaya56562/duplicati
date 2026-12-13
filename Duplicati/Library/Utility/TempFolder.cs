@@ -48,7 +48,7 @@ namespace Duplicati.Library.Utility
             else if (!System.IO.Directory.Exists(m_folder))
             {
                 System.IO.Directory.CreateDirectory(m_folder);
-                TempFile.TrySetWindowsPermissions(m_folder, () => SystemIO.IO_OS.DirectorySetPermissionUserRWOnly(m_folder, false));
+                TempFile.TrySetWindowsPermissions(m_folder, () => SystemIO.IO_OS.DirectorySetPermissionUserRWOnly(new PathString(m_folder), false));
             }
         }
 
@@ -62,7 +62,8 @@ namespace Duplicati.Library.Utility
             set { m_protect = value; }
         }
 
-        public static implicit operator string(TempFolder folder)
+        [return: System.Diagnostics.CodeAnalysis.NotNullIfNotNull(nameof(folder))]
+        public static implicit operator string?(TempFolder? folder)
         {
             return folder == null ? null : folder.m_folder;
         }
@@ -75,7 +76,8 @@ namespace Duplicati.Library.Utility
             {
                 if (!m_protect && m_folder != null && System.IO.Directory.Exists(m_folder))
                     System.IO.Directory.Delete(m_folder, true);
-                m_folder = null;
+                // Cleared on dispose; a disposed folder is not used
+                m_folder = null!;
             }
             catch
             {

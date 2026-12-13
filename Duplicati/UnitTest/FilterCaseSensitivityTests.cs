@@ -234,7 +234,7 @@ public class FilterCaseSensitivityTests : BasicSetupHelper
         Assert.That(options.ContainsKey(OPTION), Is.False);
     }
 
-    private async Task<string[]> ListAsync(Dictionary<string, string> options, string filter)
+    private async Task<string[]> ListAsync(Dictionary<string, string?> options, string filter)
     {
         using var c = new Controller("file://" + TARGETFOLDER, options.Expand(new { version = 0 }), null);
         var r = await c.ListAsync(filter);
@@ -248,7 +248,7 @@ public class FilterCaseSensitivityTests : BasicSetupHelper
     {
         Library.DynamicLoader.SourceProviderLoader.AddSourceProvider(new CaseTwinProvider());
 
-        var options = new Dictionary<string, string>(TestOptions) { ["no-encryption"] = "true" };
+        var options = new Dictionary<string, string?>(TestOptions) { ["no-encryption"] = "true" };
 
         // The backup makes the filters case-sensitive on its own, and keeps both files
         using (var c = new Controller("file://" + TARGETFOLDER, options, null))
@@ -260,8 +260,8 @@ public class FilterCaseSensitivityTests : BasicSetupHelper
         Assert.That(all, Has.Length.EqualTo(3));
 
         // The other operations have no source to read the setting from, so they are given the option
-        var sensitive = new Dictionary<string, string>(options) { [OPTION] = "sensitive" };
-        var insensitive = new Dictionary<string, string>(options) { [OPTION] = "insensitive" };
+        var sensitive = new Dictionary<string, string?>(options) { [OPTION] = "sensitive" };
+        var insensitive = new Dictionary<string, string?>(options) { [OPTION] = "insensitive" };
 
         // An exact path
         Assert.That(await ListAsync(sensitive, upper), Is.EqualTo(new[] { upper }));
@@ -276,7 +276,7 @@ public class FilterCaseSensitivityTests : BasicSetupHelper
         // Purging one of the files leaves the other in the backup
         using (var c = new Controller("file://" + TARGETFOLDER, sensitive, null))
         {
-            var res = await c.PurgeFilesAsync(new FilterExpression(upper));
+            var res = await c.PurgeFilesAsync(null, new FilterExpression(upper));
             TestUtils.AssertResults(res);
             Assert.That(res.RemovedFileCount, Is.EqualTo(1));
         }
@@ -289,7 +289,7 @@ public class FilterCaseSensitivityTests : BasicSetupHelper
         // Without case-sensitivity, a wildcard for the purged file takes the other one too
         using (var c = new Controller("file://" + TARGETFOLDER, insensitive, null))
         {
-            var res = await c.PurgeFilesAsync(new FilterExpression("*AbCdEf"));
+            var res = await c.PurgeFilesAsync(null, new FilterExpression("*AbCdEf"));
             TestUtils.AssertResults(res);
             Assert.That(res.RemovedFileCount, Is.EqualTo(1));
         }

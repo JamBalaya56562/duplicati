@@ -55,6 +55,11 @@ public class SystemInfoProvider(IApplicationSettings applicationSettings, Connec
     public const string PauseScheduleExtension = "v1:server:pause-schedule";
 
     /// <summary>
+    /// The API extension that signals the server pauses while the connection is metered, with the "pause-on-metered-connection" server setting
+    /// </summary>
+    public const string PauseOnMeteredConnectionExtension = "v1:server:pause-on-metered-connection";
+
+    /// <summary>
     /// The API extension that signals Sync jobs can keep each run in a dated snapshot folder,
     /// with the "sync-snapshot-folders" and "sync-keep-snapshots" options
     /// </summary>
@@ -91,6 +96,13 @@ public class SystemInfoProvider(IApplicationSettings applicationSettings, Connec
     /// It is not reported when the "webservice-disable-restore-download" option turns the feature off.
     /// </summary>
     public const string RestoreDownloadExtension = "v1:backup:restore-download";
+
+    /// <summary>
+    /// The API extension that signals files and folders below the selected paths can be left out with filters
+    /// prefixed with plus or minus, in a restore and in a purge: the "filters" field of the restore, and the "Paths"
+    /// field of "POST /api/v2/backup/purge-files", with which its "Filters" field has this meaning
+    /// </summary>
+    public const string SelectionFiltersExtension = "v1:backup:selection-filters";
 
     /// <summary>
     /// The API extension that signals the temporary backups, such as those made for a direct restore,
@@ -195,6 +207,7 @@ public class SystemInfoProvider(IApplicationSettings applicationSettings, Connec
         "v2:backup:delete-versions",
         "v2:backup:set-version-label",
         "v1:backup:restore-options",
+        SelectionFiltersExtension,
         "v2:systemstatus",
         "v2:backup:restore-test",
         BackupEnableDisableExtension,
@@ -207,6 +220,7 @@ public class SystemInfoProvider(IApplicationSettings applicationSettings, Connec
         QueueCompletionActionExtension,
         SkipNextRunExtension,
         PauseScheduleExtension,
+        PauseOnMeteredConnectionExtension,
         RemoveWaitingTaskExtension,
         MoveWaitingTaskExtension,
         CopyToTempDestination.ApiExtension,
@@ -289,7 +303,7 @@ public class SystemInfoProvider(IApplicationSettings applicationSettings, Connec
         /// <summary>
         /// Gets or sets the OS version.
         /// </summary>
-        public required string OSVersion { get; init; }
+        public required string? OSVersion { get; init; }
 
         /// <summary>
         /// Gets or sets the directory separator.

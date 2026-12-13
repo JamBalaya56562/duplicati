@@ -39,7 +39,6 @@ using Duplicati.WebserverCore.Abstractions;
 using System.Text.Json;
 using Duplicati.Library.Common.IO;
 
-#nullable enable
 
 namespace Duplicati.Server.Database
 {
@@ -95,9 +94,9 @@ namespace Duplicati.Server.Database
 
         public static IReadOnlySet<string> PasswordFieldNames => _encryptedFields;
 
-        private Action m_startOrStopUsageReporter;
+        private Action? m_startOrStopUsageReporter;
 
-        public Connection(IDbConnection connection, bool disableFieldEncryption, EncryptedFieldHelper.KeyInstance? key, string dataFolder, Action startOrStopUsageReporter)
+        public Connection(IDbConnection connection, bool disableFieldEncryption, EncryptedFieldHelper.KeyInstance? key, string dataFolder, Action? startOrStopUsageReporter)
         {
             m_dataFolder = dataFolder;
             m_encryptSensitiveFields = !disableFieldEncryption;
@@ -185,7 +184,7 @@ namespace Duplicati.Server.Database
             }
         }
 
-        public void SetPreloadSettingsIfChanged(Dictionary<string, string> newsettings)
+        public void SetPreloadSettingsIfChanged(Dictionary<string, string?> newsettings)
         {
             if (newsettings == null || newsettings.Count == 0)
                 return;
@@ -274,7 +273,7 @@ namespace Duplicati.Server.Database
         public void UnregisterTemporaryBackup(IBackup backup)
         {
             lock (m_lock)
-                m_temporaryBackups.Remove(backup.ID);
+                m_temporaryBackups.Remove(backup.ID!); // A registered temporary backup has an ID
             OnBackupChanged(backup.ID);
         }
 
@@ -306,13 +305,14 @@ namespace Duplicati.Server.Database
 
         public ServerSettings ApplicationSettings { get; private set; }
 
-        internal IDictionary<string, string?> GetMetadata(long id)
+        internal IDictionary<string, string> GetMetadata(long id)
         {
             lock (m_lock)
                 return ReadFromDb(
-                    (rd) => new KeyValuePair<string, string?>(
+                    (rd) => new KeyValuePair<string, string>(
                         ConvertToString(rd, 0) ?? "",
-                        ConvertToString(rd, 1)
+                        // NOT NULL in the database
+                        ConvertToString(rd, 1) ?? ""
                     ),
                     cmd => cmd.SetCommandAndParameters(@"SELECT ""Name"", ""Value"" FROM ""Metadata"" WHERE ""BackupID"" = @Id")
                         .SetParameterValue("@Id", id)
@@ -503,6 +503,8 @@ namespace Duplicati.Server.Database
                 // If throttle options were changed, update now
                 foreach (var task in provider?.GetRequiredService<IQueueRunnerService>()?.GetActiveTasks() ?? [])
                     _ = task.UpdateThrottleSpeedsAsync(ApplicationSettings.UploadSpeedLimit, ApplicationSettings.DownloadSpeedLimit);
+                // If more tasks may run at a time, start them now
+                provider?.GetRequiredService<IQueueRunnerService>()?.StartWaitingTasks();
                 provider?.GetRequiredService<LiveControls>()?.UpdatePowerModeProvider();
             }
 
@@ -511,13 +513,14 @@ namespace Duplicati.Server.Database
         }
 
 
-        internal string?[] GetSources(long id)
+        internal string[] GetSources(long id)
         {
             lock (m_lock)
                 return ReadFromDb(
                     (rd) =>
                     {
-                        var s = ConvertToString(rd, 0);
+                        // NOT NULL in the database
+                        var s = ConvertToString(rd, 0) ?? "";
                         return EncryptedFieldHelper.IsEncryptedString(s)
                             ? EncryptedFieldHelper.Decrypt(s, m_key)
                             : s;
@@ -564,7 +567,7 @@ namespace Duplicati.Server.Database
             }
         }
 
-        internal long[] GetBackupIDsForTags(string[] tags)
+        internal long[] GetBackupIDsForTags(string[]? tags)
         {
             if (tags == null || tags.Length == 0)
                 return new long[0];
@@ -609,10 +612,10 @@ namespace Duplicati.Server.Database
                     (rd) => new Backup
                     {
                         ID = ConvertToInt64(rd, 0).ToString(),
-                        Name = ConvertToString(rd, 1),
+                        Name = ConvertToString(rd, 1) ?? "", // NOT NULL in the database
                         Description = ConvertToString(rd, 2),
                         Tags = (ConvertToString(rd, 3) ?? "").Split(new char[] { ',' }, StringSplitOptions.RemoveEmptyEntries),
-                        TargetURL = EncryptedFieldHelper.Decrypt(ConvertToString(rd, 4), m_key),
+                        TargetURL = EncryptedFieldHelper.Decrypt(ConvertToString(rd, 4) ?? "", m_key), // NOT NULL in the database
                         DBPath = ResolveDbPath(ConvertToString(rd, 5)),
                         OperationType = Library.Utility.Utility.ParseEnum(ConvertToString(rd, 6), Serialization.OperationType.Backup),
                         Enabled = ConvertToBoolean(rd, 7),
@@ -1125,7 +1128,7 @@ namespace Duplicati.Server.Database
                         {
                             if (UrlContainsPasswordPlaceholder(n.TargetURL))
                                 throw new Exception("Attempted to save a backup with the password placeholder");
-                            if (update && long.Parse(n.ID) <= 0)
+                            if (update && long.Parse(n.ID!) <= 0) // Only a backup with an ID is updated
                                 throw new Exception("Invalid update, cannot update application settings through update method");
 
                             cmd.SetParameterValue("@Name", n.Name)
@@ -1157,7 +1160,7 @@ namespace Duplicati.Server.Database
                     if (id <= 0)
                         throw new Exception("Invalid addition, cannot update application settings through update method");
 
-                    SetSources(item.Sources, id, tr);
+                    SetSources(item.Sources ?? throw new ArgumentException("The backup has no sources"), id, tr);
                     SetSettings(item.Settings, id, tr);
                     SetFilters(item.Filters, id, tr);
                     // Don't update the metadata if no new content is given
@@ -1306,7 +1309,7 @@ namespace Duplicati.Server.Database
             if (backup.IsTemporary)
                 UnregisterTemporaryBackup(backup);
             else
-                DeleteBackup(long.Parse(backup.ID));
+                DeleteBackup(long.Parse(backup.ID!)); // A stored backup has an ID
         }
 
         public void DeleteSchedule(long ID)
@@ -1336,11 +1339,11 @@ namespace Duplicati.Server.Database
                         (rd) => (IBackup)new Backup()
                         {
                             ID = ConvertToInt64(rd, 0).ToString(),
-                            Name = ConvertToString(rd, 1),
+                            Name = ConvertToString(rd, 1) ?? "", // NOT NULL in the database
                             ExternalID = ConvertToString(rd, 2),
                             Description = ConvertToString(rd, 3),
                             Tags = (ConvertToString(rd, 4) ?? "").Split(new char[] { ',' }, StringSplitOptions.RemoveEmptyEntries),
-                            TargetURL = EncryptedFieldHelper.Decrypt(ConvertToString(rd, 5), m_key),
+                            TargetURL = EncryptedFieldHelper.Decrypt(ConvertToString(rd, 5) ?? "", m_key), // NOT NULL in the database
                             DBPath = ResolveDbPath(ConvertToString(rd, 6)),
                             OperationType = Library.Utility.Utility.ParseEnum(ConvertToString(rd, 7), Serialization.OperationType.Backup),
                             Enabled = ConvertToBoolean(rd, 8),
@@ -1352,7 +1355,7 @@ namespace Duplicati.Server.Database
                         .ToArray();
 
                     foreach (var n in lst)
-                        n.Metadata = GetMetadata(long.Parse(n.ID));
+                        n.Metadata = GetMetadata(long.Parse(n.ID!)); // A stored backup has an ID
 
 
                     return lst;
@@ -1996,7 +1999,7 @@ namespace Duplicati.Server.Database
         /// <param name="fieldValue">The field value</param>
         /// <param name="key">The encryption key</param>
         /// <returns>The encrypted string or the original value</returns>
-        private static string? EncryptSensitiveFields(string fieldName, string fieldValue, EncryptedFieldHelper.KeyInstance? key)
+        private static string? EncryptSensitiveFields(string fieldName, string? fieldValue, EncryptedFieldHelper.KeyInstance? key)
         {
             if (fieldValue != null)
                 return _encryptedFields.Contains(fieldName)

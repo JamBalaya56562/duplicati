@@ -1,5 +1,3 @@
-#nullable enable
-
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -220,7 +218,8 @@ partial class BackendManager
             var queue = backendPool.GetOrAdd(url, _ => new ConcurrentQueue<IBackend>());
             queue.TryDequeue(out var backend);
             if (backend == null)
-                backend = DynamicLoader.BackendLoader.GetBackend(url, context.Options.RawOptions);
+                backend = DynamicLoader.BackendLoader.GetBackend(url, context.Options.RawOptions)
+                    ?? throw new UserInformationException(string.Format("Backend not supported: {0}", Library.Utility.Utility.GetUrlWithoutCredentials(url)), "BackendNotSupported");
 
             return new ReclaimableBackend(
                 backend,
@@ -483,8 +482,9 @@ partial class BackendManager
                     }
 
                     // Object locking or hard links being unavailable is a permanent condition, so retrying cannot help
+                    // A file that is refused for not being encrypted is refused by its name, which stays the same
                     // A link whose source file is gone will not appear by waiting; the caller uploads the file instead
-                    if (Library.Utility.ExceptionExtensions.FlattenException(ex).Any(x => x is ObjectLockNotSupportedException or HardLinkNotSupportedException
+                    if (Library.Utility.ExceptionExtensions.FlattenException(ex).Any(x => x is ObjectLockNotSupportedException or HardLinkNotSupportedException or GetOperation.UnencryptedRemoteFileException
                         || (op is CreateHardLinkOperation && x is FileMissingException or System.IO.FileNotFoundException)))
                     {
                         context.Statwriter.SendEvent(op.Operation, BackendEventType.Failed, op.RemoteFilename, op.Size);

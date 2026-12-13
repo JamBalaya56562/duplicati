@@ -38,7 +38,7 @@ namespace Duplicati.Library.Main
         /// <summary>
         /// Called after each completed upload with the number of bytes uploaded so far in the operation
         /// </summary>
-        Action<long> UploadCompleted { get; set; }
+        Action<long>? UploadCompleted { get; set; }
 
         /// <summary>
         /// The operation the backend is working for, which decides whether running out of room
@@ -54,7 +54,7 @@ namespace Duplicati.Library.Main
         /// <param name="path">Path to the resource</param>
         /// <param name="size">Size of the file or progress</param>
         /// <param name="updateProgress">Whether this event should update the backend progress count</param>
-        void SendEvent(BackendActionType action, BackendEventType type, string path, long size, bool updateProgress = true);
+        void SendEvent(BackendActionType action, BackendEventType type, string? path, long size, bool updateProgress = true);
 
         /// <summary>
         /// Gets the backend progress updater.
@@ -69,7 +69,7 @@ namespace Duplicati.Library.Main
         bool Fatal { get; set; }
         DateTime EndTime { get; set; }
         DateTime BeginTime { get; set; }
-        IMessageSink MessageSink { get; set; }
+        IMessageSink? MessageSink { get; set; }
         OperationMode MainOperation { get; }
     }
 
@@ -119,11 +119,12 @@ namespace Duplicati.Library.Main
         public bool ReportedQuotaError { get; set; }
         public bool ReportedQuotaWarning { get; set; }
 
-        public Action<long> UploadCompleted { get; set; }
+        public Action<long>? UploadCompleted { get; set; }
 
-        public override OperationMode MainOperation { get { return m_parent.MainOperation; } }
+        // A backend writer is always created for a result
+        public override OperationMode MainOperation { get { return m_parent!.MainOperation; } }
 
-        public void SendEvent(BackendActionType action, BackendEventType type, string path, long size, bool updateProgress = true)
+        public void SendEvent(BackendActionType action, BackendEventType type, string? path, long size, bool updateProgress = true)
         {
             if (type == BackendEventType.Started)
             {
@@ -176,8 +177,8 @@ namespace Duplicati.Library.Main
         /// </summary>
         protected static readonly int SERIALIZATION_LIMIT = 20;
 
-        protected readonly BasicResults m_parent;
-        protected System.Threading.Thread m_callerThread;
+        protected readonly BasicResults? m_parent;
+        protected System.Threading.Thread? m_callerThread;
 
         public virtual ParsedResultType ParsedResult
         {
@@ -211,13 +212,13 @@ namespace Duplicati.Library.Main
         protected readonly Library.Utility.FileBackedStringList m_messages;
         protected readonly Library.Utility.FileBackedStringList m_warnings;
         protected readonly Library.Utility.FileBackedStringList m_errors;
-        protected Library.Utility.FileBackedStringList m_retryAttempts;
+        protected Library.Utility.FileBackedStringList? m_retryAttempts;
 
-        protected IMessageSink m_messageSink;
+        protected IMessageSink? m_messageSink;
 
         [System.Text.Json.Serialization.JsonIgnore]
         [Newtonsoft.Json.JsonIgnore]
-        public IMessageSink MessageSink
+        public IMessageSink? MessageSink
         {
             get { return m_messageSink; }
             set
@@ -225,13 +226,14 @@ namespace Duplicati.Library.Main
                 m_messageSink = value;
                 if (value != null)
                 {
-                    m_messageSink.SetOperationProgress(this.OperationProgressUpdater);
-                    m_messageSink.SetBackendProgress(this.BackendProgressUpdater);
+                    value.SetOperationProgress(this.OperationProgressUpdater);
+                    value.SetBackendProgress(this.BackendProgressUpdater);
                 }
             }
         }
 
-        protected internal readonly IOperationProgressUpdaterAndReporter m_operationProgressUpdater;
+        // Set when the result has no parent
+        protected internal readonly IOperationProgressUpdaterAndReporter? m_operationProgressUpdater;
         internal IOperationProgressUpdaterAndReporter OperationProgressUpdater
         {
             get
@@ -239,11 +241,12 @@ namespace Duplicati.Library.Main
                 if (m_parent != null)
                     return m_parent.OperationProgressUpdater;
                 else
-                    return m_operationProgressUpdater;
+                    return m_operationProgressUpdater!;
             }
         }
 
-        protected internal readonly IBackendProgressUpdaterAndReporter m_backendProgressUpdater;
+        // Set when the result has no parent
+        protected internal readonly IBackendProgressUpdaterAndReporter? m_backendProgressUpdater;
         internal IBackendProgressUpdaterAndReporter BackendProgressUpdater
         {
             get
@@ -251,13 +254,13 @@ namespace Duplicati.Library.Main
                 if (m_parent != null)
                     return m_parent.BackendProgressUpdater;
                 else
-                    return m_backendProgressUpdater;
+                    return m_backendProgressUpdater!;
             }
         }
 
         private static bool m_is_reporting = false;
 
-        public void AddBackendEvent(BackendActionType action, BackendEventType type, string path, long size, bool updateProgress = true)
+        public void AddBackendEvent(BackendActionType action, BackendEventType type, string? path, long size, bool updateProgress = true)
         {
             if (m_parent != null)
             {
@@ -320,16 +323,17 @@ namespace Duplicati.Library.Main
 
         [JsonProperty(PropertyName = "Messages")]
         [JsonPropertyName("Messages")]
-        public IEnumerable<string> LimitedMessages { get { return Messages?.Take(SERIALIZATION_LIMIT); } }
+        public IEnumerable<string> LimitedMessages { get { return Messages.Take(SERIALIZATION_LIMIT); } }
         [JsonProperty(PropertyName = "Warnings")]
         [JsonPropertyName("Warnings")]
-        public IEnumerable<string> LimitedWarnings { get { return Warnings?.Take(SERIALIZATION_LIMIT); } }
+        public IEnumerable<string> LimitedWarnings { get { return Warnings.Take(SERIALIZATION_LIMIT); } }
         [JsonProperty(PropertyName = "Errors")]
         [JsonPropertyName("Errors")]
-        public IEnumerable<string> LimitedErrors { get { return Errors?.Take(SERIALIZATION_LIMIT); } }
+        public IEnumerable<string> LimitedErrors { get { return Errors.Take(SERIALIZATION_LIMIT); } }
 
-        protected readonly TaskControl m_taskController;
-        public ITaskControl TaskControl => m_parent?.TaskControl ?? m_taskController;
+        // Set when the result has no parent
+        protected readonly TaskControl? m_taskController;
+        public ITaskControl TaskControl => m_parent?.TaskControl ?? m_taskController!;
 
         /// <summary>
         /// Gets the outermost result of the operation. Nested results forward their
@@ -376,7 +380,8 @@ namespace Duplicati.Library.Main
         /// </summary>
         protected virtual bool ForwardsMessagesToParent => true;
 
-        protected readonly IBackendStatstics m_backendStatistics;
+        // Set when the result has no parent
+        protected readonly IBackendStatstics? m_backendStatistics;
         public IBackendStatstics BackendStatistics
         {
             get
@@ -384,7 +389,7 @@ namespace Duplicati.Library.Main
                 if (this.m_parent != null)
                     return this.m_parent.BackendStatistics;
 
-                return m_backendStatistics;
+                return m_backendStatistics!;
             }
         }
 
@@ -459,18 +464,18 @@ namespace Duplicati.Library.Main
 
         public override OperationMode MainOperation { get { return OperationMode.Backup; } }
 
-        public ICompactResults CompactResults { get; internal set; }
-        public IVacuumResults VacuumResults { get; set; }
-        public IDeleteResults DeleteResults { get; internal set; }
-        public IRepairResults RepairResults { get; internal set; }
-        public ITestResults TestResults { get; internal set; }
-        public ISetLockResults LockResults { get; internal set; }
+        public ICompactResults? CompactResults { get; internal set; }
+        public IVacuumResults? VacuumResults { get; set; }
+        public IDeleteResults? DeleteResults { get; internal set; }
+        public IRepairResults? RepairResults { get; internal set; }
+        public ITestResults? TestResults { get; internal set; }
+        public ISetLockResults? LockResults { get; internal set; }
         /// <summary>
         /// The restore test that ran after the backup, if any. The restore test is reported on its own: the
         /// log target collects its messages here in place of the backup, and its outcome does not change
         /// the <see cref="ParsedResult"/> of the backup.
         /// </summary>
-        public IRestoreTestResults RestoreTestResults { get; internal set; }
+        public IRestoreTestResults? RestoreTestResults { get; internal set; }
         public IRemoteSynchronizationResults[] RemoteSynchronizationResults { get; internal set; } = [];
 
         public override ParsedResultType ParsedResult
@@ -536,7 +541,7 @@ namespace Duplicati.Library.Main
         public long DeletedSymlinks { get; internal set; }
         public long UnmodifiedFiles { get; internal set; }
         public long SizeOfUnmodifiedFiles { get; internal set; }
-        public string RestorePath { get; internal set; }
+        public string? RestorePath { get; internal set; }
 
         /// <summary>
         /// Number of LRU evictions triggered by low disk space in the temp directory
@@ -562,7 +567,7 @@ namespace Duplicati.Library.Main
         public RestoreResults() : base() { }
         public RestoreResults(BasicResults p) : base(p) { }
 
-        public IRecreateDatabaseResults RecreateDatabaseResults { get; internal set; }
+        public IRecreateDatabaseResults? RecreateDatabaseResults { get; internal set; }
 
         public override ParsedResultType ParsedResult
         {
@@ -609,8 +614,8 @@ namespace Duplicati.Library.Main
         public DateTime Time { get; private set; }
         public long FileCount { get; private set; }
         public long FileSizes { get; private set; }
-        public string Label { get; private set; }
-        public ListResultFileset(long version, int isFullBackup, DateTime time, long fileCount, long fileSizes, string label = null)
+        public string? Label { get; private set; }
+        public ListResultFileset(long version, int isFullBackup, DateTime time, long fileCount, long fileSizes, string? label = null)
         {
             this.Version = version;
             this.IsFullBackup = isFullBackup;
@@ -621,21 +626,22 @@ namespace Duplicati.Library.Main
         }
     }
 
-    internal sealed record ListFilesetResultFileset(long Version, DateTime Time, bool? IsFullBackup, long? FileCount, long? FileSizes, string Label = null) : IListFilesetResultFileset;
+    internal sealed record ListFilesetResultFileset(long Version, DateTime Time, bool? IsFullBackup, long? FileCount, long? FileSizes, string? Label = null) : IListFilesetResultFileset;
 
     internal class SetVersionLabelResults : BasicResults, ISetVersionLabelResults
     {
         public override OperationMode MainOperation => OperationMode.SetVersionLabel;
         public long BackupVersion { get; set; }
         public DateTime Time { get; set; }
-        public string Label { get; set; }
+        public string? Label { get; set; }
     }
 
 
     internal class ListFilesetResults : BasicResults, IListFilesetResults
     {
         public override OperationMode MainOperation => OperationMode.ListFilesets;
-        public IEnumerable<IListFilesetResultFileset> Filesets { get; set; }
+        // Set by the operation
+        public IEnumerable<IListFilesetResultFileset> Filesets { get; set; } = null!;
         public bool? EncryptedFiles { get; set; }
     }
 
@@ -644,51 +650,58 @@ namespace Duplicati.Library.Main
     internal class ListFolderResults : BasicResults, IListFolderResults
     {
         public override OperationMode MainOperation => OperationMode.ListFolder;
-        public IPaginatedResults<IListFolderEntry> Entries { get; set; }
+        // Set by the operation
+        public IPaginatedResults<IListFolderEntry> Entries { get; set; } = null!;
     }
 
-    internal sealed record ListFileVersion(long Version, DateTime Time, string Path, long Size, bool IsDirectory, bool IsSymlink, DateTime LastModified, string Hash = null, string MetadataHash = null) : IListFileVersion;
+    internal sealed record ListFileVersion(long Version, DateTime Time, string Path, long Size, bool IsDirectory, bool IsSymlink, DateTime LastModified, string? Hash = null, string? MetadataHash = null) : IListFileVersion;
 
     internal class ListFileVersionsResults : BasicResults, IListFileVersionsResults
     {
         public override OperationMode MainOperation => OperationMode.ListFileVersions;
-        public IPaginatedResults<IListFileVersion> FileVersions { get; set; }
+        // Set by the operation
+        public IPaginatedResults<IListFileVersion> FileVersions { get; set; } = null!;
     }
 
-    internal sealed record SearchFileVersion(long FileId, long Version, DateTime Time, string Path, long Size, bool IsDirectory, bool IsSymlink, DateTime LastModified, Range MatchedPathRange, Dictionary<string, string> Metadata, string Hash = null, string MetadataHash = null) : ISearchFileVersion;
+    internal sealed record SearchFileVersion(long FileId, long Version, DateTime Time, string Path, long Size, bool IsDirectory, bool IsSymlink, DateTime LastModified, Range MatchedPathRange, Dictionary<string, string?>? Metadata, string? Hash = null, string? MetadataHash = null) : ISearchFileVersion;
 
     internal class SearchFilesResults : BasicResults, ISearchFilesResults
     {
         public override OperationMode MainOperation => OperationMode.SearchFiles;
-        public IPaginatedResults<ISearchFileVersion> FileVersions { get; set; }
-        public Dictionary<string, Dictionary<string, string>> ParentMetadata { get; set; }
+        // Set by the operation
+        public IPaginatedResults<ISearchFileVersion> FileVersions { get; set; } = null!;
+        // Set by the operation
+        public Dictionary<string, Dictionary<string, string?>> ParentMetadata { get; set; } = null!;
     }
 
 
     internal class ListResults : BasicResults, IListResults
     {
-        private IEnumerable<IListResultFileset> m_filesets;
-        private IEnumerable<IListResultFile> m_files;
+        // Set by SetResult
+        private IEnumerable<IListResultFileset> m_filesets = null!;
+        private IEnumerable<IListResultFile>? m_files;
         public bool EncryptedFiles { get; set; }
 
-        public void SetResult(IEnumerable<IListResultFileset> filesets, IEnumerable<IListResultFile> files)
+        public void SetResult(IEnumerable<IListResultFileset> filesets, IEnumerable<IListResultFile>? files)
         {
             m_filesets = filesets;
             m_files = files;
         }
 
         public IEnumerable<IListResultFileset> Filesets { get { return m_filesets; } }
-        public IEnumerable<IListResultFile> Files { get { return m_files; } }
+        // Null when only the filesets are listed; the result sent over IPC has an empty list then
+        public IEnumerable<IListResultFile> Files { get { return m_files!; } }
 
         public override OperationMode MainOperation { get { return OperationMode.List; } }
     }
 
     internal class ListAffectedResults : BasicResults, IListAffectedResults
     {
-        private IEnumerable<IListResultFileset> m_filesets;
-        private IEnumerable<IListResultFile> m_files;
-        private IEnumerable<IListResultRemoteLog> m_logs;
-        private IEnumerable<IListResultRemoteVolume> m_volumes;
+        // Set by SetResult
+        private IEnumerable<IListResultFileset> m_filesets = null!;
+        private IEnumerable<IListResultFile> m_files = null!;
+        private IEnumerable<IListResultRemoteLog> m_logs = null!;
+        private IEnumerable<IListResultRemoteVolume> m_volumes = null!;
 
         public void SetResult(IEnumerable<IListResultFileset> filesets, IEnumerable<IListResultFile> files, IEnumerable<IListResultRemoteLog> logs, IEnumerable<IListResultRemoteVolume> volumes)
         {
@@ -744,7 +757,7 @@ namespace Duplicati.Library.Main
     {
         [System.Text.Json.Serialization.JsonIgnore]
         [Newtonsoft.Json.JsonIgnore]
-        public IEnumerable<Tuple<long, DateTime>> DeletedSets { get; private set; }
+        public IEnumerable<Tuple<long, DateTime>>? DeletedSets { get; private set; }
 
         // ReSharper disable once UnusedMember.Global
         // This is referenced in the logs.
@@ -752,7 +765,7 @@ namespace Duplicati.Library.Main
 
         [JsonProperty(PropertyName = "DeletedSets")]
         [JsonPropertyName("DeletedSets")]
-        public IEnumerable<Tuple<long, DateTime>> LimitedDeletedSets { get { return DeletedSets?.Take(SERIALIZATION_LIMIT); } }
+        public IEnumerable<Tuple<long, DateTime>>? LimitedDeletedSets { get { return DeletedSets?.Take(SERIALIZATION_LIMIT); } }
 
         public bool Dryrun { get; private set; }
 
@@ -768,9 +781,9 @@ namespace Duplicati.Library.Main
         public DeleteResults() : base() { }
         public DeleteResults(BasicResults p) : base(p) { }
 
-        private ICompactResults m_compactResults;
+        private ICompactResults? m_compactResults;
 
-        public ICompactResults CompactResults
+        public ICompactResults? CompactResults
         {
             get
             {
@@ -800,12 +813,13 @@ namespace Duplicati.Library.Main
     internal class CreateLogDatabaseResults : BasicResults, ICreateLogDatabaseResults
     {
         public override OperationMode MainOperation { get { return OperationMode.CreateLogDb; } }
-        public string TargetPath { get; internal set; }
+        public string? TargetPath { get; internal set; }
     }
 
     internal class RestoreControlFilesResults : BasicResults, IRestoreControlFilesResults
     {
-        public IEnumerable<string> Files { get; private set; }
+        // Set by the operation
+        public IEnumerable<string> Files { get; private set; } = null!;
 
         public override OperationMode MainOperation { get { return OperationMode.RestoreControlfiles; } }
         public void SetResult(IEnumerable<string> files) { this.Files = files; }
@@ -813,7 +827,8 @@ namespace Duplicati.Library.Main
 
     internal class ListRemoteResults : BasicResults, IListRemoteResults
     {
-        public IEnumerable<IFileEntry> Files { get; private set; }
+        // Set by the operation
+        public IEnumerable<IFileEntry> Files { get; private set; } = null!;
 
         public override OperationMode MainOperation { get { return OperationMode.ListRemote; } }
         public void SetResult(IEnumerable<IFileEntry> files) { this.Files = files; }
@@ -847,7 +862,7 @@ namespace Duplicati.Library.Main
 
         public RepairResults() : base() { }
         public RepairResults(BasicResults p) : base(p) { }
-        public IRecreateDatabaseResults RecreateDatabaseResults { get; internal set; }
+        public IRecreateDatabaseResults? RecreateDatabaseResults { get; internal set; }
 
         /// <summary>
         /// Set once the repair has analysed the list of remote files, so the backend statistics describe the destination
@@ -857,7 +872,7 @@ namespace Duplicati.Library.Main
         /// <summary>
         /// The backend statistics, once they describe the destination; before that, the counts of the destination are not known
         /// </summary>
-        IBackendStatstics IBackendStatsticsReporter.BackendStatistics => DestinationAnalysed ? BackendStatistics : null;
+        IBackendStatstics? IBackendStatsticsReporter.BackendStatistics => DestinationAnalysed ? BackendStatistics : null;
 
         public override ParsedResultType ParsedResult
         {
@@ -896,7 +911,7 @@ namespace Duplicati.Library.Main
         public long UploadedFileSize { get; internal set; }
         public bool Dryrun { get; internal set; }
 
-        public IVacuumResults VacuumResults { get; set; }
+        public IVacuumResults? VacuumResults { get; set; }
 
         public override OperationMode MainOperation { get { return OperationMode.Compact; } }
 
@@ -959,7 +974,7 @@ namespace Duplicati.Library.Main
         public long BaseVersionIndex { get; internal set; }
         public long CompareVersionIndex { get; internal set; }
 
-        public IEnumerable<Tuple<ListChangesChangeType, ListChangesElementType, string>> ChangeDetails { get; internal set; }
+        public IEnumerable<Tuple<ListChangesChangeType, ListChangesElementType, string>>? ChangeDetails { get; internal set; }
 
         public long AddedFolders { get; internal set; }
         public long AddedSymlinks { get; internal set; }
@@ -985,7 +1000,7 @@ namespace Duplicati.Library.Main
             long deletedFolders, long deletedSymlinks, long deletedFiles,
             long modifiedFolders, long modifiedSymlinks, long modifiedFiles,
             long addedSize, long deletedSize, long previousSize, long currentSize,
-            IEnumerable<Tuple<ListChangesChangeType, ListChangesElementType, string>> changeDetails
+            IEnumerable<Tuple<ListChangesChangeType, ListChangesElementType, string>>? changeDetails
         )
         {
             this.BaseVersionTimestamp = baseVersionTime;
@@ -1033,7 +1048,7 @@ namespace Duplicati.Library.Main
 
         [JsonProperty(PropertyName = "Verifications")]
         [JsonPropertyName("Verifications")]
-        public IEnumerable<KeyValuePair<string, IEnumerable<KeyValuePair<TestEntryStatus, string>>>> LimitedVerifications { get { return Verifications?.Take(SERIALIZATION_LIMIT); } }
+        public IEnumerable<KeyValuePair<string, IEnumerable<KeyValuePair<TestEntryStatus, string>>>> LimitedVerifications { get { return Verifications.Take(SERIALIZATION_LIMIT); } }
 
         public KeyValuePair<string, IEnumerable<KeyValuePair<TestEntryStatus, string>>> AddResult(string volume, IEnumerable<KeyValuePair<TestEntryStatus, string>> changes)
         {
@@ -1096,8 +1111,8 @@ namespace Duplicati.Library.Main
         public long BytesDownloaded { get; internal set; }
         public long RemoteVolumesDownloaded { get; internal set; }
         public bool DatabaseRecreated { get; internal set; }
-        public IRecreateDatabaseResults RecreateDatabaseResults { get; internal set; }
-        public IRestoreResults RestoreResults { get; internal set; }
+        public IRecreateDatabaseResults? RecreateDatabaseResults { get; internal set; }
+        public IRestoreResults? RestoreResults { get; internal set; }
 
         private readonly List<IRestoreTestFailure> m_failures = new List<IRestoreTestFailure>();
         private readonly List<IRestoreTestSourceDifference> m_sourceDifferences = new List<IRestoreTestSourceDifference>();
@@ -1222,7 +1237,8 @@ namespace Duplicati.Library.Main
     internal class SystemInfoResults : BasicResults, ISystemInfoResults
     {
         public override OperationMode MainOperation { get { return OperationMode.SystemInfo; } }
-        public IEnumerable<string> Lines { get; set; }
+        // Set by the operation
+        public IEnumerable<string> Lines { get; set; } = null!;
     }
 
     internal class PurgeFilesResults : BasicResults, IPurgeFilesResults
@@ -1236,26 +1252,28 @@ namespace Duplicati.Library.Main
         public long RewrittenFileLists { get; set; }
         public long UpdatedFileCount { get; set; }
 
-        public ICompactResults CompactResults { get; set; }
+        public ICompactResults? CompactResults { get; set; }
     }
 
     internal class ListBrokenFilesResults : BasicResults, IListBrokenFilesResults
     {
         public override OperationMode MainOperation { get { return OperationMode.ListBrokenFiles; } }
-        public IEnumerable<Tuple<long, DateTime, IEnumerable<Tuple<string, long>>>> BrokenFiles { get; set; }
+        // Set by the operation
+        public IEnumerable<Tuple<long, DateTime, IEnumerable<Tuple<string, long>>>> BrokenFiles { get; set; } = null!;
     }
 
     internal class PurgeBrokenFilesResults : BasicResults, IPurgeBrokenFilesResults
     {
         public override OperationMode MainOperation { get { return OperationMode.PurgeBrokenFiles; } }
-        public IPurgeFilesResults PurgeResults { get; set; }
-        public IDeleteResults DeleteResults { get; set; }
+        public IPurgeFilesResults? PurgeResults { get; set; }
+        public IDeleteResults? DeleteResults { get; set; }
     }
 
     internal class SendMailResults : BasicResults, ISendMailResults
     {
         public override OperationMode MainOperation { get { return OperationMode.SendMail; } }
-        public IEnumerable<string> Lines { get; set; }
+        // Set by the operation
+        public IEnumerable<string> Lines { get; set; } = null!;
     }
 
     internal class VacuumResults : BasicResults, IVacuumResults

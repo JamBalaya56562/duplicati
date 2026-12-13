@@ -141,7 +141,7 @@ public static class HttpsCommand
         if (!string.IsNullOrWhiteSpace(secretProviderPattern))
             options["secret-provider-pattern"] = secretProviderPattern;
 
-        SecretProviderHelper.ApplySecretProviderAsync([], [], options, TempFolder.SystemTempPath, null, CancellationToken.None).Await();
+        SecretProviderHelper.ApplySecretProviderAsync([], [], options, null, CancellationToken.None).Await();
         return options["settings-encryption-key"];
     }
 
@@ -319,7 +319,7 @@ public static class HttpsCommand
         if (!File.Exists(databasePath) && !autoCreateDatabase)
             throw new UserInformationException($"Database not found: {databasePath}", "DatabaseNotFound");
 
-        var opts = new Dictionary<string, string>();
+        var opts = new Dictionary<string, string?>();
 
         // Add settings encryption key if provided
         if (!string.IsNullOrWhiteSpace(settingsEncryptionKey))

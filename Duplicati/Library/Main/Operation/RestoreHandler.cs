@@ -19,8 +19,6 @@
 // FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
 
-#nullable enable
-
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -166,7 +164,7 @@ namespace Duplicati.Library.Main.Operation
             return (filelist) => FilterNumberedFilelist(filelist, time, versions, singleTimeMatch);
         }
 
-        public static IEnumerable<KeyValuePair<long, IParsedVolume>> FilterNumberedFilelist(IEnumerable<IParsedVolume> filelist, DateTime time, long[] versions, bool singleTimeMatch = false)
+        public static IEnumerable<KeyValuePair<long, IParsedVolume>> FilterNumberedFilelist(IEnumerable<IParsedVolume> filelist, DateTime time, long[]? versions, bool singleTimeMatch = false)
         {
             if (time.Kind == DateTimeKind.Unspecified)
                 throw new Exception("Unspecified datetime instance, must be either local or UTC");
@@ -200,7 +198,7 @@ namespace Duplicati.Library.Main.Operation
                 return numbers;
         }
 
-        public async Task RunAsync(string[] paths, IBackendManager backendManager, Library.Utility.IFilter? filter, IRestoreDestinationProvider restoreDestination, string? backendUrl = null)
+        public async Task RunAsync(string[]? paths, IBackendManager backendManager, Library.Utility.IFilter? filter, IRestoreDestinationProvider restoreDestination, string? backendUrl = null)
         {
             m_result.OperationProgressUpdater.UpdatePhase(OperationPhase.Restore_Begin);
             m_backendUrl = backendUrl;
@@ -222,8 +220,8 @@ namespace Duplicati.Library.Main.Operation
             // when mapping the restore paths to a different destination.
             m_selectedRestoreFolder = GetSelectedRestoreFolder(paths);
 
-            // If we have both target paths and a filter, combine them into a single filter
-            filter = JoinedFilterExpression.Join(new FilterExpression(paths), filter);
+            // The filter is applied inside the selected paths, like the filters of a backup are inside its sources
+            filter = PathSelectionFilter.Create(paths, filter);
 
             // The --restore-all-files option activates a multi-version restore. When active,
             // every targeted version is restored into its own timestamp-named subfolder below
@@ -251,7 +249,7 @@ namespace Duplicati.Library.Main.Operation
             try
             {
                 var dbpath = m_options.Dbpath;
-                if (!m_options.NoLocalDb && SystemIO.IO_OS.FileExists(dbpath))
+                if (!m_options.NoLocalDb && dbpath != null && SystemIO.IO_OS.FileExists(new PathString(dbpath)))
                 {
                     if (string.IsNullOrWhiteSpace(dbpath))
                         throw new InvalidOperationException("Unexpected empty database path");
@@ -376,7 +374,7 @@ namespace Duplicati.Library.Main.Operation
             // Enumerating the targeted versions requires the local database. The per-version
             // restore below can recreate a database when none exists, but discovering the
             // available filesets needs an existing database.
-            if (m_options.NoLocalDb || string.IsNullOrWhiteSpace(dbpath) || !SystemIO.IO_OS.FileExists(dbpath))
+            if (m_options.NoLocalDb || string.IsNullOrWhiteSpace(dbpath) || !SystemIO.IO_OS.FileExists(new PathString(dbpath)))
                 throw new UserInformationException("The --restore-all-files option requires a local database", "RestoreAllFilesRequiresLocalDb");
 
             // Snapshot the original version/time options so they can be restored after the loop.
@@ -1620,7 +1618,7 @@ namespace Duplicati.Library.Main.Operation
 
                 try
                 {
-                    if (SystemIO.IO_OS.FileExists(sourcepath))
+                    if (SystemIO.IO_OS.FileExists(new PathString(sourcepath)))
                     {
                         if (!options.Dryrun)
                         {
@@ -1636,7 +1634,7 @@ namespace Duplicati.Library.Main.Operation
                         {
                             try
                             {
-                                using var sourcestream = SystemIO.IO_OS.FileOpenRead(sourcepath);
+                                using var sourcestream = SystemIO.IO_OS.FileOpenRead(new PathString(sourcepath));
                                 await foreach (var block in entry.BlocksAsync(result.TaskControl.ProgressToken).ConfigureAwait(false))
                                 {
                                     if (!await result.TaskControl.ProgressRendevouzAsync().ConfigureAwait(false))
@@ -1752,7 +1750,7 @@ namespace Duplicati.Library.Main.Operation
                                     if (!await result.TaskControl.ProgressRendevouzAsync().ConfigureAwait(false))
                                         return;
 
-                                    if (SystemIO.IO_OS.FileExists(source.Path))
+                                    if (SystemIO.IO_OS.FileExists(new PathString(source.Path)))
                                     {
                                         if (source.IsMetadata)
                                         {
@@ -1763,7 +1761,7 @@ namespace Duplicati.Library.Main.Operation
                                         }
                                         else
                                         {
-                                            using var sourcefile = SystemIO.IO_OS.FileOpenRead(source.Path);
+                                            using var sourcefile = SystemIO.IO_OS.FileOpenRead(new PathString(source.Path));
                                             sourcefile.Position = source.Offset;
                                             int size = Library.Utility.Utility.ForceStreamRead(sourcefile, blockbuffer, blockbuffer.Length);
                                             if (size == targetblock.Size)

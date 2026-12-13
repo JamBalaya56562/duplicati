@@ -98,7 +98,7 @@ namespace Duplicati.WindowsService
         private readonly System.Diagnostics.EventLog m_eventLog;
 
         private readonly object m_lock = new object();
-        private Runner m_runner = null;
+        private Runner? m_runner = null;
         private readonly string[] m_cmdargs;
         private readonly bool m_verbose_messages;
         private readonly PackageHelper.NamedExecutable m_executable;
@@ -153,7 +153,7 @@ namespace Duplicati.WindowsService
             // the certificate control command,
             // or the reset password planted by the reset-password command,
             // (only relevant for the Server service, not the Agent service).
-            string resetPassword = null;
+            string? resetPassword = null;
             if (m_executable == PackageHelper.NamedExecutable.Server)
             {
                 ReadAndExecuteTlsCertsCommandFromRegistry();
@@ -444,10 +444,10 @@ namespace Duplicati.WindowsService
 
                     try
                     {
-                        SystemIO.IO_OS.DirectorySetPermissionUserRWOnly(dataFolder, false);
+                        SystemIO.IO_OS.DirectorySetPermissionUserRWOnly(new PathString(dataFolder), false);
 
                         // Verify the permissions were actually set correctly
-                        if (SystemIO.IO_OS.DirectoryHasPermissionUserRWOnly(dataFolder, false, out var detail))
+                        if (SystemIO.IO_OS.DirectoryHasPermissionUserRWOnly(new PathString(dataFolder), false, out var detail))
                             m_eventLog.WriteEntry("Data folder permissions restricted to SYSTEM and Administrators only.", System.Diagnostics.EventLogEntryType.Information);
                         else
                             m_eventLog.WriteEntry($"Data folder permissions could not be verified after applying: {detail}", System.Diagnostics.EventLogEntryType.Warning);
@@ -539,7 +539,7 @@ namespace Duplicati.WindowsService
         /// Reads the reset password from the registry if present, and then returns it.
         /// If the password is present, it is removed from the registry after being read.
         /// </summary>
-        private string ConsumeResetPasswordFromRegistry()
+        private string? ConsumeResetPasswordFromRegistry()
         {
             try
             {

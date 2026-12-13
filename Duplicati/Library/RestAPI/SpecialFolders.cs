@@ -31,7 +31,14 @@ namespace Duplicati.Server
 {
     public static class SpecialFolders
     {
+        /// <summary>
+        /// All special folders, including those that are only known so a source that uses them can be found
+        /// </summary>
         public static readonly Serializable.TreeNode[] Nodes;
+        /// <summary>
+        /// The special folders to offer when picking a folder
+        /// </summary>
+        public static readonly Serializable.TreeNode[] ListedNodes;
         private static readonly Dictionary<string, string> PathMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         private static readonly Dictionary<string, string> DisplayMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
@@ -46,7 +53,7 @@ namespace Duplicati.Server
             return Library.Utility.Utility.ExpandEnvironmentVariablesNative(path);
         }
 
-        public static string ExpandEnvironmentVariablesRegexp(string path)
+        public static string? ExpandEnvironmentVariablesRegexp(string path)
         {
             // The double expand is to use both the special folder names,
             // which are not in the environment, as well as allow expansion
@@ -55,7 +62,7 @@ namespace Duplicati.Server
             return
                 Library.Utility.Utility.ExpandEnvironmentVariablesRegexp(path, name =>
                 {
-                    var res = string.Empty;
+                    string? res = string.Empty;
                     if (name != null && !PathMap.TryGetValue(name, out res))
                         res = Environment.GetEnvironmentVariable(name);
 
@@ -63,18 +70,18 @@ namespace Duplicati.Server
                 });
         }
 
-        public static string TranslateToPath(string str)
+        public static string? TranslateToPath(string str)
         {
-            string res;
+            string? res;
             if (PathMap.TryGetValue(str, out res))
                 return res;
 
             return null;
         }
 
-        public static string TranslateToDisplayString(string str)
+        public static string? TranslateToDisplayString(string str)
         {
-            string res;
+            string? res;
             if (DisplayMap.TryGetValue(str, out res))
                 return res;
 
@@ -108,10 +115,10 @@ namespace Duplicati.Server
             }
         }
 
-        private static void TryAdd(List<Serializable.TreeNode> lst, string folder, string id, string display)
+        private static void TryAdd(List<Serializable.TreeNode> lst, string? folder, string id, string display)
             => TryAdd(lst, folder, id, display, KindForToken(id));
 
-        private static void TryAdd(List<Serializable.TreeNode> lst, string folder, string id, string display, string kind)
+        private static void TryAdd(List<Serializable.TreeNode> lst, string? folder, string id, string display, string kind)
         {
             try
             {
@@ -165,7 +172,8 @@ namespace Duplicati.Server
                 try
                 {
                     // In case the UserProfile member points to junk
-                    TryAdd(lst, System.IO.Path.Combine(Environment.GetEnvironmentVariable("HOMEDRIVE"), Environment.GetEnvironmentVariable("HOMEPATH")), "%HOME%", "Home");
+                    // A missing variable throws, and is ignored below
+                    TryAdd(lst, System.IO.Path.Combine(Environment.GetEnvironmentVariable("HOMEDRIVE")!, Environment.GetEnvironmentVariable("HOMEPATH")!), "%HOME%", "Home");
                 }
                 catch
                 {
@@ -200,7 +208,16 @@ namespace Duplicati.Server
                 TryAdd(lst, Path.Combine(homedir, "Public"), "%MY_PUBLIC%", "Public");
             }
 
-            Nodes = lst.ToArray();
+            // The special folders above are those of the account the server runs as. A server that
+            // runs as a service offers the home folders of the users as well. They are known in any
+            // case, so a backup that uses them keeps working if the server later runs as a user
+            var userHomes = new List<Serializable.TreeNode>();
+            if (!QnapSharedFolders.IsQnapPackage)
+                foreach (var home in UserHomeFolders.Enumerate())
+                    TryAdd(userHomes, home.Path, UserHomeFolders.TokenFor(home.Name), $"Home ({home.Name})", UserHomeFolders.NodeKind);
+
+            Nodes = [.. lst, .. userHomes];
+            ListedNodes = userHomes.Count > 0 && UserHomeFolders.RunsAsSystemAccount() ? Nodes : lst.ToArray();
         }
 
         public static Dictionary<string, string> GetSourceNames(Serialization.Interface.IBackup backup)
