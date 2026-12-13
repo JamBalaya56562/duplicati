@@ -25,8 +25,6 @@ using System.Threading.Tasks;
 using Duplicati.Library.Utility;
 using Duplicati.Library.Interface;
 
-#nullable enable
-
 namespace Duplicati.Library.Main;
 
 /// <summary>

@@ -30,8 +30,6 @@ using Duplicati.Library.Main.Database;
 using Duplicati.Library.Main.Operation.RemoteSynchronization;
 using Duplicati.Library.SQLiteHelper;
 
-#nullable enable
-
 namespace Duplicati.Library.Main.Operation;
 
 /// <summary>

@@ -31,8 +31,6 @@ using Duplicati.Library.Main.Operation.Common;
 using Duplicati.Library.Main.Operation.Sync;
 using Duplicati.Library.Utility;
 
-#nullable enable
-
 namespace Duplicati.Library.Main.Operation.RemoteSynchronization;
 
 /// <summary>
