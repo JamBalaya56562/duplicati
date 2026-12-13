@@ -23,17 +23,17 @@ form.styled {
     input,
     textarea,
     select {
-        color: @tColor;
+        color: var(--text-color);
         font-size: 16px;
         font-weight: 300;
         float: left;
         display: block;
-        border: 1px @border solid;
+        border: 1px var(--border-color) solid;
         border-radius: 2px;
         width: 420px;
 
         &:focus {
-            border: 1px @borderDark20 solid;
+            border: 1px var(--border-color-dark-20) solid;
         }
     }
 
@@ -67,11 +67,11 @@ form.styled {
             border-top-left-radius: 0;
             border-bottom-left-radius: 0;
             color: white;
-            background: @lColor;
+            background: var(--link-color);
             line-height: 37px;
 
             &:hover {
-                background: @lColorDark20;
+                background: var(--link-color-dark-20);
             }
         }
     }
@@ -104,7 +104,7 @@ form.styled {
         input,
         a {
             display: block;
-            background: @lColor;
+            background: var(--link-color);
             color: white !important;
             padding: 5px 15px;
             float: right;
@@ -124,7 +124,7 @@ form.styled {
 
         input:hover,
         a:hover {
-            background: @lColorDark25;
+            background: var(--link-color-dark-25);
         }
     }
 }
