@@ -35,7 +35,7 @@ namespace Duplicati.UnitTest
     [TestFixture]
     public class RecoveryToolTests : BasicSetupHelper
     {
-        private string originalCurrentDirectory;
+        private string originalCurrentDirectory = null!; // Set in SetUp
 
         [SetUp]
         public void SetUp()
@@ -237,7 +237,7 @@ namespace Duplicati.UnitTest
             }
 
             // Run a backup.
-            var options = new Dictionary<string, string>(this.TestOptions);
+            var options = new Dictionary<string, string?>(this.TestOptions);
             var backendURL = "file://" + this.TARGETFOLDER;
             using (var c = new Controller(backendURL, options, null))
             {
@@ -281,7 +281,7 @@ namespace Duplicati.UnitTest
                 File.WriteAllBytes(Path.Combine(this.DATAFOLDER, size + "MB"), data);
             }
             // Run a backup.
-            var options = new Dictionary<string, string>(this.TestOptions)
+            var options = new Dictionary<string, string?>(this.TestOptions)
             {
                 ["no-encryption"] = noEncryption.ToString()
             };
@@ -309,7 +309,7 @@ namespace Duplicati.UnitTest
             File.WriteAllBytes(Path.Combine(this.DATAFOLDER, "file.txt"), new byte[] { 1, 2, 3 });
 
             // Run a backup with default zip compression.
-            var options = new Dictionary<string, string>(this.TestOptions)
+            var options = new Dictionary<string, string?>(this.TestOptions)
             {
                 ["no-encryption"] = noEncryption.ToString()
             };
@@ -322,7 +322,7 @@ namespace Duplicati.UnitTest
             }
 
             // Delete the local database.
-            File.Delete(options["dbpath"]);
+            File.Delete(options["dbpath"]!); // dbpath is set by the test setup
 
             // Recompress remote files from zip to tzstd and reupload.
             var recompressFolder = Path.Combine(this.RESTOREFOLDER, "recompressed");
@@ -354,7 +354,8 @@ namespace Duplicati.UnitTest
 
             // The recreated database should have compression-module set to tzstd,
             // because that is the actual compression format now used on the remote.
-            using (var db = await Library.Main.Database.Local.LocalDatabase.CreateLocalDatabaseAsync(options["dbpath"], "Test", true, null, System.Threading.CancellationToken.None))
+            // dbpath is set by the test setup
+            using (var db = await Library.Main.Database.Local.LocalDatabase.CreateLocalDatabaseAsync(options["dbpath"]!, "Test", true, null, System.Threading.CancellationToken.None))
             {
                 var dbOptions = await db.GetDbOptionsAsync(System.Threading.CancellationToken.None);
                 Assert.That(dbOptions.ContainsKey("compression-module"), Is.True, "Database should contain compression-module option.");
@@ -372,7 +373,7 @@ namespace Duplicati.UnitTest
         {
             File.WriteAllBytes(Path.Combine(this.DATAFOLDER, "file.txt"), new byte[] { 1, 2, 3 });
 
-            var options = new Dictionary<string, string>(this.TestOptions)
+            var options = new Dictionary<string, string?>(this.TestOptions)
             {
                 ["no-encryption"] = noEncryption.ToString()
             };
@@ -385,7 +386,7 @@ namespace Duplicati.UnitTest
             }
 
             var remoteFilesBefore = Directory.GetFiles(this.TARGETFOLDER).Select(Path.GetFileName).OrderBy(x => x).ToArray();
-            File.Delete(options["dbpath"]);
+            File.Delete(options["dbpath"]!); // dbpath is set by the test setup
 
             // Recompressing zip to zip (and re-encrypting with the same module) yields the same remote names,
             // so the reuploaded files must not be deleted afterwards.
@@ -414,7 +415,7 @@ namespace Duplicati.UnitTest
         {
             File.WriteAllBytes(Path.Combine(this.DATAFOLDER, "file.txt"), new byte[] { 1, 2, 3 });
 
-            var options = new Dictionary<string, string>(this.TestOptions)
+            var options = new Dictionary<string, string?>(this.TestOptions)
             {
                 ["no-encryption"] = "true"
             };
@@ -457,7 +458,7 @@ namespace Duplicati.UnitTest
         {
             File.WriteAllBytes(Path.Combine(this.DATAFOLDER, "file.txt"), new byte[] { 1, 2, 3 });
 
-            var options = new Dictionary<string, string>(this.TestOptions)
+            var options = new Dictionary<string, string?>(this.TestOptions)
             {
                 ["no-encryption"] = "true"
             };
@@ -470,7 +471,7 @@ namespace Duplicati.UnitTest
             }
 
             var remoteFilesBefore = Directory.GetFiles(this.TARGETFOLDER).Select(Path.GetFileName).OrderBy(x => x).ToArray();
-            File.Delete(options["dbpath"]);
+            File.Delete(options["dbpath"]!); // dbpath is set by the test setup
 
             var recompressFolder = Path.Combine(this.RESTOREFOLDER, "recompressed");
             Directory.CreateDirectory(recompressFolder);
@@ -518,10 +519,10 @@ namespace Duplicati.UnitTest
         [TestCase("list")]
         [TestCase("restore")]
         [TestCase("restore", "0")]
-        public void TheCommandsSayThatThereIsNoListFile(string command, string version = null)
+        public void TheCommandsSayThatThereIsNoListFile(string command, string? version = null)
         {
             File.WriteAllText(Path.Combine(this.TARGETFOLDER, "index.txt"), "");
-            var args = new[] { command, this.TARGETFOLDER, version }.Where(x => x != null).ToArray();
+            var args = new[] { command, this.TARGETFOLDER, version }.OfType<string>().ToArray();
 
             var output = new StringWriter();
             var original = Console.Out;
@@ -549,11 +550,11 @@ namespace Duplicati.UnitTest
         public async Task RecompressAgainUploadsWhatTheFirstRunCouldNotAsync(string module, bool newPassphrase)
         {
             File.WriteAllBytes(Path.Combine(this.DATAFOLDER, "file.txt"), [1, 2, 3]);
-            var options = new Dictionary<string, string>(this.TestOptions);
+            var options = new Dictionary<string, string?>(this.TestOptions);
             var backendURL = "file://" + this.TARGETFOLDER;
             using (var c = new Controller(backendURL, options, null))
                 TestUtils.AssertResults(await c.BackupAsync([this.DATAFOLDER]));
-            File.Delete(options["dbpath"]);
+            File.Delete(options["dbpath"]!);
 
             // The run ended after the dblock file was made, and before it was uploaded
             var workFolder = Path.Combine(this.RESTOREFOLDER, "recompressed");
@@ -587,11 +588,11 @@ namespace Duplicati.UnitTest
         public async Task RecompressAgainKeepsWhatIsAlreadyUploadedAsync()
         {
             File.WriteAllBytes(Path.Combine(this.DATAFOLDER, "file.txt"), [1, 2, 3]);
-            var options = new Dictionary<string, string>(this.TestOptions);
+            var options = new Dictionary<string, string?>(this.TestOptions);
             var backendURL = "file://" + this.TARGETFOLDER;
             using (var c = new Controller(backendURL, options, null))
                 TestUtils.AssertResults(await c.BackupAsync([this.DATAFOLDER]));
-            File.Delete(options["dbpath"]);
+            File.Delete(options["dbpath"]!);
 
             var workFolder = Path.Combine(this.RESTOREFOLDER, "recompressed");
             var dblock = Directory.GetFiles(this.TARGETFOLDER, "*.dblock.*").Single();
@@ -622,7 +623,7 @@ namespace Duplicati.UnitTest
             File.WriteAllText(Path.Combine(source, "a.txt"), "text");
             File.WriteAllText(Path.Combine(source, "b.dat"), "data");
 
-            var options = new Dictionary<string, string>(this.TestOptions) { ["no-encryption"] = "true" };
+            var options = new Dictionary<string, string?>(this.TestOptions) { ["no-encryption"] = "true" };
             options.Remove("passphrase");
             using (var c = new Controller("file://" + this.TARGETFOLDER, options, null))
                 TestUtils.AssertResults(await c.BackupAsync([source]));
@@ -650,7 +651,7 @@ namespace Duplicati.UnitTest
             var sourceFile = Path.Combine(source, "sample.bin");
             File.WriteAllBytes(sourceFile, payload);
 
-            var options = new Dictionary<string, string>(this.TestOptions)
+            var options = new Dictionary<string, string?>(this.TestOptions)
             {
                 ["no-encryption"] = "true",
                 ["dblock-size"] = "60kb",
@@ -723,7 +724,7 @@ namespace Duplicati.UnitTest
                 File.WriteAllBytes(Path.Combine(this.DATAFOLDER, $"{i}.bin"), data);
             }
 
-            var options = new Dictionary<string, string>(this.TestOptions)
+            var options = new Dictionary<string, string?>(this.TestOptions)
             {
                 ["no-encryption"] = (!encrypted).ToString(),
                 ["blocksize"] = "50kb",
@@ -759,7 +760,7 @@ namespace Duplicati.UnitTest
         {
             File.WriteAllBytes(Path.Combine(this.DATAFOLDER, "file.txt"), [1, 2, 3]);
             var backendURL = "file://" + this.TARGETFOLDER;
-            using (var c = new Controller(backendURL, new Dictionary<string, string>(this.TestOptions), null))
+            using (var c = new Controller(backendURL, new Dictionary<string, string?>(this.TestOptions), null))
                 TestUtils.AssertResults(await c.BackupAsync([this.DATAFOLDER]));
 
             var downloadFolder = Path.Combine(this.RESTOREFOLDER, "downloaded");

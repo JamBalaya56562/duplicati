@@ -53,7 +53,7 @@ public class Raid0BackendTests : BasicSetupHelper
 
     /// <summary>Creates the backend through the loader, as an operation does</summary>
     private IBackend CreateBackend(Dictionary<string, string?>? options = null)
-        => BackendLoader.GetBackend("raid0://", RaidOptions(options ?? new Dictionary<string, string?>()).ToDictionary(x => x.Key, x => (string?)x.Value))!;
+        => BackendLoader.GetBackend("raid0://", RaidOptions(options ?? new Dictionary<string, string?>()))!;
 
     private static async Task<List<string>> Names(IBackend backend)
     {
@@ -178,7 +178,7 @@ public class Raid0BackendTests : BasicSetupHelper
     [TestCase(".bin")]
     public async Task AFileIsStreamedToAndFromItsDestinationAsync(string? suffix)
     {
-        var options = new Dictionary<string, string>();
+        var options = new Dictionary<string, string?>();
         if (suffix != null)
             options["remote-filename-suffix"] = suffix;
         using var backend = CreateBackend(options);

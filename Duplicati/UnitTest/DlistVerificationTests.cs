@@ -86,7 +86,7 @@ public class DlistVerificationTests : BasicSetupHelper
     public async Task BackupVerifiesTheDlistWithTemporaryTablesOnDiskAsync()
     {
         File.WriteAllText(Path.Combine(DATAFOLDER, "a.txt"), "first");
-        var options = new Dictionary<string, string>(TestOptions)
+        var options = new Dictionary<string, string?>(TestOptions)
         {
             ["backup-temp-tables-on-disk"] = "true",
             ["backup-test-samples"] = "1",
@@ -97,7 +97,7 @@ public class DlistVerificationTests : BasicSetupHelper
         using var controller = new Controller("file://" + TARGETFOLDER, options, null);
         var result = await controller.BackupAsync([DATAFOLDER]);
         TestUtils.AssertResults(result);
-        var verifications = ((BackupResults)result).TestResults.Verifications;
+        var verifications = ((BackupResults)result).TestResults!.Verifications;
         Assert.That(verifications.Any(x => x.Key.EndsWith(".dlist.zip", StringComparison.Ordinal)), Is.True);
     }
 
@@ -106,7 +106,7 @@ public class DlistVerificationTests : BasicSetupHelper
     [Category("Database")]
     public async Task PostBackupVerificationUsesTheBackupTempStoreAsync(bool onDisk, long expected)
     {
-        var options = new Dictionary<string, string>(TestOptions);
+        var options = new Dictionary<string, string?>(TestOptions);
         if (onDisk)
             options["backup-temp-tables-on-disk"] = "true";
 

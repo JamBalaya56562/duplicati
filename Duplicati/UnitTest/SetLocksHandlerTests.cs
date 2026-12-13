@@ -166,7 +166,7 @@ namespace Duplicati.UnitTest
         public async Task FindsVolumesThatOnlyHaveBlocklistsAsync()
         {
             const string blocklistVolume = "duplicati-bblocklists.dblock.zip";
-            var options = new Dictionary<string, string>(TestOptions) { ["blocksize"] = "1kb" };
+            var options = new Dictionary<string, string?>(TestOptions) { ["blocksize"] = "1kb" };
             var data = new byte[10 * 1024];
             new Random(42).NextBytes(data);
             File.WriteAllBytes(Path.Combine(DATAFOLDER, "large.bin"), data);
@@ -174,7 +174,7 @@ namespace Duplicati.UnitTest
                 await controller.BackupAsync([DATAFOLDER]);
 
             // Which blocks share a volume depends on timing, so the blocklists are moved to a volume of their own
-            await using (var connection = await SQLiteLoader.LoadConnectionAsync(options["dbpath"]))
+            await using (var connection = await SQLiteLoader.LoadConnectionAsync(options["dbpath"]!))
             await using (var cmd = connection.CreateCommand())
             {
                 cmd.CommandText = $@"
@@ -186,7 +186,7 @@ namespace Duplicati.UnitTest
                 Assert.That(await cmd.ExecuteNonQueryAsync(), Is.GreaterThan(1));
             }
 
-            await using var db = await LocalLockDatabase.CreateAsync(options["dbpath"], null, CancellationToken.None).ConfigureAwait(false);
+            await using var db = await LocalLockDatabase.CreateAsync(options["dbpath"]!, null, CancellationToken.None).ConfigureAwait(false);
             var filesets = new List<long>();
             await foreach (var entry in db.FilesetTimesAsync(CancellationToken.None).ConfigureAwait(false))
                 filesets.Add(entry.Key);
