@@ -41,17 +41,19 @@ namespace Duplicati.Library.Main.Operation.Backup
         public class FileEntry
         {
             // From input
-            public ISourceProviderEntry Entry;
+            // Set when the entry is created
+            public ISourceProviderEntry Entry = null!;
 
             // Split
             public long PathPrefixID;
-            public string Filename;
+            // Set when the entry is created
+            public string Filename = null!;
 
             // From database
             public long OldId;
             public DateTime OldModified;
             public long LastFileSize;
-            public string OldMetaHash;
+            public string? OldMetaHash;
             public long OldMetaSize;
 
             // From filedata
@@ -59,7 +61,8 @@ namespace Duplicati.Library.Main.Operation.Backup
             public FileAttributes Attributes;
 
             // After processing metadata
-            public IMetahash MetaHashAndSize;
+            // Set after processing metadata
+            public IMetahash MetaHashAndSize = null!;
             public bool MetadataChanged;
             public bool TimestampChanged;
         }
@@ -75,8 +78,8 @@ namespace Duplicati.Library.Main.Operation.Backup
 
             async self =>
             {
-                var emptymetadata = Utility.WrapMetadata(new Dictionary<string, string>(), options);
-                var prevprefix = new KeyValuePair<string, long>(null, -1);
+                var emptymetadata = Utility.WrapMetadata(new Dictionary<string, string?>(), options);
+                var prevprefix = new KeyValuePair<string?, long>(null, -1);
 
                 var CHECKFILETIMEONLY = options.CheckFiletimeOnly;
                 var DISABLEFILETIMECHECK = options.DisableFiletimeCheck;
@@ -124,7 +127,7 @@ namespace Duplicati.Library.Main.Operation.Backup
                             else
                             {
                                 prefixid = await database.GetOrCreatePathPrefixAsync(split.Key, taskreader.ProgressToken);
-                                prevprefix = new KeyValuePair<string, long>(split.Key, prefixid);
+                                prevprefix = new KeyValuePair<string?, long>(split.Key, prefixid);
                             }
 
                             if (CHECKFILETIMEONLY || DISABLEFILETIMECHECK)
@@ -181,7 +184,7 @@ namespace Duplicati.Library.Main.Operation.Backup
         /// </summary>
         /// <param name="entry">The source provider entry to read.</param>
         /// <returns>The target, or <c>null</c> if it cannot be read</returns>
-        internal static string ReadSymlinkTarget(ISourceProviderEntry entry)
+        internal static string? ReadSymlinkTarget(ISourceProviderEntry entry)
         {
             try
             {
@@ -203,7 +206,7 @@ namespace Duplicati.Library.Main.Operation.Backup
         /// <param name="options">The options for the backup operation.</param>
         /// <param name="cancellationToken">The cancellation token to use for the operation.</param>
         /// <returns>The metadata</returns>
-        internal static async Task<Dictionary<string, string>> GenerateSymlinkMetadataAsync(ISourceProviderEntry entry, FileAttributes attributes, string symlinkTarget, Options options, CancellationToken cancellationToken)
+        internal static async Task<Dictionary<string, string?>> GenerateSymlinkMetadataAsync(ISourceProviderEntry entry, FileAttributes attributes, string symlinkTarget, Options options, CancellationToken cancellationToken)
         {
             var metadata = await MetadataGenerator.GenerateMetadataUnlessAbortedAsync(entry, attributes, options, cancellationToken).ConfigureAwait(false);
 

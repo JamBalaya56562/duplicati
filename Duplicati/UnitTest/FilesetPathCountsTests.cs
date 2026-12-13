@@ -42,7 +42,7 @@ namespace Duplicati.UnitTest;
 /// </summary>
 public class FilesetPathCountsTests : BasicSetupHelper
 {
-    private Dictionary<string, string> Options => TestOptions.Expand(new { no_encryption = true });
+    private Dictionary<string, string?> Options => TestOptions.Expand(new { no_encryption = true });
 
     private string Target => "file://" + TARGETFOLDER;
 

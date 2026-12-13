@@ -45,7 +45,7 @@ namespace Duplicati.Library.Main.Operation.Backup
             public long id;
             public DateTime modified;
             public long filesize;
-            public string metahash;
+            public string? metahash;
             public long metasize;
         }
 
@@ -100,7 +100,7 @@ namespace Duplicati.Library.Main.Operation.Backup
             );
         }
 
-        public Task<string> GetFileHashAsync(long fileid, CancellationToken cancellationToken)
+        public Task<string?> GetFileHashAsync(long fileid, CancellationToken cancellationToken)
         {
             return RunOnMainAsync(async () =>
                 await m_database
@@ -163,7 +163,7 @@ namespace Duplicati.Library.Main.Operation.Backup
             );
         }
 
-        public Task<FileEntryData> GetFileEntryAsync(long prefixid, string path, long lastfilesetid, CancellationToken cancellationToken)
+        public Task<FileEntryData?> GetFileEntryAsync(long prefixid, string path, long lastfilesetid, CancellationToken cancellationToken)
         {
             return RunOnMainAsync(async () =>
             {
@@ -261,29 +261,8 @@ namespace Duplicati.Library.Main.Operation.Backup
             );
         }
 
-        public Task UpdateIndexVolumeAsync(IndexVolumeWriter indexvolume, BlockVolumeWriter blockvolume, CancellationToken cancellationToken)
-        {
-            if (indexvolume != null)
-                return Task.FromResult<bool>(true);
 
-            return RunOnMainAsync(async () =>
-            {
-                await m_database
-                    .AddIndexBlockLinkAsync(indexvolume.VolumeID, blockvolume.VolumeID, cancellationToken)
-                    .ConfigureAwait(false);
-
-                indexvolume.StartVolume(blockvolume.RemoteFilename);
-
-                await foreach (var b in m_database.GetBlocksAsync(blockvolume.VolumeID, cancellationToken).ConfigureAwait(false))
-                    indexvolume.AddBlock(b.Hash, b.Size);
-
-                await m_database
-                    .UpdateRemoteVolumeAsync(indexvolume.RemoteFilename, RemoteVolumeState.Uploading, -1, null, cancellationToken)
-                    .ConfigureAwait(false);
-            });
-        }
-
-        public Task AppendFilesFromPreviousSetAsync(string[] deletedFilelist, CancellationToken cancellationToken)
+        public Task AppendFilesFromPreviousSetAsync(string[]? deletedFilelist, CancellationToken cancellationToken)
         {
             return RunOnMainAsync(async () =>
                 await m_database
@@ -292,7 +271,7 @@ namespace Duplicati.Library.Main.Operation.Backup
             );
         }
 
-        public Task AppendFilesFromPreviousSetAsync(string[] deletedFilelist, long filesetid, long prevId, DateTime timestamp, CancellationToken cancellationToken)
+        public Task AppendFilesFromPreviousSetAsync(string[]? deletedFilelist, long filesetid, long prevId, DateTime timestamp, CancellationToken cancellationToken)
         {
             return RunOnMainAsync(async () =>
                 await m_database
@@ -372,7 +351,7 @@ namespace Duplicati.Library.Main.Operation.Backup
         /// <param name="scope">The scope of the state</param>
         /// <param name="cancellationToken">The cancellation token</param>
         /// <returns>The state, or null if none is stored</returns>
-        public Task<SourceProviderState> GetSourceProviderStateAsync(long filesetId, string scope, CancellationToken cancellationToken)
+        public Task<SourceProviderState?> GetSourceProviderStateAsync(long filesetId, string scope, CancellationToken cancellationToken)
         {
             return RunOnMainAsync(async () =>
                 await m_database
