@@ -22,8 +22,6 @@ using CollectionAssert = NUnit.Framework.Legacy.CollectionAssert;
 
 namespace Duplicati.UnitTest.DiskImage.UnitTests;
 
-#nullable enable
-
 /// <summary>
 /// Tests for restoring disk images to raw image files. These tests need no
 /// privileges, as they never touch a physical disk.
