@@ -47,7 +47,7 @@ public class HoldingUploadBackend : IBackend, IStreamingBackend
 
     public HoldingUploadBackend() { }
 
-    public HoldingUploadBackend(string url, Dictionary<string, string> options)
+    public HoldingUploadBackend(string url, Dictionary<string, string?> options)
     {
         var u = new Library.Utility.RelaxedUri(url).SetScheme("file").ToString();
         m_backend = (IStreamingBackend)Library.DynamicLoader.BackendLoader.GetBackend(u, options);
@@ -109,7 +109,7 @@ public class UploadLimitZeroTests : BasicSetupHelper
         HoldingUploadBackend.Release.Reset();
         HoldingUploadBackend.HeldPuts = 0;
 
-        var options = new Dictionary<string, string>(this.TestOptions)
+        var options = new Dictionary<string, string?>(this.TestOptions)
         {
             ["dblock-size"] = "100kb",
             ["blocksize"] = "4kb",

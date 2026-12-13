@@ -41,17 +41,19 @@ namespace Duplicati.Library.Main.Operation.Backup
         public class FileEntry
         {
             // From input
-            public ISourceProviderEntry Entry;
+            // Set when the entry is created
+            public ISourceProviderEntry Entry = null!;
 
             // Split
             public long PathPrefixID;
-            public string Filename;
+            // Set when the entry is created
+            public string Filename = null!;
 
             // From database
             public long OldId;
             public DateTime OldModified;
             public long LastFileSize;
-            public string OldMetaHash;
+            public string? OldMetaHash;
             public long OldMetaSize;
 
             // From filedata
@@ -59,7 +61,8 @@ namespace Duplicati.Library.Main.Operation.Backup
             public FileAttributes Attributes;
 
             // After processing metadata
-            public IMetahash MetaHashAndSize;
+            // Set after processing metadata
+            public IMetahash MetaHashAndSize = null!;
             public bool MetadataChanged;
             public bool TimestampChanged;
         }
@@ -75,8 +78,8 @@ namespace Duplicati.Library.Main.Operation.Backup
 
             async self =>
             {
-                var emptymetadata = Utility.WrapMetadata(new Dictionary<string, string>(), options);
-                var prevprefix = new KeyValuePair<string, long>(null, -1);
+                var emptymetadata = Utility.WrapMetadata(new Dictionary<string, string?>(), options);
+                var prevprefix = new KeyValuePair<string?, long>(null, -1);
 
                 var CHECKFILETIMEONLY = options.CheckFiletimeOnly;
                 var DISABLEFILETIMECHECK = options.DisableFiletimeCheck;
@@ -124,7 +127,7 @@ namespace Duplicati.Library.Main.Operation.Backup
                             else
                             {
                                 prefixid = await database.GetOrCreatePathPrefixAsync(split.Key, taskreader.ProgressToken);
-                                prevprefix = new KeyValuePair<string, long>(split.Key, prefixid);
+                                prevprefix = new KeyValuePair<string?, long>(split.Key, prefixid);
                             }
 
                             if (CHECKFILETIMEONLY || DISABLEFILETIMECHECK)
@@ -196,7 +199,7 @@ namespace Duplicati.Library.Main.Operation.Backup
                 // For example, on Windows 10 Fall Creator's Update, the OneDrive folder (and all subfolders)
                 // are reparse points, which allows the folder to hook into the OneDrive service and download things on-demand.
                 // If we can't find a symlink target for the current path, we won't treat it as a symlink.
-                string symlinkTarget = null;
+                string? symlinkTarget = null;
                 try
                 {
                     symlinkTarget = entry.SymlinkTarget;

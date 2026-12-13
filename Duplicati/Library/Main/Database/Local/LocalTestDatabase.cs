@@ -488,7 +488,7 @@ namespace Duplicati.Library.Main.Database.Local
             /// <param name="time">The timestamp of the file entry.</param>
             /// <param name="token">A cancellation token to observe while waiting for the task to complete.</param>
             /// <returns>A task that completes when the file entry has been added.</returns>
-            Task AddAsync(string path, long size, string hash, long metasize, string metahash, IEnumerable<string> blocklistHashes, FilelistEntryType type, DateTime time, CancellationToken token);
+            Task AddAsync(string path, long size, string? hash, long metasize, string? metahash, IEnumerable<string>? blocklistHashes, FilelistEntryType type, DateTime time, CancellationToken token);
 
             /// <summary>
             /// Asynchronously compares the file list with remote volumes and yields differences.
@@ -585,7 +585,7 @@ namespace Duplicati.Library.Main.Database.Local
             }
 
             /// <inheritdoc/>
-            public async Task AddAsync(string path, long size, string hash, long metasize, string metahash, IEnumerable<string> blocklistHashes, FilelistEntryType type, DateTime time, CancellationToken token)
+            public async Task AddAsync(string path, long size, string? hash, long metasize, string? metahash, IEnumerable<string>? blocklistHashes, FilelistEntryType type, DateTime time, CancellationToken token)
             {
                 await m_insertCommand
                     .SetTransaction(m_db.Transaction)
@@ -751,7 +751,7 @@ namespace Duplicati.Library.Main.Database.Local
             /// <param name="length">The length of the block link in bytes.</param>
             /// <param name="token">A cancellation token to observe while waiting for the task to complete.</param>
             /// <returns>A task that completes when the block link has been added.</returns>
-            Task AddBlockLinkAsync(string filename, string hash, long length, CancellationToken token);
+            Task AddBlockLinkAsync(string filename, string? hash, long length, CancellationToken token);
 
             /// <summary>
             /// Asynchronously compares the index list with remote volumes and yields differences.
@@ -834,7 +834,7 @@ namespace Duplicati.Library.Main.Database.Local
             }
 
             /// <inheritdoc/>
-            public async Task AddBlockLinkAsync(string filename, string hash, long length, CancellationToken token)
+            public async Task AddBlockLinkAsync(string filename, string? hash, long length, CancellationToken token)
             {
                 await m_insertCommand
                     .SetTransaction(m_db.Transaction)

@@ -66,7 +66,7 @@ namespace Duplicati.Library.Main.Operation
         /// <param name="filter">Filters the files in a filelist to prevent downloading unwanted data.</param>
         /// <param name="filelistfilter">A filter that can be used to disregard certain remote files, intended to be used to select a certain filelist.</param>
         /// <param name="blockprocessor">A callback hook that can be used to work with downloaded block volumes, intended to be use to recover data blocks while processing blocklists.</param>
-        public async Task RunAsync(string path, IBackendManager backendManager, IFilter filter, NumberedFilterFilelistDelegate filelistfilter, BlockVolumePostProcessor blockprocessor)
+        public async Task RunAsync(string path, IBackendManager backendManager, IFilter? filter, NumberedFilterFilelistDelegate? filelistfilter, BlockVolumePostProcessor? blockprocessor)
         {
             if (File.Exists(path))
                 throw new UserInformationException(string.Format("Cannot recreate database because file already exists: {0}", path), "RecreateTargetDatabaseExists");
@@ -143,13 +143,14 @@ namespace Duplicati.Library.Main.Operation
         /// <param name="filter">Filters the files in a filelist to prevent downloading unwanted data.</param>
         /// <param name="filelistfilter">A filter that can be used to disregard certain remote files, intended to be used to select a certain filelist.</param>
         /// <param name="blockprocessor">A callback hook that can be used to work with downloaded block volumes, intended to be use to recover data blocks while processing blocklists.</param>
-        public async Task RunUpdateAsync(IBackendManager backendManager, Library.Utility.IFilter filter, NumberedFilterFilelistDelegate filelistfilter, BlockVolumePostProcessor blockprocessor)
+        public async Task RunUpdateAsync(IBackendManager backendManager, Library.Utility.IFilter? filter, NumberedFilterFilelistDelegate? filelistfilter, BlockVolumePostProcessor? blockprocessor)
         {
             if (!m_options.RepairOnlyPaths)
                 throw new UserInformationException(string.Format("Can only update with paths, try setting --{0}", "repair-only-paths"), "RepairUpdateRequiresPathsOnly");
 
+            // Set by the controller before the operation runs
             await using var db =
-                await LocalDatabase.CreateLocalDatabaseAsync(m_options.Dbpath, "Recreate", true, null, m_result.TaskControl.ProgressToken)
+                await LocalDatabase.CreateLocalDatabaseAsync(m_options.Dbpath!, "Recreate", true, null, m_result.TaskControl.ProgressToken)
                 .ConfigureAwait(false);
             if ((await db.FindMatchingFilesetsAsync(m_options.Time, m_options.Version, m_result.TaskControl.ProgressToken).ConfigureAwait(false)).Any())
             {
@@ -189,7 +190,7 @@ namespace Duplicati.Library.Main.Operation
         /// <param name="filelistfilter">Filters the files in a filelist to prevent downloading unwanted data.</param>
         /// <param name="blockprocessor">A callback hook that can be used to work with downloaded block volumes, intended to be use to recover data blocks while processing blocklists.</param>
         /// <returns><c>true</c> if the recreate completed, <c>false</c> if it was stopped before it completed.</returns>
-        internal async Task<bool> DoRunAsync(IBackendManager backendManager, LocalDatabase dbparent, bool updating, IFilter filter = null, NumberedFilterFilelistDelegate filelistfilter = null, BlockVolumePostProcessor blockprocessor = null)
+        internal async Task<bool> DoRunAsync(IBackendManager backendManager, LocalDatabase dbparent, bool updating, IFilter? filter = null, NumberedFilterFilelistDelegate? filelistfilter = null, BlockVolumePostProcessor? blockprocessor = null)
         {
             m_result.OperationProgressUpdater.UpdatePhase(OperationPhase.Recreate_Running);
 
@@ -243,7 +244,8 @@ namespace Duplicati.Library.Main.Operation
 
             // If we are updating, all files should be accounted for
             foreach (var fl in remotefiles)
-                volumeIds[fl.File.Name] = updating
+                // Parsed from a listed file, so the file is set
+                volumeIds[fl.File!.Name] = updating
                     ? await restoredb.GetRemoteVolumeIDAsync(fl.File.Name, m_result.TaskControl.ProgressToken)
                         .ConfigureAwait(false)
                     : await restoredb.RegisterRemoteVolumeAsync(fl.File.Name, fl.FileType, fl.File.Size, RemoteVolumeState.Uploaded, m_result.TaskControl.ProgressToken)
@@ -252,14 +254,16 @@ namespace Duplicati.Library.Main.Operation
             var hasUpdatedOptions = false;
 
             // Record all blocksets and files needed
-            var filelistWork = (from n in filelists orderby n.Time select new RemoteVolume(n.File) as IRemoteVolume).ToList();
+            // Parsed from a listed file, so the file is set
+            var filelistWork = (from n in filelists orderby n.Time select new RemoteVolume(n.File!) as IRemoteVolume).ToList();
             Logging.Log.WriteInformationMessage(LOGTAG, "RebuildStarted", "Rebuild database started, downloading {0} filelists", filelistWork.Count);
 
             // The newest filelist is the authority for version labels, even if it does not
             // contain a labels.json file. A first backup that was interrupted has no filelist
             // at all, and then there is no name to match and no labels to apply either.
-            var newestFilelistName = filelists.FirstOrDefault()?.File.Name;
-            IReadOnlyDictionary<DateTime, string> remoteLabels = null;
+            // Parsed from a listed file, so the file is set
+            var newestFilelistName = filelists.FirstOrDefault()?.File!.Name;
+            IReadOnlyDictionary<DateTime, string>? remoteLabels = null;
 
             var progress = 0;
 
@@ -267,7 +271,8 @@ namespace Duplicati.Library.Main.Operation
             if (updating)
             {
                 foreach (var n in filelists)
-                    if (volumeIds[n.File.Name] == -1)
+                    // Parsed from a listed file, so the file is set
+                    if (volumeIds[n.File!.Name] == -1)
                         volumeIds[n.File.Name] = await restoredb
                             .RegisterRemoteVolumeAsync(n.File.Name, n.FileType, RemoteVolumeState.Uploaded, n.File.Size, new TimeSpan(0), m_result.TaskControl.ProgressToken)
                             .ConfigureAwait(false);
@@ -275,7 +280,7 @@ namespace Duplicati.Library.Main.Operation
 
             var isFirstFilelist = true;
             var decryptFailures = 0;
-            Exception firstDecryptFailure = null;
+            Exception? firstDecryptFailure = null;
             // At this point, we do not know the hashing used to verify the files, so we need to use direct download, and manually decrypt the files
             // so we can calculate the hash AFTER we have read the manifest content and updated the options
             await foreach (var (tmpencfile, name) in backendManager.GetFilesOverlappedDirectAsync(filelistWork, allowParityRepair: true, m_result.TaskControl.ProgressToken).ConfigureAwait(false))
@@ -307,7 +312,8 @@ namespace Duplicati.Library.Main.Operation
                     using (var tmpfile = backendManager.DecryptFile(tmpencfile, name, m_options, dispose: false))
                     {
                         isFirstFilelist = false;
-                        var parsed = VolumeBase.ParseFilename(name);
+                        // The name of a known volume parses
+                        var parsed = VolumeBase.ParseFilename(name)!;
 
                         using var stream = new FileStream(tmpfile, FileMode.Open, FileAccess.Read, FileShare.Read);
                         using var compressor = DynamicLoader.CompressionLoader.GetReader(parsed.CompressionModule, stream, m_options.RawOptions, name);
@@ -419,10 +425,11 @@ namespace Duplicati.Library.Main.Operation
                 {
                     hashsize = hashalg.HashSize / 8;
 
+                    // Parsed from a listed file, so the file is set
                     var indexfiles = (
                                      from n in remotefiles
                                      where n.FileType == RemoteVolumeType.Index
-                                     select new RemoteVolume(n.File) as IRemoteVolume).ToList();
+                                     select new RemoteVolume(n.File!) as IRemoteVolume).ToList();
 
                     Logging.Log.WriteInformationMessage(LOGTAG, "FilelistsRestored", "Filelists restored, downloading {0} index files", indexfiles.Count);
 
@@ -829,7 +836,7 @@ namespace Duplicati.Library.Main.Operation
 
             // The opposite case: the files are not what the backup makes, and could have been placed by someone else
             if (!options.NoEncryption && !options.AllowUnencryptedVolumes && remotefiles.FirstOrDefault(x => string.IsNullOrWhiteSpace(x.EncryptionModule)) is { } unencrypted)
-                throw new UserInformationException(Strings.BackendMananger.UnencryptedRemoteFile(unencrypted.File.Name), "UnencryptedRemoteFiles");
+                throw new UserInformationException(Strings.BackendMananger.UnencryptedRemoteFile(unencrypted.File!.Name), "UnencryptedRemoteFiles");
 
             return remotefiles;
         }
@@ -844,7 +851,7 @@ namespace Duplicati.Library.Main.Operation
         /// <returns>The completed downloads and the names of the volumes.</returns>
         private static async IAsyncEnumerable<(Task<(TempFile File, string Hash, long Size)> Download, string Name)> DownloadOverlappedAsync(IBackendManager backendManager, IReadOnlyList<IRemoteVolume> volumes, [EnumeratorCancellation] CancellationToken cancellationToken)
         {
-            Task<(TempFile File, string Hash, long Size)> Start(int index)
+            Task<(TempFile File, string Hash, long Size)>? Start(int index)
                 => index < volumes.Count
                     ? backendManager.GetWithInfoAsync(volumes[index].Name, volumes[index].Hash, volumes[index].Size, allowParityRepair: true, cancellationToken)
                     : null;
@@ -857,10 +864,10 @@ namespace Duplicati.Library.Main.Operation
                     var current = next;
                     next = null;
 
-                    // Only one download at a time
-                    await Task.WhenAny(current).ConfigureAwait(false);
+                    // Only one download at a time; a download is started for every volume
+                    await Task.WhenAny(current!).ConfigureAwait(false);
                     next = Start(i + 1);
-                    yield return (current, volumes[i].Name);
+                    yield return (current!, volumes[i].Name);
                 }
             }
             finally
@@ -905,7 +912,7 @@ namespace Duplicati.Library.Main.Operation
         /// <param name="labels">The labels read from the newest filelist volume, or null if the newest filelist was not processed.</param>
         /// <param name="token">Cancellation token to monitor for cancellation requests.</param>
         /// <returns>A task that completes when the labels have been applied.</returns>
-        private static async Task ApplyLabelsFromFilelistAsync(LocalRecreateDatabase restoredb, IReadOnlyDictionary<DateTime, string> labels, CancellationToken token)
+        private static async Task ApplyLabelsFromFilelistAsync(LocalRecreateDatabase restoredb, IReadOnlyDictionary<DateTime, string>? labels, CancellationToken token)
         {
             if (labels == null || labels.Count == 0)
                 return;
@@ -1118,7 +1125,7 @@ namespace Duplicati.Library.Main.Operation
         /// <param name="filter">The filter to apply to the files.</param>
         /// <param name="cancellationToken">The cancellation token to monitor for cancellation requests.</param>
         /// <returns>A task that completes when the fileset has been recreated.</returns>
-        public static async Task RecreateFilesetFromRemoteListAsync(LocalRecreateDatabase restoredb, ICompression compressor, long filesetid, Options options, IFilter filter, CancellationToken cancellationToken)
+        public static async Task RecreateFilesetFromRemoteListAsync(LocalRecreateDatabase restoredb, ICompression compressor, long filesetid, Options options, IFilter? filter, CancellationToken cancellationToken)
         {
             var blocksize = options.Blocksize;
             var hashes_pr_block = blocksize / options.BlockhashSize;

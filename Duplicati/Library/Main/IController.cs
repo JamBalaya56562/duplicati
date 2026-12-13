@@ -163,7 +163,7 @@ public interface IController : IDisposable
     /// <param name="filter">Optional filter to apply</param>
     /// <param name="callback">Optional callback for progress updates</param>
     /// <returns>The list changes results</returns>
-    Task<IListChangesResults> ListChangesAsync(string baseVersion, string targetVersion, IEnumerable<string>? filterstrings = null, IFilter? filter = null, Action<IListChangesResults, IEnumerable<Tuple<ListChangesChangeType, ListChangesElementType, string>>>? callback = null);
+    Task<IListChangesResults> ListChangesAsync(string? baseVersion, string? targetVersion, IEnumerable<string>? filterstrings = null, IFilter? filter = null, Action<IListChangesResults, IEnumerable<Tuple<ListChangesChangeType, ListChangesElementType, string>>>? callback = null);
 
     /// <summary>
     /// Lists control files in the backup
