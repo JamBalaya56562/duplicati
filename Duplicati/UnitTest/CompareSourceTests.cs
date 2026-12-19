@@ -274,9 +274,9 @@ public class CompareSourceTests : BasicSetupHelper
 
     [Test]
     [Category("Targeted")]
-    public void TheLocalDatabaseIsNeeded()
+    public async Task TheLocalDatabaseIsNeededAsync()
     {
-        var ex = Assert.ThrowsAsync<UserInformationException>(() => CompareAsync());
+        var ex = await Assert.ThrowsAsync<UserInformationException>(() => CompareAsync());
         Assert.That(ex!.HelpID, Is.EqualTo("CompareSourceNeedsDatabase"));
     }
 

@@ -152,7 +152,7 @@ namespace Duplicati.UnitTest
                 return false;
             };
             // Expect error from backend
-            Assert.CatchAsync<DeterministicErrorBackend.DeterministicErrorBackendException>(async () =>
+            await Assert.CatchAsync<DeterministicErrorBackend.DeterministicErrorBackendException>(async () =>
             {
                 using (var c = new Library.Main.Controller(target, testopts, null))
                 {
@@ -269,7 +269,7 @@ namespace Duplicati.UnitTest
                 return false;
             };
             // Expect error from backend
-            Assert.CatchAsync<DeterministicErrorBackend.DeterministicErrorBackendException>(async () =>
+            await Assert.CatchAsync<DeterministicErrorBackend.DeterministicErrorBackendException>(async () =>
             {
                 using (var c = new Library.Main.Controller(target, testopts, null))
                 {
@@ -403,7 +403,7 @@ namespace Duplicati.UnitTest
                 return false;
             };
             // Expect error from backend
-            Assert.CatchAsync<DeterministicErrorBackend.DeterministicErrorBackendException>(async () =>
+            await Assert.CatchAsync<DeterministicErrorBackend.DeterministicErrorBackendException>(async () =>
             {
                 using (var c = new Library.Main.Controller(target, testopts, null))
                 {
@@ -413,7 +413,7 @@ namespace Duplicati.UnitTest
             });
 
             // Expect error from backend, again
-            Assert.CatchAsync<DeterministicErrorBackend.DeterministicErrorBackendException>(async () =>
+            await Assert.CatchAsync<DeterministicErrorBackend.DeterministicErrorBackendException>(async () =>
             {
                 using (var c = new Library.Main.Controller(target, testopts, null))
                 {
@@ -546,7 +546,7 @@ namespace Duplicati.UnitTest
                 return false;
             };
             // Expect error from backend
-            Assert.CatchAsync<DeterministicErrorBackend.DeterministicErrorBackendException>(async () =>
+            await Assert.CatchAsync<DeterministicErrorBackend.DeterministicErrorBackendException>(async () =>
             {
                 using (var c = new Library.Main.Controller(target, testopts, null))
                 {
@@ -556,7 +556,7 @@ namespace Duplicati.UnitTest
             });
 
             // Expect error from backend, again
-            Assert.CatchAsync<DeterministicErrorBackend.DeterministicErrorBackendException>(async () =>
+            await Assert.CatchAsync<DeterministicErrorBackend.DeterministicErrorBackendException>(async () =>
             {
                 using (var c = new Library.Main.Controller(target, testopts, null))
                 {

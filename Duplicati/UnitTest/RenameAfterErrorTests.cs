@@ -307,7 +307,7 @@ public class RenameAfterErrorTests : BasicSetupHelper
         try
         {
             using var c = new Library.Main.Controller(target, options, null);
-            Assert.ThrowsAsync<DeterministicErrorBackend.DeterministicErrorBackendException>(async () => await c.BackupAsync([DATAFOLDER]));
+            await Assert.ThrowsAsync<DeterministicErrorBackend.DeterministicErrorBackendException>(async () => await c.BackupAsync([DATAFOLDER]));
         }
         finally
         {

@@ -75,9 +75,9 @@ public class DuplicatiBackendTimeoutTests
     }
 
     [Test]
-    public void ARenameWithoutAnAnswerTimesOut()
+    public async Task ARenameWithoutAnAnswerTimesOut()
     {
         using var backend = CreateBackend();
-        Assert.CatchAsync<TimeoutException>(() => backend.RenameAsync("a.zip", "b.zip", CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(30)));
+        await Assert.CatchAsync<TimeoutException>(() => backend.RenameAsync("a.zip", "b.zip", CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(30)));
     }
 }

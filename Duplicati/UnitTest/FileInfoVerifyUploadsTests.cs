@@ -36,8 +36,6 @@ using File = System.IO.File;
 using Duplicati.Library.Interface;
 using NUnit.Framework;
 using Assert = NUnit.Framework.Legacy.ClassicAssert;
-using CollectionAssert = NUnit.Framework.Legacy.CollectionAssert;
-using StringAssert = NUnit.Framework.Legacy.StringAssert;
 
 namespace Duplicati.UnitTest
 {
@@ -140,13 +138,13 @@ namespace Duplicati.UnitTest
         [Category("Backend")]
         [TestCase(true, TestName = "VerifyUploadsFailsWhenTheLookupReportsAnotherSize")]
         [TestCase(false, TestName = "VerifyUploadsFailsWhenTheLookupFindsNoFile")]
-        public void VerifyUploadsFailsOnAWrongLookup(bool wrongSize)
+        public async Task VerifyUploadsFailsOnAWrongLookup(bool wrongSize)
         {
             Reset(e => e == null || !wrongSize ? null : new FileEntry(e.Name, e.Size + 1, e.LastAccess, e.LastModification));
             File.WriteAllText(Path.Combine(DATAFOLDER, "a.txt"), "some data");
 
             var opts = TestOptions.Expand(new { list_verify_uploads = true, number_of_retries = 0 });
-            var ex = Assert.CatchAsync(async () =>
+            var ex = await Assert.CatchAsync(async () =>
             {
                 using var c = new Library.Main.Controller(TargetUrl, opts, null);
                 TestUtils.AssertResults(await c.BackupAsync([DATAFOLDER]));

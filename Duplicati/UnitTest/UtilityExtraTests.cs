@@ -205,7 +205,7 @@ namespace Duplicati.UnitTest
                 { "passphrase", "secret" }
             });
 
-            var ex = Assert.ThrowsAsync<UserInformationException>(async () =>
+            var ex = await Assert.ThrowsAsync<UserInformationException>(async () =>
                 await Utility.VerifyOptionsAndUpdateDatabaseAsync(db, options, CancellationToken.None));
 
             Assert.That(ex?.Message, Does.Contain("add a passphrase"));
@@ -314,7 +314,7 @@ namespace Duplicati.UnitTest
                 { "passphrase", "secret" }
             });
 
-            var ex = Assert.ThrowsAsync<UserInformationException>(async () =>
+            var ex = await Assert.ThrowsAsync<UserInformationException>(async () =>
                 await Utility.VerifyOptionsAndUpdateDatabaseAsync(db, changedOptions, CancellationToken.None));
             Assert.That(ex?.HelpID, Is.EqualTo("ParameterChangeNotSupported"));
 

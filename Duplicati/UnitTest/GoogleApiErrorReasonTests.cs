@@ -33,7 +33,6 @@ using Duplicati.Library.Interface;
 using Duplicati.Library.Utility;
 using NUnit.Framework;
 using Assert = NUnit.Framework.Legacy.ClassicAssert;
-using StringAssert = NUnit.Framework.Legacy.StringAssert;
 
 #nullable enable
 
@@ -110,18 +109,18 @@ public class GoogleApiErrorReasonTests
         ["oauth-url"] = OAuthUrl
     };
 
-    private static Exception ListDrive(StubHandler handler)
+    private static async Task<Exception> ListDrive(StubHandler handler)
     {
         var backend = new GoogleDrive("googledrive://target", Options(), new HttpClient(handler));
-        var ex = Assert.CatchAsync(async () => await backend.ListAsync(CancellationToken.None).ToListAsync());
+        var ex = await Assert.CatchAsync(async () => await backend.ListAsync(CancellationToken.None).ToListAsync());
         Assert.Greater(handler.Failed, 0, "The failing response was never requested");
         return ex!;
     }
 
-    private static Exception ListCloudStorage(StubHandler handler)
+    private static async Task<Exception> ListCloudStorage(StubHandler handler)
     {
         var backend = new GoogleCloudStorage("gcs://bucket/prefix", Options(), new HttpClient(handler));
-        var ex = Assert.CatchAsync(async () => await backend.ListAsync(CancellationToken.None).ToListAsync());
+        var ex = await Assert.CatchAsync(async () => await backend.ListAsync(CancellationToken.None).ToListAsync());
         Assert.Greater(handler.Failed, 0, "The failing response was never requested");
         return ex!;
     }
@@ -136,9 +135,9 @@ public class GoogleApiErrorReasonTests
     [TestCase(UserRateLimitBody, "userRateLimitExceeded")]
     [TestCase(RateLimitBody, "rateLimitExceeded")]
     [TestCase(PermissionBody, "insufficientFilePermissions")]
-    public void DriveFailureNamesTheGoogleReason(string body, string reason)
+    public async Task DriveFailureNamesTheGoogleReason(string body, string reason)
     {
-        var ex = ListDrive(new StubHandler(HttpStatusCode.Forbidden, body));
+        var ex = await ListDrive(new StubHandler(HttpStatusCode.Forbidden, body));
 
         StringAssert.Contains(reason, ex.Message);
         StringAssert.Contains("403", ex.Message);
@@ -151,9 +150,9 @@ public class GoogleApiErrorReasonTests
     /// </summary>
     [TestCase(UserRateLimitBody)]
     [TestCase(RateLimitBody)]
-    public void DriveRateLimitIsMarkedForRetry(string body)
+    public async Task DriveRateLimitIsMarkedForRetry(string body)
     {
-        var ex = ListDrive(new StubHandler(HttpStatusCode.Forbidden, body));
+        var ex = await ListDrive(new StubHandler(HttpStatusCode.Forbidden, body));
 
         Assert.IsTrue(IsRateLimited(ex), $"Not marked as a rate limit: {ex}");
         Assert.IsInstanceOf<HttpRequestException>(ex);
@@ -165,9 +164,9 @@ public class GoogleApiErrorReasonTests
     /// so it stays an ordinary failure with its 403 status.
     /// </summary>
     [Test]
-    public void DrivePermissionErrorIsNotARateLimit()
+    public async Task DrivePermissionErrorIsNotARateLimit()
     {
-        var ex = ListDrive(new StubHandler(HttpStatusCode.Forbidden, PermissionBody));
+        var ex = await ListDrive(new StubHandler(HttpStatusCode.Forbidden, PermissionBody));
 
         Assert.IsFalse(IsRateLimited(ex), $"Marked as a rate limit: {ex}");
         Assert.IsInstanceOf<HttpRequestException>(ex);
@@ -179,9 +178,9 @@ public class GoogleApiErrorReasonTests
     /// failure as it was.
     /// </summary>
     [Test]
-    public void DriveFailureWithoutAGoogleBodyIsUnchanged()
+    public async Task DriveFailureWithoutAGoogleBodyIsUnchanged()
     {
-        var ex = ListDrive(new StubHandler(HttpStatusCode.Forbidden, "<html>Forbidden</html>"));
+        var ex = await ListDrive(new StubHandler(HttpStatusCode.Forbidden, "<html>Forbidden</html>"));
 
         Assert.IsFalse(IsRateLimited(ex), $"Marked as a rate limit: {ex}");
         Assert.IsInstanceOf<HttpRequestException>(ex);
@@ -194,9 +193,9 @@ public class GoogleApiErrorReasonTests
     /// A rate limit now reaches the caller as a rate limit, with its reason.
     /// </summary>
     [Test]
-    public void CloudStorageRateLimitIsNotAMissingBucket()
+    public async Task CloudStorageRateLimitIsNotAMissingBucket()
     {
-        var ex = ListCloudStorage(new StubHandler(HttpStatusCode.Forbidden, RateLimitBody));
+        var ex = await ListCloudStorage(new StubHandler(HttpStatusCode.Forbidden, RateLimitBody));
 
         Assert.IsNotInstanceOf<FolderMissingException>(ex);
         Assert.IsTrue(IsRateLimited(ex), $"Not marked as a rate limit: {ex}");
@@ -208,9 +207,9 @@ public class GoogleApiErrorReasonTests
     /// a missing bucket, as it always was.
     /// </summary>
     [Test]
-    public void CloudStoragePermissionErrorIsStillAMissingBucket()
+    public async Task CloudStoragePermissionErrorIsStillAMissingBucket()
     {
-        var ex = ListCloudStorage(new StubHandler(HttpStatusCode.Forbidden, PermissionBody));
+        var ex = await ListCloudStorage(new StubHandler(HttpStatusCode.Forbidden, PermissionBody));
 
         Assert.IsInstanceOf<FolderMissingException>(ex);
     }

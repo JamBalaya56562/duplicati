@@ -27,7 +27,6 @@ using System.Threading.Tasks;
 using Duplicati.Library.Parity;
 using NUnit.Framework;
 using Assert = NUnit.Framework.Legacy.ClassicAssert;
-using CollectionAssert = NUnit.Framework.Legacy.CollectionAssert;
 
 namespace Duplicati.UnitTest
 {

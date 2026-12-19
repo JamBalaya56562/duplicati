@@ -116,12 +116,12 @@ public class B2DownloadUrlTests
     }
 
     [Test]
-    public void AMissingFileIsReportedAsMissingWithTheDownloadUrl()
+    public async Task AMissingFileIsReportedAsMissingWithTheDownloadUrl()
     {
         var stub = new StubB2();
         using var backend = CreateBackend(stub, "https://files.example.invalid");
 
-        Assert.ThrowsAsync<FileMissingException>(() => GetAsync(backend, "missing.zip"));
+        await Assert.ThrowsAsync<FileMissingException>(() => GetAsync(backend, "missing.zip"));
         Assert.That(stub.Downloads, Is.EqualTo(new[] { "https://files.example.invalid/backup/missing.zip" }));
     }
 }

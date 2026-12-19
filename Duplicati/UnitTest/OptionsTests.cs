@@ -27,7 +27,6 @@ using Duplicati.Library.Interface;
 using Duplicati.Library.Main;
 using Duplicati.Library.Utility;
 using NUnit.Framework;
-using CollectionAssert = NUnit.Framework.Legacy.CollectionAssert;
 
 #nullable enable
 

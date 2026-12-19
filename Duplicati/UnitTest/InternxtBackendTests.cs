@@ -36,8 +36,6 @@ using Duplicati.Library.Backend.Internxt;
 using Duplicati.Library.Interface;
 using NUnit.Framework;
 using Assert = NUnit.Framework.Legacy.ClassicAssert;
-using CollectionAssert = NUnit.Framework.Legacy.CollectionAssert;
-using StringAssert = NUnit.Framework.Legacy.StringAssert;
 using Vectors = Duplicati.UnitTest.InternxtCryptoTests.Vectors;
 
 #nullable enable
@@ -568,7 +566,7 @@ public class InternxtBackendTests
         await backend.CreateFolderAsync(CancellationToken.None);
 
         server.RejectTokens = true;
-        var ex = Assert.CatchAsync(async () => await backend.ListAsync(CancellationToken.None).ToListAsync());
+        var ex = await Assert.CatchAsync(async () => await backend.ListAsync(CancellationToken.None).ToListAsync());
         Assert.AreEqual(1, server.Refreshes, "the refused refresh is not repeated");
         Assert.IsInstanceOf<InternxtApiException>(ex, "the answer of the server is reported");
     }
@@ -625,12 +623,12 @@ public class InternxtBackendTests
         using var output = new MemoryStream();
         await backend.GetAsync("b.zip.aes", output, CancellationToken.None);
         Assert.AreEqual(10, output.Length);
-        Assert.ThrowsAsync<FileMissingException>(() => backend.GetAsync("a.aes", new MemoryStream(), CancellationToken.None));
+        await Assert.ThrowsAsync<FileMissingException>(() => backend.GetAsync("a.aes", new MemoryStream(), CancellationToken.None));
 
         await backend.DeleteAsync("b.zip.aes", CancellationToken.None);
         Assert.AreEqual("DELETED", server.Files.Single().Status);
         Assert.IsEmpty(server.Objects);
-        Assert.ThrowsAsync<FileMissingException>(() => backend.DeleteAsync("b.zip.aes", CancellationToken.None));
+        await Assert.ThrowsAsync<FileMissingException>(() => backend.DeleteAsync("b.zip.aes", CancellationToken.None));
         Assert.IsEmpty(await backend.ListAsync(CancellationToken.None).Where(e => !e.IsFolder).ToListAsync());
     }
 
@@ -664,7 +662,7 @@ public class InternxtBackendTests
             return copy;
         };
 
-        var ex = Assert.ThrowsAsync<UserInformationException>(() => backend.GetAsync("a.aes", new MemoryStream(), CancellationToken.None));
+        var ex = await Assert.ThrowsAsync<UserInformationException>(() => backend.GetAsync("a.aes", new MemoryStream(), CancellationToken.None));
         Assert.AreEqual("InternxtShardHashMismatch", ex!.HelpID);
     }
 
@@ -678,28 +676,28 @@ public class InternxtBackendTests
         await backend.PutAsync("a.aes", new MemoryStream(RandomBytes(10)), CancellationToken.None);
         server.Objects.Values.Single().Version = 1;
 
-        var ex = Assert.ThrowsAsync<UserInformationException>(() => backend.GetAsync("a.aes", new MemoryStream(), CancellationToken.None));
+        var ex = await Assert.ThrowsAsync<UserInformationException>(() => backend.GetAsync("a.aes", new MemoryStream(), CancellationToken.None));
         Assert.AreEqual("InternxtUnsupportedFileVersion", ex!.HelpID);
     }
 
     [Test]
     [Category("Backend")]
-    public void WrongPasswordIsReportedAsALoginError()
+    public async Task WrongPasswordIsReportedAsALoginError()
     {
         var (backend, _) = Create(password: "wrong");
         using var __ = backend;
-        var ex = Assert.ThrowsAsync<UserInformationException>(() => backend.ListAsync(CancellationToken.None).ToListAsync().AsTask());
+        var ex = await Assert.ThrowsAsync<UserInformationException>(() => backend.ListAsync(CancellationToken.None).ToListAsync().AsTask());
         Assert.AreEqual("InternxtLoginRejected", ex!.HelpID);
     }
 
     [Test]
     [Category("Backend")]
-    public void TwoFactorIsRequiredWhenEnabled()
+    public async Task TwoFactorIsRequiredWhenEnabled()
     {
         var (backend, server) = Create();
         using var _ = backend;
         server.RequireTfa = true;
-        var ex = Assert.ThrowsAsync<UserInformationException>(() => backend.ListAsync(CancellationToken.None).ToListAsync().AsTask());
+        var ex = await Assert.ThrowsAsync<UserInformationException>(() => backend.ListAsync(CancellationToken.None).ToListAsync().AsTask());
         Assert.AreEqual("InternxtTwoFactorRequired", ex!.HelpID);
     }
 
@@ -729,36 +727,36 @@ public class InternxtBackendTests
 
     [Test]
     [Category("Backend")]
-    public void TwoFactorCodeWinsOverTheSecret()
+    public async Task TwoFactorCodeWinsOverTheSecret()
     {
         // An explicit code is sent as given, even when a secret is also configured
         var (backend, server) = Create(extra: new() { ["two-factor-secret"] = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", ["two-factor-code"] = "000000" });
         using var _ = backend;
         server.RequireTfa = true;
         server.TotpSecret = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
-        var ex = Assert.ThrowsAsync<UserInformationException>(() => backend.ListAsync(CancellationToken.None).ToListAsync().AsTask());
+        var ex = await Assert.ThrowsAsync<UserInformationException>(() => backend.ListAsync(CancellationToken.None).ToListAsync().AsTask());
         Assert.AreEqual("InternxtLoginRejected", ex!.HelpID);
     }
 
     [Test]
     [Category("Backend")]
-    public void MalformedTwoFactorSecretIsReported()
+    public async Task MalformedTwoFactorSecretIsReported()
     {
         var (backend, server) = Create(extra: new() { ["two-factor-secret"] = "this is not base32!" });
         using var _ = backend;
         server.RequireTfa = true;
-        var ex = Assert.ThrowsAsync<UserInformationException>(() => backend.ListAsync(CancellationToken.None).ToListAsync().AsTask());
+        var ex = await Assert.ThrowsAsync<UserInformationException>(() => backend.ListAsync(CancellationToken.None).ToListAsync().AsTask());
         Assert.AreEqual("InternxtTwoFactorSecretInvalid", ex!.HelpID);
     }
 
     [Test]
     [Category("Backend")]
-    public void PlanWithoutCliAccessIsExplained()
+    public async Task PlanWithoutCliAccessIsExplained()
     {
         var (backend, server) = Create();
         using var _ = backend;
         server.PlanWithoutCliAccess = true;
-        var ex = Assert.ThrowsAsync<UserInformationException>(() => backend.ListAsync(CancellationToken.None).ToListAsync().AsTask());
+        var ex = await Assert.ThrowsAsync<UserInformationException>(() => backend.ListAsync(CancellationToken.None).ToListAsync().AsTask());
         Assert.AreEqual("InternxtPlanWithoutApiAccess", ex!.HelpID);
         StringAssert.Contains("CLI/Rclone", ex.Message);
     }
@@ -782,7 +780,7 @@ public class InternxtBackendTests
         var (backend, server) = Create("a/b/c");
         using var _ = backend;
 
-        Assert.ThrowsAsync<FolderMissingException>(() => backend.ListAsync(CancellationToken.None).ToListAsync().AsTask());
+        await Assert.ThrowsAsync<FolderMissingException>(() => backend.ListAsync(CancellationToken.None).ToListAsync().AsTask());
 
         await backend.CreateFolderAsync(CancellationToken.None);
         Assert.AreEqual(4, server.Folders.Count, "root plus three levels");
@@ -815,7 +813,7 @@ public class InternxtBackendTests
         server.MaxUploadFileSize = 5_000_000L;
         await backend.CreateFolderAsync(CancellationToken.None);
 
-        var ex = Assert.ThrowsAsync<UserInformationException>(() => backend.PutAsync("big.aes", new MemoryStream(new byte[5_000_001]), CancellationToken.None));
+        var ex = await Assert.ThrowsAsync<UserInformationException>(() => backend.PutAsync("big.aes", new MemoryStream(new byte[5_000_001]), CancellationToken.None));
         Assert.AreEqual("InternxtFileTooLarge", ex!.HelpID);
         Assert.IsFalse(server.Log.Any(l => l.Contains("/files/start")), "nothing was uploaded");
     }
@@ -837,7 +835,7 @@ public class InternxtBackendTests
         var upload = backend.PutAsync("a.dblock.zip.aes", new MemoryStream(new byte[size]), CancellationToken.None);
 
         Assert.AreSame(upload, await Task.WhenAny(upload, Task.Delay(TimeSpan.FromSeconds(30))), "the upload ends");
-        Assert.ThrowsAsync<TimeoutException>(() => upload);
+        await Assert.ThrowsAsync<TimeoutException>(() => upload);
         Assert.IsTrue(server.HasStalled, "the upload reached the server");
     }
 

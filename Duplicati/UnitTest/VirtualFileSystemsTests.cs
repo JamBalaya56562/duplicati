@@ -31,7 +31,6 @@ using Duplicati.Library.Main;
 using Duplicati.Library.Main.Operation;
 using Duplicati.Library.Main.Operation.Backup;
 using NUnit.Framework;
-using CollectionAssert = NUnit.Framework.Legacy.CollectionAssert;
 
 namespace Duplicati.UnitTest;
 

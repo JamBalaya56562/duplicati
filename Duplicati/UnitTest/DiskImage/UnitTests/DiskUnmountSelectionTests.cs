@@ -30,7 +30,6 @@ using WindowsDisk = Duplicati.Library.SourceProvider.DiskImage.Disk.Windows;
 using LinuxDisk = Duplicati.Library.SourceProvider.DiskImage.Disk.Linux;
 using NUnit.Framework;
 using Assert = NUnit.Framework.Legacy.ClassicAssert;
-using CollectionAssert = NUnit.Framework.Legacy.CollectionAssert;
 
 namespace Duplicati.UnitTest.DiskImage.UnitTests;
 

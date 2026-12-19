@@ -150,7 +150,7 @@ public class CertificateTests
         // Check extended key usage
         var enhancedKeyUsage = cert.Extensions["2.5.29.37"] as X509EnhancedKeyUsageExtension;
         Assert.IsNotNull(enhancedKeyUsage);
-        Assert.That(enhancedKeyUsage!.EnhancedKeyUsages, Has.Some.Matches<Oid>(oid => oid.Value == "1.3.6.1.5.5.7.3.1"));
+        Assert.That(enhancedKeyUsage!.EnhancedKeyUsages, Has.Some.Matches<Oid>(oid => oid is not null && oid.Value == "1.3.6.1.5.5.7.3.1"));
 
         // Check validity (approximately 90 days for server certificates)
         var validity = cert.NotAfter - cert.NotBefore;
@@ -181,9 +181,9 @@ public class CertificateTests
         Assert.That(dnsNames, Contains.Item("localhost"));
         Assert.That(dnsNames, Contains.Item("test.example.com"));
 
-        Assert.That(ipAddresses, Has.Some.Matches<IPAddress>(ip => ip.ToString() == "127.0.0.1"));
-        Assert.That(ipAddresses, Has.Some.Matches<IPAddress>(ip => ip.ToString() == "::1"));
-        Assert.That(ipAddresses, Has.Some.Matches<IPAddress>(ip => ip.ToString() == "192.168.1.100"));
+        Assert.That(ipAddresses, Has.Some.Matches<IPAddress>(ip => ip is not null && ip.ToString() == "127.0.0.1"));
+        Assert.That(ipAddresses, Has.Some.Matches<IPAddress>(ip => ip is not null && ip.ToString() == "::1"));
+        Assert.That(ipAddresses, Has.Some.Matches<IPAddress>(ip => ip is not null && ip.ToString() == "192.168.1.100"));
     }
 
     [Test]

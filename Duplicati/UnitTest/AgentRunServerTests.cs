@@ -106,7 +106,7 @@ namespace Duplicati.UnitTest
 
         [Test]
         [Category("Agent")]
-        public void RemoteFailureStopsServerBeforePropagating()
+        public async Task RemoteFailureStopsServerBeforePropagating()
         {
             using var cts = new CancellationTokenSource();
             var server = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -116,7 +116,7 @@ namespace Duplicati.UnitTest
             Assert.IsTrue(cts.IsCancellationRequested);
             Assert.IsFalse(shutdown.IsCompleted);
             server.SetResult();
-            Assert.AreSame(error, Assert.ThrowsAsync<InvalidOperationException>(() => shutdown));
+            Assert.AreSame(error, await Assert.ThrowsAsync<InvalidOperationException>(() => shutdown));
         }
 
         [Test]

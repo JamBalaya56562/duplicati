@@ -102,11 +102,11 @@ public class SMBShareConnectionWriteFailureTests : BasicSetupHelper
 
     [Test]
     [Category("Utility")]
-    public void AWriteTheServerRefusesIsReportedWithItsStatus()
+    public async Task AWriteTheServerRefusesIsReportedWithItsStatus()
     {
         var (connection, store) = Create(NTStatus.STATUS_IO_TIMEOUT);
 
-        var ex = Assert.ThrowsAsync<UserInformationException>(() => connection.PutAsync("file", new MemoryStream(new byte[ChunkSize * 2]), CancellationToken.None));
+        var ex = await Assert.ThrowsAsync<UserInformationException>(() => connection.PutAsync("file", new MemoryStream(new byte[ChunkSize * 2]), CancellationToken.None));
 
         Assert.That(ex!.Message, Does.Contain(nameof(NTStatus.STATUS_IO_TIMEOUT)));
         Assert.That(ex.Message, Does.Not.Contain("difference between bytes"));
@@ -115,12 +115,12 @@ public class SMBShareConnectionWriteFailureTests : BasicSetupHelper
 
     [Test]
     [Category("Utility")]
-    public void AShortWriteIsReportedAsADifference()
+    public async Task AShortWriteIsReportedAsADifference()
     {
         var (connection, store) = Create(NTStatus.STATUS_SUCCESS);
         store.BytesWritten = n => n / 2;
 
-        var ex = Assert.ThrowsAsync<UserInformationException>(() => connection.PutAsync("file", new MemoryStream(new byte[ChunkSize * 2]), CancellationToken.None));
+        var ex = await Assert.ThrowsAsync<UserInformationException>(() => connection.PutAsync("file", new MemoryStream(new byte[ChunkSize * 2]), CancellationToken.None));
 
         Assert.That(ex!.Message, Does.Contain("difference between bytes"));
         Assert.That(store.Closed, Is.EqualTo(1), "The handle must be released on failure");

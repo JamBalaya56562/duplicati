@@ -37,8 +37,6 @@ using Google.Apis.Http;
 using Google.Apis.Services;
 using NUnit.Framework;
 using Assert = NUnit.Framework.Legacy.ClassicAssert;
-using CollectionAssert = NUnit.Framework.Legacy.CollectionAssert;
-using StringAssert = NUnit.Framework.Legacy.StringAssert;
 using static Duplicati.UnitTest.GoogleWorkspace.GoogleRetryHandlerTests;
 
 namespace Duplicati.UnitTest.GoogleWorkspace;
@@ -176,13 +174,13 @@ public class GmailMessageBatchTests
     }
 
     [Test]
-    public void PersistentRateLimit_GivesUpLoudly()
+    public async Task PersistentRateLimit_GivesUpLoudly()
     {
         var (service, handler) = CreateService();
         for (var i = 0; i < 10; i++)
             handler.Enqueue(_ => BatchResponse((HttpStatusCode.Forbidden, RATE_LIMIT_PART)));
 
-        var ex = Assert.ThrowsAsync<GoogleApiException>(() => FetchAsync(service, ["a"], 2));
+        var ex = await Assert.ThrowsAsync<GoogleApiException>(() => FetchAsync(service, ["a"], 2));
 
         Assert.AreEqual(HttpStatusCode.Forbidden, ex!.HttpStatusCode);
         StringAssert.Contains("user@example.com", ex.Message);

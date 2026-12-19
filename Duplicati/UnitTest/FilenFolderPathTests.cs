@@ -103,10 +103,10 @@ public class FilenFolderPathTests
     }
 
     [Test]
-    public void AFileIsNotUsedAsAFolder()
+    public async Task AFileIsNotUsedAsAFolder()
     {
         using var client = CreateClient(withFile: true, withFolder: false);
-        Assert.ThrowsAsync<FolderMissingException>(() => client.ResolveFolderPathAsync("backup", TimeSpan.FromSeconds(30), CancellationToken.None));
+        await Assert.ThrowsAsync<FolderMissingException>(() => client.ResolveFolderPathAsync("backup", TimeSpan.FromSeconds(30), CancellationToken.None));
     }
 
     [Test]

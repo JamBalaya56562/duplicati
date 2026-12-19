@@ -30,7 +30,6 @@ using Duplicati.Library.SourceProvider.DiskImage.Disk;
 using Duplicati.Library.SourceProvider.DiskImage.General;
 using NUnit.Framework;
 using Assert = NUnit.Framework.Legacy.ClassicAssert;
-using CollectionAssert = NUnit.Framework.Legacy.CollectionAssert;
 
 namespace Duplicati.UnitTest.DiskImage.UnitTests;
 
@@ -99,22 +98,22 @@ public class ZeroSkippingRawDiskTests
     }
 
     [Test]
-    public void Test_ZeroSkippingRawDisk_WriteBeyondEnd_IsPassedOn()
+    public async Task Test_ZeroSkippingRawDisk_WriteBeyondEnd_IsPassedOn()
     {
         var inner = new MemoryRawDisk(DiskSize, SectorSize);
         using var disk = new ZeroSkippingRawDisk(inner);
 
-        Assert.ThrowsAsync<InvalidOperationException>(async () => await disk.WriteBytesAsync(DiskSize - SectorSize, new byte[2 * SectorSize], CancellationToken.None));
+        await Assert.ThrowsAsync<InvalidOperationException>(async () => await disk.WriteBytesAsync(DiskSize - SectorSize, new byte[2 * SectorSize], CancellationToken.None));
         Assert.AreEqual(0, disk.SkippedBytes);
     }
 
     [Test]
-    public void Test_ZeroSkippingRawDisk_ReadOnlyDisk_IsPassedOn()
+    public async Task Test_ZeroSkippingRawDisk_ReadOnlyDisk_IsPassedOn()
     {
         var inner = new MemoryRawDisk(DiskSize, SectorSize, writeable: false);
         using var disk = new ZeroSkippingRawDisk(inner);
 
-        Assert.ThrowsAsync<InvalidOperationException>(async () => await disk.WriteBytesAsync(0, new byte[SectorSize], CancellationToken.None));
+        await Assert.ThrowsAsync<InvalidOperationException>(async () => await disk.WriteBytesAsync(0, new byte[SectorSize], CancellationToken.None));
         Assert.AreEqual(0, disk.SkippedBytes);
     }
 

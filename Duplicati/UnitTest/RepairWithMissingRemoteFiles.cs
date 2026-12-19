@@ -447,7 +447,7 @@ namespace Duplicati.UnitTest
                 Assert.IsTrue(res.Warnings.Where(x => x.Contains("purge-broken-files")).Count() == 1, "Repair should warn about missing block data.");
 
                 // Ensure that the partial repair did not clean up fully
-                Assert.ThrowsAsync<RemoteListVerificationException>(() => c.TestAsync());
+                await Assert.ThrowsAsync<RemoteListVerificationException>(() => c.TestAsync());
 
                 // Purge broken files should be possible, recovering the files whose metadata was in the
                 // deleted volume by assigning replacement metadata
@@ -504,7 +504,7 @@ namespace Duplicati.UnitTest
                 Assert.IsTrue(res.Warnings.Where(x => x.Contains("purge-broken-files")).Count() == 1, "Repair should warn about missing block data.");
 
                 // Ensure that the partial repair did not clean up fully
-                Assert.ThrowsAsync<RemoteListVerificationException>(() => c.TestAsync());
+                await Assert.ThrowsAsync<RemoteListVerificationException>(() => c.TestAsync());
 
                 // Purge broken files should be possible, recovering the files whose metadata was in the
                 // deleted volume by assigning replacement metadata
@@ -597,7 +597,7 @@ namespace Duplicati.UnitTest
                     Assert.IsTrue(res.Warnings.Count(x => x.Contains("purge-broken-files")) == 1, "Repair should warn about missing block data.");
 
                     // Ensure that the partial repair did not clean up fully
-                    Assert.ThrowsAsync<RemoteListVerificationException>(() => c.TestAsync());
+                    await Assert.ThrowsAsync<RemoteListVerificationException>(() => c.TestAsync());
                 }
                 else
                 {

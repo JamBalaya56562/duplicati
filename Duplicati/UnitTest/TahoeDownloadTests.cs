@@ -100,15 +100,15 @@ public class TahoeDownloadTests
     }
 
     [Test]
-    public void AServerThatDoesNotRespondTimesOut()
-        => Assert.ThrowsAsync<TimeoutException>(() => GetAsync(new() { ["list-timeout"] = "1s" }, async token =>
+    public async Task AServerThatDoesNotRespondTimesOut()
+        => await Assert.ThrowsAsync<TimeoutException>(() => GetAsync(new() { ["list-timeout"] = "1s" }, async token =>
         {
             await Task.Delay(Timeout.Infinite, token);
             throw new InvalidOperationException();
         }));
 
     [Test]
-    public void ADownloadThatStopsTimesOut()
-        => Assert.ThrowsAsync<TimeoutException>(() => GetAsync(new() { ["read-write-timeout"] = "1s" },
+    public async Task ADownloadThatStopsTimesOut()
+        => await Assert.ThrowsAsync<TimeoutException>(() => GetAsync(new() { ["read-write-timeout"] = "1s" },
             _ => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new SlowContent([1], TimeSpan.FromMinutes(5)) })));
 }

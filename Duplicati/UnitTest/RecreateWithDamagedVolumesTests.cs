@@ -191,7 +191,7 @@ namespace Duplicati.UnitTest
 
             using (var c = new Controller(Target, options, null))
             {
-                var ex = Assert.CatchAsync<UserInformationException>(async () => await c.RepairAsync());
+                var ex = await Assert.CatchAsync<UserInformationException>(async () => await c.RepairAsync());
                 Assert.That(ex!.HelpID, Is.EqualTo("DatabaseIsBrokenConsiderPurge"));
             }
 
@@ -236,7 +236,7 @@ namespace Duplicati.UnitTest
             try
             {
                 using var c = new Controller(new DeterministicErrorBackend().ProtocolKey + "://" + TARGETFOLDER, options, null);
-                Assert.CatchAsync<DeterministicErrorBackend.DeterministicErrorBackendException>(async () => await c.RepairAsync());
+                await Assert.CatchAsync<DeterministicErrorBackend.DeterministicErrorBackendException>(async () => await c.RepairAsync());
             }
             finally
             {

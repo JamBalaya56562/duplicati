@@ -393,12 +393,12 @@ public class PostgreSQLSourceProviderTests
     }
 
     [Test]
-    public void AnUnknownArchiveVersionIsRefused()
+    public async Task AnUnknownArchiveVersionIsRefused()
     {
         var dump = LoadDump(RecordedDumps[0]);
         dump[6] = 17;
 
-        var ex = Assert.ThrowsAsync<UserInformationException>(() => PostgreSQLArchiveReader.OpenAsync(new MemoryStream(dump, false), CancellationToken.None));
+        var ex = await Assert.ThrowsAsync<UserInformationException>(() => PostgreSQLArchiveReader.OpenAsync(new MemoryStream(dump, false), CancellationToken.None));
         Assert.That(ex!.HelpID, Is.EqualTo("PostgreSQLUnsupportedArchiveVersion"));
     }
 
@@ -509,7 +509,7 @@ public class PostgreSQLSourceProviderTests
             }
 
             // Every entry after the failure fails on its first read with the same reason
-            var laterEx = Assert.ThrowsAsync<IOException>(async () => await stream.ReadAtLeastAsync(new byte[10], 1, false, CancellationToken.None));
+            var laterEx = await Assert.ThrowsAsync<IOException>(async () => await stream.ReadAtLeastAsync(new byte[10], 1, false, CancellationToken.None));
             Assert.That(laterEx!.Message, Does.Contain("connection to server was lost"));
         }
 
@@ -521,7 +521,7 @@ public class PostgreSQLSourceProviderTests
     [Test]
     public async Task ADumpProgramThatFailsAtTheStartFailsTheSession()
     {
-        var ex = Assert.ThrowsAsync<UserInformationException>(() =>
+        var ex = await Assert.ThrowsAsync<UserInformationException>(() =>
             PostgreSQLDumpSession.StartAsync(new RecordedOutput([], 1, "pg_dump: error: password authentication failed"), CancellationToken.None));
         Assert.That(ex!.Message, Does.Contain("password authentication failed"));
         await Task.CompletedTask;

@@ -120,14 +120,14 @@ public class JottacloudErrorReportingTests
     }
 
     [Test]
-    public void AnUploadThatDoesNotMatchTheAllocationIsExplained()
+    public async Task AnUploadThatDoesNotMatchTheAllocationIsExplained()
     {
         var (backend, _) = CreateBackend((HttpStatusCode)421,
             "{\"code\":421,\"message\":null,\"cause\":\"\",\"error_id\":\"CorruptUploadOpenApiException\",\"x-id\":\"067180364423\"}",
             "application/json");
         using var _b = backend;
 
-        var ex = Assert.ThrowsAsync<HttpRequestException>(() => Upload(backend));
+        var ex = await Assert.ThrowsAsync<HttpRequestException>(() => Upload(backend));
         Assert.That(ex!.StatusCode, Is.EqualTo((HttpStatusCode)421));
         Assert.That(ex.Message, Does.Contain("did not match the size and MD5 hash"));
         Assert.That(ex.Message, Does.Contain("CorruptUploadOpenApiException"));
@@ -135,51 +135,51 @@ public class JottacloudErrorReportingTests
     }
 
     [Test]
-    public void AnUploadWithoutAMatchingAllocationIsExplained()
+    public async Task AnUploadWithoutAMatchingAllocationIsExplained()
     {
         var (backend, _) = CreateBackend((HttpStatusCode)420,
             "{\"code\":420,\"message\":null,\"cause\":\"\",\"error_id\":\"IncompleteUploadOpenApiException\",\"x-id\":\"398815571050\"}",
             "application/json");
         using var _b = backend;
 
-        var ex = Assert.ThrowsAsync<HttpRequestException>(() => Upload(backend));
+        var ex = await Assert.ThrowsAsync<HttpRequestException>(() => Upload(backend));
         Assert.That(ex!.StatusCode, Is.EqualTo((HttpStatusCode)420));
         Assert.That(ex.Message, Does.Contain("no matching upload allocation"));
         Assert.That(ex.Message, Does.Contain("x-id: 398815571050"));
     }
 
     [Test]
-    public void AConflictOnTheUploadHostIsExplained()
+    public async Task AConflictOnTheUploadHostIsExplained()
     {
         var (backend, _) = CreateBackend(HttpStatusCode.Conflict, "{\"message\":\"\"}", "application/json");
         using var _b = backend;
 
-        var ex = Assert.ThrowsAsync<HttpRequestException>(() => Upload(backend));
+        var ex = await Assert.ThrowsAsync<HttpRequestException>(() => Upload(backend));
         Assert.That(ex!.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
         Assert.That(ex.Message, Does.Contain("allocation is no longer valid"));
     }
 
     [Test]
-    public void AnErrorFromTheJfsHostIsExplained()
+    public async Task AnErrorFromTheJfsHostIsExplained()
     {
         var (backend, _) = CreateBackend(HttpStatusCode.BadRequest,
             "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\n<error>\n  <code>400</code>\n  <message>no.jotta.backup.errors.InvalidArgumentException: to: JFS file paths must contain the name of the file, path='/Backup/new.bin'</message>\n  <reason>Bad Request</reason>\n  <cause>to: JFS file paths must contain the name of the file, path='/Backup/new.bin'</cause>\n  <hostname></hostname>\n  <x-id>796025517767</x-id>\n</error>",
             "text/xml");
         using var _b = backend;
 
-        var ex = Assert.ThrowsAsync<HttpRequestException>(() => backend.RenameAsync("old.bin", "new.bin", CancellationToken.None));
+        var ex = await Assert.ThrowsAsync<HttpRequestException>(() => backend.RenameAsync("old.bin", "new.bin", CancellationToken.None));
         Assert.That(ex!.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
         Assert.That(ex.Message, Does.Contain("JFS file paths must contain the name of the file"));
         Assert.That(ex.Message, Does.Contain("x-id: 796025517767"));
     }
 
     [Test]
-    public void AnExplainedRateLimitIsStillReportedAsARateLimit()
+    public async Task AnExplainedRateLimitIsStillReportedAsARateLimit()
     {
         var (backend, _) = CreateBackend(HttpStatusCode.TooManyRequests, "{\"code\":429,\"message\":null,\"x-id\":\"123\"}", "application/json");
         using var _b = backend;
 
-        var ex = Assert.ThrowsAsync<HttpRequestException>(() => Upload(backend));
+        var ex = await Assert.ThrowsAsync<HttpRequestException>(() => Upload(backend));
         Assert.That(ex!.StatusCode, Is.EqualTo(HttpStatusCode.TooManyRequests));
         Assert.That(ex.InnerException, Is.InstanceOf<TooManyRequestException>());
         Assert.That(ex.Message, Does.Contain("limiting the number of requests"));
@@ -187,12 +187,12 @@ public class JottacloudErrorReportingTests
     }
 
     [Test]
-    public void AnErrorWithoutABodyKeepsTheStatusMessage()
+    public async Task AnErrorWithoutABodyKeepsTheStatusMessage()
     {
         var (backend, _) = CreateBackend(HttpStatusCode.InternalServerError, "", "text/plain");
         using var _b = backend;
 
-        var ex = Assert.ThrowsAsync<HttpRequestException>(() => Upload(backend));
+        var ex = await Assert.ThrowsAsync<HttpRequestException>(() => Upload(backend));
         Assert.That(ex!.StatusCode, Is.EqualTo(HttpStatusCode.InternalServerError));
         Assert.That(ex.Message, Does.Not.Contain("Jottacloud reported"));
     }

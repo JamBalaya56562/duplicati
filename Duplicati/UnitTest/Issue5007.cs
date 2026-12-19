@@ -58,7 +58,7 @@ public class Issue5007 : BasicSetupHelper
 
         using (var c = new Library.Main.Controller("file://" + TARGETFOLDER, withoutPassphrase, null))
         {
-            var ex = Assert.CatchAsync<UserInformationException>(async () => await c.RepairAsync());
+            var ex = await Assert.CatchAsync<UserInformationException>(async () => await c.RepairAsync());
             Assert.That(ex!.HelpID, Is.EqualTo("MissingPassphrase"), ex.ToString());
         }
     }

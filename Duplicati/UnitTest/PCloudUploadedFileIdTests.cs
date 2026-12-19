@@ -31,7 +31,6 @@ using Duplicati.Library.Backend;
 using Duplicati.Library.Interface;
 using NUnit.Framework;
 using Assert = NUnit.Framework.Legacy.ClassicAssert;
-using CollectionAssert = NUnit.Framework.Legacy.CollectionAssert;
 
 #nullable enable
 
@@ -131,7 +130,7 @@ public class PCloudUploadedFileIdTests
         await backend.DeleteAsync("duplicati-b1.dblock.zip", CancellationToken.None);
 
         // The ID is forgotten with the file, so the listing decides, and it has no such file
-        Assert.ThrowsAsync<FileMissingException>(() => GetAsync(backend, "duplicati-b1.dblock.zip"));
+        await Assert.ThrowsAsync<FileMissingException>(() => GetAsync(backend, "duplicati-b1.dblock.zip"));
         Assert.IsTrue(handler.Requests.Any(x => x.StartsWith("/listfolder")));
     }
 
@@ -146,6 +145,6 @@ public class PCloudUploadedFileIdTests
         await backend.RenameAsync("duplicati-b1.dblock.zip", "duplicati-b2.dblock.zip", CancellationToken.None);
 
         Assert.AreEqual(Content, await GetAsync(backend, "duplicati-b2.dblock.zip"));
-        Assert.ThrowsAsync<FileMissingException>(() => GetAsync(backend, "duplicati-b1.dblock.zip"));
+        await Assert.ThrowsAsync<FileMissingException>(() => GetAsync(backend, "duplicati-b1.dblock.zip"));
     }
 }

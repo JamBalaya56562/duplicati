@@ -44,20 +44,20 @@ public class AsyncWithTimeoutAbortTests : BasicSetupHelper
     private static readonly TimeSpan Short = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan Limit = TimeSpan.FromSeconds(10);
 
-    private static void AssertTimesOut(Task task)
+    private static async Task AssertTimesOut(Task task)
     {
         Assert.That(Task.WhenAny(task, Task.Delay(Limit)).Result, Is.SameAs(task), "The call that ignores the token must stop being waited for");
-        Assert.ThrowsAsync<TimeoutException>(() => task);
+        await Assert.ThrowsAsync<TimeoutException>(() => task);
     }
 
     [Test]
     [Category("Utility")]
-    public void AsyncCallThatIgnoresTheTokenTimesOut()
+    public async Task AsyncCallThatIgnoresTheTokenTimesOut()
     {
         using var release = new CancellationTokenSource();
         try
         {
-            AssertTimesOut(Utility.WithTimeout(Short, CancellationToken.None, _ => Task.Delay(Timeout.Infinite, release.Token)));
+            await AssertTimesOut(Utility.WithTimeout(Short, CancellationToken.None, _ => Task.Delay(Timeout.Infinite, release.Token)));
         }
         finally
         {
@@ -67,12 +67,12 @@ public class AsyncWithTimeoutAbortTests : BasicSetupHelper
 
     [Test]
     [Category("Utility")]
-    public void AsyncCallWithResultThatIgnoresTheTokenTimesOut()
+    public async Task AsyncCallWithResultThatIgnoresTheTokenTimesOut()
     {
         using var release = new CancellationTokenSource();
         try
         {
-            AssertTimesOut(Utility.WithTimeout(Short, CancellationToken.None, async _ => { await Task.Delay(Timeout.Infinite, release.Token); return 1; }));
+            await AssertTimesOut(Utility.WithTimeout(Short, CancellationToken.None, async _ => { await Task.Delay(Timeout.Infinite, release.Token); return 1; }));
         }
         finally
         {
@@ -94,7 +94,7 @@ public class AsyncWithTimeoutAbortTests : BasicSetupHelper
 
     [Test]
     [Category("Utility")]
-    public void SharePointDoesNotReuseAContextWhoseQueryTimedOut()
+    public async Task SharePointDoesNotReuseAContextWhoseQueryTimedOut()
     {
         var contexts = new Queue<StuckContext>(new[] { new StuckContext(), new StuckContext() });
         var backend = new SharePointBackend("mssp://example.invalid/sites/site/folder", new Dictionary<string, string?>
@@ -109,7 +109,7 @@ public class AsyncWithTimeoutAbortTests : BasicSetupHelper
         var stuck = (StuckContext)backend.GetSpClientContextAsync(false, CancellationToken.None).Result;
         try
         {
-            AssertTimesOut(backend.WrappedExecuteQueryOnContextAsync(stuck, "/sites/site/folder", true, Short, CancellationToken.None));
+            await AssertTimesOut(backend.WrappedExecuteQueryOnContextAsync(stuck, "/sites/site/folder", true, Short, CancellationToken.None));
 
             var next = backend.GetSpClientContextAsync(false, CancellationToken.None).Result;
             Assert.That(next, Is.Not.SameAs(stuck), "The context whose query timed out must not be used again");

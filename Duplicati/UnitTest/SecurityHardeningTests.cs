@@ -109,12 +109,12 @@ public class SecurityHardeningTests
     }
 
     [Test]
-    public void RegistrationWithUnprotectedUrlMakesNoRequest()
+    public async Task RegistrationWithUnprotectedUrlMakesNoRequest()
     {
         var handler = new CountingHandler();
         using var registration = new RegisterForRemote("http://example.com/register", new HttpClient(handler), null, CancellationToken.None);
 
-        Assert.ThrowsAsync<InvalidOperationException>(() => registration.RegisterAsync(1, TimeSpan.FromMilliseconds(1)));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => registration.RegisterAsync(1, TimeSpan.FromMilliseconds(1)));
         Assert.That(handler.Requests, Is.EqualTo(0));
     }
 

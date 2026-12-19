@@ -165,7 +165,7 @@ public class FilenCacheInvalidationTests
         await client.GetFileEntryAsync(FolderUuid, RemoteName, Timeout, CancellationToken.None);
         Assert.AreEqual(1, handler.Listings);
 
-        Assert.CatchAsync<TimeoutException>(async () =>
+        await Assert.CatchAsync<TimeoutException>(async () =>
             await client.DeleteFileAsync(FileUuid, true, CancellationToken.None));
 
         await client.GetFileEntryAsync(FolderUuid, RemoteName, Timeout, CancellationToken.None);
@@ -207,7 +207,7 @@ public class FilenCacheInvalidationTests
         Assert.IsNotNull(entry);
         Assert.AreEqual(1, handler.Listings);
 
-        Assert.CatchAsync<TimeoutException>(async () =>
+        await Assert.CatchAsync<TimeoutException>(async () =>
             await client.RenameFileAsync(entry!, "duplicati-b9999999999.dblock.zip.aes", CancellationToken.None));
 
         await client.GetFileEntryAsync(FolderUuid, RemoteName, Timeout, CancellationToken.None);

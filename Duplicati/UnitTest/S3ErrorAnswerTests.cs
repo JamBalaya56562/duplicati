@@ -102,7 +102,7 @@ public class S3ErrorAnswerTests
         }
     }
 
-    private static Exception? Upload(string client, FailingS3 server)
+    private static async Task<Exception?> Upload(string client, FailingS3 server)
     {
         using var backend = new S3("s3://test-bucket/pfx", new Dictionary<string, string?>
         {
@@ -114,16 +114,16 @@ public class S3ErrorAnswerTests
         });
 
         using var data = new MemoryStream(new byte[1000]);
-        return Assert.CatchAsync<Exception>(() => backend.PutAsync("a.txt", data, CancellationToken.None));
+        return await Assert.CatchAsync<Exception>(() => backend.PutAsync("a.txt", data, CancellationToken.None));
     }
 
     [Test]
     [TestCase("aws")]
-    public void AnUploadThatIsTooLargeForAProxyTellsWhy(string client)
+    public async Task AnUploadThatIsTooLargeForAProxyTellsWhy(string client)
     {
         using var server = new FailingS3(HttpStatusCode.RequestEntityTooLarge, "text/html", NginxTooLarge);
 
-        var ex = Upload(client, server);
+        var ex = await Upload(client, server);
 
         Assert.That(ex, Is.Not.InstanceOf<NullReferenceException>(), ex?.ToString());
         Assert.That(ex!.Message, Does.Contain("RequestEntityTooLarge"), ex.ToString());
@@ -131,12 +131,12 @@ public class S3ErrorAnswerTests
 
     [Test]
     [TestCase("aws")]
-    public void AnS3ErrorDocumentIsReadAsBefore(string client)
+    public async Task AnS3ErrorDocumentIsReadAsBefore(string client)
     {
         using var server = new FailingS3(HttpStatusCode.Forbidden, "application/xml",
             "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Error><Code>AccessDenied</Code><Message>Access Denied by the test</Message><RequestId>1</RequestId></Error>");
 
-        var ex = Upload(client, server);
+        var ex = await Upload(client, server);
 
         Assert.That(ex!.Message, Does.Contain("Access Denied by the test"), ex.ToString());
         Assert.That(ex.Message, Does.Not.Contain("The server answered"), ex.ToString());

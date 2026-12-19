@@ -30,7 +30,6 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Assert = NUnit.Framework.Legacy.ClassicAssert;
-using CollectionAssert = NUnit.Framework.Legacy.CollectionAssert;
 
 #nullable enable
 
@@ -779,7 +778,7 @@ namespace Duplicati.UnitTest
             var config = SyncConfig($"{DuplicateListingBackend.Key}://{l1}", $"file://{l2}",
                 srcOptions: [$"{DuplicateListingBackend.ModeOption}=exact"]);
 
-            var error = Assert.ThrowsAsync<RemoteListVerificationException>(async () => await RunSyncAsync(config).ConfigureAwait(false));
+            var error = await Assert.ThrowsAsync<RemoteListVerificationException>(async () => await RunSyncAsync(config).ConfigureAwait(false));
 
             Assert.AreEqual("DuplicateRemoteFiles", error!.HelpID);
             Assert.IsTrue(error.Message.Contains("source"), $"The error did not say which side reported the duplicates: {error.Message}");
@@ -819,7 +818,7 @@ namespace Duplicati.UnitTest
             {
                 if (useSecretProvider)
                 {
-                    var error = Assert.ThrowsAsync<RemoteListVerificationException>(async () => await RunSyncAsync(config).ConfigureAwait(false));
+                    var error = await Assert.ThrowsAsync<RemoteListVerificationException>(async () => await RunSyncAsync(config).ConfigureAwait(false));
                     Assert.AreEqual("DuplicateRemoteFiles", error!.HelpID);
                 }
                 else

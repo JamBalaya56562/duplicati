@@ -852,7 +852,7 @@ namespace Duplicati.UnitTest
             };
 
             using (var c = new Controller(failtarget, testopts, null))
-                Assert.ThrowsAsync<DeterministicErrorBackend.DeterministicErrorBackendException>(() => c.BackupAsync(new string[] { DATAFOLDER }));
+                await Assert.ThrowsAsync<DeterministicErrorBackend.DeterministicErrorBackendException>(() => c.BackupAsync(new string[] { DATAFOLDER }));
 
             Assert.That(secondUploadStarted, Is.True, "Second upload was not started");
             Assert.That(secondUploadCompleted, Is.True, "Second upload was not started");
@@ -962,7 +962,7 @@ namespace Duplicati.UnitTest
             };
 
             using (var c = new Controller(failtarget, testopts, null))
-                Assert.ThrowsAsync<DeterministicErrorBackend.DeterministicErrorBackendException>(() => c.BackupAsync(new string[] { DATAFOLDER }));
+                await Assert.ThrowsAsync<DeterministicErrorBackend.DeterministicErrorBackendException>(() => c.BackupAsync(new string[] { DATAFOLDER }));
 
             Assert.That(failed, Is.True, "Failed to fail the upload");
 
@@ -1065,7 +1065,7 @@ namespace Duplicati.UnitTest
             };
 
             using (var c = new Controller(failtarget, testopts, null))
-                Assert.ThrowsAsync<DeterministicErrorBackend.DeterministicErrorBackendException>(() => c.BackupAsync(new string[] { DATAFOLDER }));
+                await Assert.ThrowsAsync<DeterministicErrorBackend.DeterministicErrorBackendException>(() => c.BackupAsync(new string[] { DATAFOLDER }));
 
             Assert.That(failed, Is.True, "Failed to fail the upload");
 
@@ -1139,7 +1139,7 @@ namespace Duplicati.UnitTest
             };
 
             using (var c = new Controller(failtarget, testopts, null))
-                Assert.ThrowsAsync<DeterministicErrorBackend.DeterministicErrorBackendException>(() => c.BackupAsync(new string[] { DATAFOLDER }));
+                await Assert.ThrowsAsync<DeterministicErrorBackend.DeterministicErrorBackendException>(() => c.BackupAsync(new string[] { DATAFOLDER }));
 
             // Test that we can repair
             using (var c = new Controller("file://" + TARGETFOLDER, testopts, null))

@@ -182,13 +182,13 @@ public class FolderDeleteBackendTests
     }
 
     [Test]
-    public void BoxRefusesAPathOutsideTheBackendFolder()
+    public async Task BoxRefusesAPathOutsideTheBackendFolder()
     {
         var handler = BoxStub();
         using var backend = new BoxBackend("box://target", Options(), new HttpClient(handler));
 
         foreach (var path in RefusedPaths)
-            Assert.ThrowsAsync<ArgumentException>(() => backend.DeleteFolderRecursiveAsync(path, CancellationToken.None), $"\"{path}\"");
+            await Assert.ThrowsAsync<ArgumentException>(() => backend.DeleteFolderRecursiveAsync(path, CancellationToken.None), $"\"{path}\"");
         Assert.IsEmpty(handler.Requests);
     }
 
@@ -230,26 +230,26 @@ public class FolderDeleteBackendTests
     }
 
     [Test]
-    public void DropboxReportsAFolderItCouldNotDelete()
+    public async Task DropboxReportsAFolderItCouldNotDelete()
     {
         // Dropbox answers every refused delete with a conflict; only a missing path means the folder is gone
         var handler = new StubHandler(_ => Json(HttpStatusCode.Conflict,
             "{\"error_summary\":\"too_many_write_operations/..\",\"error\":{\".tag\":\"too_many_write_operations\"}}"));
         using var backend = DropboxBackend(handler);
 
-        var ex = NUnit.Framework.Assert.CatchAsync(() => backend.DeleteFolderRecursiveAsync("gone", CancellationToken.None));
+        var ex = await NUnit.Framework.Assert.CatchAsync(() => backend.DeleteFolderRecursiveAsync("gone", CancellationToken.None));
         Assert.IsInstanceOf<DropboxException>(ex, "A refused delete was reported as a missing file or folder.");
         StringAssert.Contains("too_many_write_operations", ex!.Message);
     }
 
     [Test]
-    public void DropboxRefusesAPathOutsideTheBackendFolder()
+    public async Task DropboxRefusesAPathOutsideTheBackendFolder()
     {
         var handler = new StubHandler(_ => Json(HttpStatusCode.OK, "{}"));
         using var backend = DropboxBackend(handler);
 
         foreach (var path in RefusedPaths)
-            Assert.ThrowsAsync<ArgumentException>(() => backend.DeleteFolderRecursiveAsync(path, CancellationToken.None), $"\"{path}\"");
+            await Assert.ThrowsAsync<ArgumentException>(() => backend.DeleteFolderRecursiveAsync(path, CancellationToken.None), $"\"{path}\"");
         Assert.IsEmpty(handler.Requests);
     }
 
@@ -319,13 +319,13 @@ public class FolderDeleteBackendTests
     }
 
     [Test]
-    public void GoogleDriveRefusesAPathOutsideTheBackendFolder()
+    public async Task GoogleDriveRefusesAPathOutsideTheBackendFolder()
     {
         var handler = GoogleDriveStub();
         using var backend = new GoogleDrive("googledrive://target", Options(), new HttpClient(handler));
 
         foreach (var path in RefusedPaths)
-            Assert.ThrowsAsync<ArgumentException>(() => backend.DeleteFolderRecursiveAsync(path, CancellationToken.None), $"\"{path}\"");
+            await Assert.ThrowsAsync<ArgumentException>(() => backend.DeleteFolderRecursiveAsync(path, CancellationToken.None), $"\"{path}\"");
         Assert.IsEmpty(handler.Requests);
     }
 
@@ -398,22 +398,22 @@ public class FolderDeleteBackendTests
     }
 
     [Test]
-    public void GraphReportsAFolderItCouldNotDelete()
+    public async Task GraphReportsAFolderItCouldNotDelete()
     {
         var graph = new StubGraph(HttpStatusCode.Forbidden);
         using var backend = GraphBackend(graph);
 
-        Assert.CatchAsync(() => backend.DeleteFolderRecursiveAsync("gone", CancellationToken.None));
+        await Assert.CatchAsync(() => backend.DeleteFolderRecursiveAsync("gone", CancellationToken.None));
     }
 
     [Test]
-    public void GraphRefusesAPathOutsideTheBackendFolder()
+    public async Task GraphRefusesAPathOutsideTheBackendFolder()
     {
         var graph = new StubGraph(HttpStatusCode.NoContent);
         using var backend = GraphBackend(graph);
 
         foreach (var path in RefusedPaths)
-            Assert.ThrowsAsync<ArgumentException>(() => backend.DeleteFolderRecursiveAsync(path, CancellationToken.None), $"\"{path}\"");
+            await Assert.ThrowsAsync<ArgumentException>(() => backend.DeleteFolderRecursiveAsync(path, CancellationToken.None), $"\"{path}\"");
         Assert.IsEmpty(graph.Deletes);
     }
 

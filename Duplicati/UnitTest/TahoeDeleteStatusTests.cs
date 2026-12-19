@@ -86,12 +86,12 @@ public class TahoeDeleteStatusTests
 
     [Test]
     [Category("Backend")]
-    public void FailedDeleteIsNotReportedAsSuccess()
+    public async Task FailedDeleteIsNotReportedAsSuccess()
     {
         var handler = new StubHandler(HttpStatusCode.InternalServerError);
         using var backend = CreateBackend(handler);
 
-        var ex = Assert.CatchAsync<HttpRequestException>(async () =>
+        var ex = await Assert.CatchAsync<HttpRequestException>(async () =>
             await backend.DeleteAsync("duplicati-b0123456789.dblock.zip.aes", CancellationToken.None));
 
         Assert.AreEqual(HttpStatusCode.InternalServerError, ex!.StatusCode);
@@ -105,17 +105,17 @@ public class TahoeDeleteStatusTests
     /// </summary>
     [Test]
     [Category("Backend")]
-    public void MissingFileInAnExistingFolderIsReportedAsFileMissing()
+    public async Task MissingFileInAnExistingFolderIsReportedAsFileMissing()
     {
         var handler = new StubHandler(HttpStatusCode.NotFound, folderStatus: HttpStatusCode.OK);
         using var backend = CreateBackend(handler);
 
-        Assert.CatchAsync<FileMissingException>(async () =>
+        await Assert.CatchAsync<FileMissingException>(async () =>
             await backend.DeleteAsync("duplicati-b0123456789.dblock.zip.aes", CancellationToken.None));
         NUnit.Framework.Assert.That(handler.Requests, Has.Count.EqualTo(2));
-        NUnit.Framework.Legacy.StringAssert.StartsWith("DELETE ", handler.Requests[0]);
-        NUnit.Framework.Legacy.StringAssert.StartsWith("GET ", handler.Requests[1]);
-        NUnit.Framework.Legacy.StringAssert.EndsWith("?t=json", handler.Requests[1]);
+        NUnit.Framework.StringAssert.StartsWith("DELETE ", handler.Requests[0]);
+        NUnit.Framework.StringAssert.StartsWith("GET ", handler.Requests[1]);
+        NUnit.Framework.StringAssert.EndsWith("?t=json", handler.Requests[1]);
     }
 
     /// <summary>
@@ -123,12 +123,12 @@ public class TahoeDeleteStatusTests
     /// </summary>
     [Test]
     [Category("Backend")]
-    public void MissingFolderIsReportedAsFolderMissing()
+    public async Task MissingFolderIsReportedAsFolderMissing()
     {
         var handler = new StubHandler(HttpStatusCode.NotFound, folderStatus: HttpStatusCode.NotFound);
         using var backend = CreateBackend(handler);
 
-        Assert.CatchAsync<FolderMissingException>(async () =>
+        await Assert.CatchAsync<FolderMissingException>(async () =>
             await backend.DeleteAsync("duplicati-b0123456789.dblock.zip.aes", CancellationToken.None));
     }
 

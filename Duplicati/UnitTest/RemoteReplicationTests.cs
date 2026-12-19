@@ -31,8 +31,6 @@ using Duplicati.Library.Interface;
 using Duplicati.Library.Main.Operation.RemoteSynchronization;
 using NUnit.Framework;
 using Assert = NUnit.Framework.Legacy.ClassicAssert;
-using CollectionAssert = NUnit.Framework.Legacy.CollectionAssert;
-using StringAssert = NUnit.Framework.Legacy.StringAssert;
 
 namespace Duplicati.UnitTest;
 
@@ -113,7 +111,7 @@ public class RemoteReplicationTests : BasicSetupHelper
     /// </summary>
     [Test]
     [Category("Targeted")]
-    public void ASourceThatCannotBeListedFailsTheRun()
+    public async Task ASourceThatCannotBeListedFailsTheRun()
     {
         Library.DynamicLoader.BackendLoader.AddBackend(new DeterministicErrorBackend());
         var (source, destination) = CreateFolders();
@@ -123,7 +121,7 @@ public class RemoteReplicationTests : BasicSetupHelper
         try
         {
             var url = new DeterministicErrorBackend().ProtocolKey + "://" + source.Replace("\\", "/");
-            var ex = Assert.CatchAsync(() => RemoteSynchronizationTool.RunAsync(Config(url, "file://" + destination), CancellationToken.None));
+            var ex = await Assert.CatchAsync(() => RemoteSynchronizationTool.RunAsync(Config(url, "file://" + destination), CancellationToken.None));
             StringAssert.Contains("Test failure of the listing", ex!.ToString());
         }
         finally

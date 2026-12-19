@@ -27,7 +27,6 @@ using System.Threading.Tasks;
 using Duplicati.Library.Backend;
 using NUnit.Framework;
 using Assert = NUnit.Framework.Legacy.ClassicAssert;
-using StringAssert = NUnit.Framework.Legacy.StringAssert;
 
 #nullable enable
 
@@ -46,48 +45,48 @@ public class FilejumpErrorReportingTests
 
     [Test]
     [Category("Backend")]
-    public void ErrorBodyWithoutMessageIsReportedAsHttpFailure()
+    public async Task ErrorBodyWithoutMessageIsReportedAsHttpFailure()
     {
         // Nothing in the body to report, so the status is all there is to go on
         using var response = Respond(HttpStatusCode.InternalServerError, "{}");
 
-        var ex = Assert.CatchAsync<HttpRequestException>(async () => await Filejump.EnsureSuccessStatusCode(response));
+        var ex = await Assert.CatchAsync<HttpRequestException>(async () => await Filejump.EnsureSuccessStatusCode(response));
 
         Assert.AreEqual(HttpStatusCode.InternalServerError, ex!.StatusCode);
     }
 
     [Test]
     [Category("Backend")]
-    public void ErrorBodyWithOnlyAStatusFieldIsReportedAsHttpFailure()
+    public async Task ErrorBodyWithOnlyAStatusFieldIsReportedAsHttpFailure()
     {
         using var response = Respond(HttpStatusCode.ServiceUnavailable, "{\"status\":\"error\"}");
 
-        var ex = Assert.CatchAsync<HttpRequestException>(async () => await Filejump.EnsureSuccessStatusCode(response));
+        var ex = await Assert.CatchAsync<HttpRequestException>(async () => await Filejump.EnsureSuccessStatusCode(response));
 
         Assert.AreEqual(HttpStatusCode.ServiceUnavailable, ex!.StatusCode);
     }
 
     [Test]
     [Category("Backend")]
-    public void NonJsonErrorBodyIsReportedAsHttpFailure()
+    public async Task NonJsonErrorBodyIsReportedAsHttpFailure()
     {
         // A gateway in front of the API answers with html, not with the shape
         // the backend expects
         using var response = Respond(HttpStatusCode.BadGateway,
             "<html><head><title>502 Bad Gateway</title></head><body>502 Bad Gateway</body></html>", "text/html");
 
-        var ex = Assert.CatchAsync<HttpRequestException>(async () => await Filejump.EnsureSuccessStatusCode(response));
+        var ex = await Assert.CatchAsync<HttpRequestException>(async () => await Filejump.EnsureSuccessStatusCode(response));
 
         Assert.AreEqual(HttpStatusCode.BadGateway, ex!.StatusCode);
     }
 
     [Test]
     [Category("Backend")]
-    public void ErrorMessageFromTheServerIsReported()
+    public async Task ErrorMessageFromTheServerIsReported()
     {
         using var response = Respond((HttpStatusCode)422, "{\"message\":\"Storage quota exceeded\"}");
 
-        var ex = Assert.CatchAsync<InvalidOperationException>(async () => await Filejump.EnsureSuccessStatusCode(response));
+        var ex = await Assert.CatchAsync<InvalidOperationException>(async () => await Filejump.EnsureSuccessStatusCode(response));
 
         StringAssert.Contains("Storage quota exceeded", ex!.Message);
     }

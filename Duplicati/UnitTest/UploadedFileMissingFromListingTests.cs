@@ -108,7 +108,7 @@ public class UploadedFileMissingFromListingTests : BasicSetupHelper
 
         using (var c = new Library.Main.Controller(Target, Options(retries), null))
         {
-            var error = Assert.ThrowsAsync<RemoteListVerificationException>(async () => await c.BackupAsync([DATAFOLDER]));
+            var error = await Assert.ThrowsAsync<RemoteListVerificationException>(async () => await c.BackupAsync([DATAFOLDER]));
             Assert.That(error!.HelpID, Is.EqualTo("MissingRemoteFiles"));
         }
 
@@ -133,7 +133,7 @@ public class UploadedFileMissingFromListingTests : BasicSetupHelper
 
         using (var c = new Library.Main.Controller(Target, Options(2), null))
         {
-            var error = Assert.ThrowsAsync<RemoteListVerificationException>(async () => await c.TestAsync(1));
+            var error = await Assert.ThrowsAsync<RemoteListVerificationException>(async () => await c.TestAsync(1));
             Assert.That(error!.HelpID, Is.EqualTo("MissingRemoteFiles"));
         }
 

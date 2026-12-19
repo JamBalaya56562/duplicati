@@ -31,7 +31,6 @@ using Duplicati.Library.Backend.Box;
 using Duplicati.Library.Interface;
 using NUnit.Framework;
 using Assert = NUnit.Framework.Legacy.ClassicAssert;
-using StringAssert = NUnit.Framework.Legacy.StringAssert;
 
 #nullable enable
 
@@ -257,7 +256,7 @@ public class BoxFolderResolutionTests
 
     [Test]
     [Category("Backend")]
-    public void NameInUseByAFileIsStillReported()
+    public async Task NameInUseByAFileIsStillReported()
     {
         // A file with the same name means the folder really cannot be created,
         // so the file id must not be mistaken for the folder
@@ -271,7 +270,7 @@ public class BoxFolderResolutionTests
         });
 
         using var backend = CreateBackend(handler);
-        var ex = Assert.CatchAsync<UserInformationException>(async () => await backend.CreateFolderAsync(CancellationToken.None));
+        var ex = await Assert.CatchAsync<UserInformationException>(async () => await backend.CreateFolderAsync(CancellationToken.None));
 
         StringAssert.Contains("item_name_in_use", ex!.Message);
         Assert.IsFalse(RequestedItemsOf(handler, "400"),
@@ -295,7 +294,7 @@ public class BoxFolderResolutionTests
     [TestCase(HttpStatusCode.Conflict, "{\"type\":\"error\",\"status\":409,\"code\":\"item_name_in_use\",\"message\":\"Item with the same name already exists\",\"context_info\":{\"conflicts\":{\"type\":\"file\",\"id\":\"1\",\"name\":\"x\"}}}",
         "Box.com ErrorResponse: 409 - item_name_in_use: Item with the same name already exists")]
     [Category("Backend")]
-    public void ErrorMessagesAreUnchanged(HttpStatusCode status, string body, string expected)
+    public async Task ErrorMessagesAreUnchanged(HttpStatusCode status, string body, string expected)
     {
         // The reported errors must keep their wording, including when Box sends
         // a single conflicting item instead of a list. Catching
@@ -304,7 +303,7 @@ public class BoxFolderResolutionTests
         var handler = new StubHandler(_ => Json(status, body));
 
         using var backend = CreateBackend(handler);
-        var ex = Assert.CatchAsync<UserInformationException>(async () => await ListAsync(backend));
+        var ex = await Assert.CatchAsync<UserInformationException>(async () => await ListAsync(backend));
 
         Assert.AreEqual(expected, ex!.Message);
     }

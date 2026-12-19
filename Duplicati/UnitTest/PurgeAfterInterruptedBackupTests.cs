@@ -122,7 +122,7 @@ public class PurgeAfterInterruptedBackupTests : BasicSetupHelper
         WriteFile("changed.txt", "22");
         DeterministicErrorBackend.ErrorGenerator = (action, name) => action.IsPutOperation && name.Contains(".dlist.");
         using (var c = CreateController())
-            Assert.CatchAsync(() => c.BackupAsync([DATAFOLDER]));
+            await Assert.CatchAsync(() => c.BackupAsync([DATAFOLDER]));
         DeterministicErrorBackend.ErrorGenerator = null;
 
         WriteFile("changed.txt", "333");

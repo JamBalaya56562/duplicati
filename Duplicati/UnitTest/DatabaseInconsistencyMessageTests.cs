@@ -59,7 +59,7 @@ public class DatabaseInconsistencyMessageTests : BasicSetupHelper
         using (var c = new Controller("file://" + TARGETFOLDER, options, null))
         {
             // The exact type, not an exception that wraps it
-            var ex = Assert.ThrowsAsync<DatabaseInconsistencyException>(() => c.BackupAsync([DATAFOLDER]));
+            var ex = await Assert.ThrowsAsync<DatabaseInconsistencyException>(() => c.BackupAsync([DATAFOLDER]));
             Assert.That(ex!.Message, Does.Contain("Found inconsistency in the following files"));
             Assert.That(ex.Message, Does.Contain("file.bin"));
             Assert.That(ex.Message, Does.Contain("repair"));

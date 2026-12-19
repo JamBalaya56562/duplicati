@@ -30,7 +30,6 @@ using Duplicati.Library.Interface;
 using Duplicati.Library.Utility;
 using NUnit.Framework;
 using Assert = NUnit.Framework.Legacy.ClassicAssert;
-using CollectionAssert = NUnit.Framework.Legacy.CollectionAssert;
 
 #nullable enable
 
@@ -159,7 +158,7 @@ namespace Duplicati.UnitTest
 
         [Test]
         [Category("Backend")]
-        public void MissingFolderIsStillReported_Async()
+        public async Task MissingFolderIsStillReported_Async()
         {
             // The auto-create flow keys on this exception, so it has to pass through
             using var backend = new ProbeFileBackend
@@ -167,12 +166,12 @@ namespace Duplicati.UnitTest
                 OnList = () => new FolderMissingException()
             };
 
-            Assert.ThrowsAsync<FolderMissingException>(() => backend.TestReadWritePermissionsAsync(CancellationToken.None));
+            await Assert.ThrowsAsync<FolderMissingException>(() => backend.TestReadWritePermissionsAsync(CancellationToken.None));
         }
 
         [Test]
         [Category("Backend")]
-        public void FailingCleanupIsStillReported_Async()
+        public async Task FailingCleanupIsStillReported_Async()
         {
             // A delete that fails for any other reason is a real problem
             using var backend = new ProbeFileBackend
@@ -180,7 +179,7 @@ namespace Duplicati.UnitTest
                 OnDelete = _ => new IOException("connection reset")
             };
 
-            Assert.ThrowsAsync<TestAfterConnectException>(() => backend.TestReadWritePermissionsAsync(CancellationToken.None));
+            await Assert.ThrowsAsync<TestAfterConnectException>(() => backend.TestReadWritePermissionsAsync(CancellationToken.None));
         }
 
         /// <summary>

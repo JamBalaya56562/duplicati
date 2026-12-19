@@ -488,7 +488,7 @@ namespace Duplicati.UnitTest
                 ["restore-all-files"] = "true"
             };
             using var c = new Controller("file://" + this.TARGETFOLDER, restoreOptions, null);
-            var ex = Assert.ThrowsAsync<Duplicati.Library.Interface.UserInformationException>(() => c.RestoreAsync(new[] { "*missing.txt" }));
+            var ex = await Assert.ThrowsAsync<Duplicati.Library.Interface.UserInformationException>(() => c.RestoreAsync(new[] { "*missing.txt" }));
             Assert.AreEqual("EmptyRestoreOperation", ex!.HelpID);
         }
 
@@ -510,7 +510,7 @@ namespace Duplicati.UnitTest
 
             using (var c = new Controller("file://" + this.TARGETFOLDER, restoreOptions, null))
             {
-                Assert.ThrowsAsync<Duplicati.Library.Interface.UserInformationException>(
+                await Assert.ThrowsAsync<Duplicati.Library.Interface.UserInformationException>(
                     async () => await c.RestoreAsync(new[] { "*" }),
                     "Expected --restore-all-files without --restore-path to throw");
             }

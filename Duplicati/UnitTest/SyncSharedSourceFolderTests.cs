@@ -79,7 +79,7 @@ public class SyncSharedSourceFolderTests : BasicSetupHelper
         var sources = new[] { CreateSource("alice", "a.txt"), CreateSource("bob", "b.txt") };
 
         await SyncAsync(sources, false);
-        var ex = Assert.ThrowsAsync<UserInformationException>(() => SyncAsync(sources, true));
+        var ex = await Assert.ThrowsAsync<UserInformationException>(() => SyncAsync(sources, true));
 
         Assert.That(ex!.HelpID, Is.EqualTo("SyncSourcesShareFolder"));
         Assert.That(Directory.GetFiles(Path.Combine(target, "Documents")).Select(Path.GetFileName), Is.EquivalentTo(new[] { "a.txt", "b.txt" }));

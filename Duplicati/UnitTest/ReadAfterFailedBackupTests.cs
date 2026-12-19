@@ -77,7 +77,7 @@ public class ReadAfterFailedBackupTests : BasicSetupHelper
         DeterministicErrorBackend.ErrorGenerator = (action, name) =>
             action == DeterministicErrorBackend.BackendAction.PutBefore && name.Contains("dblock") && Interlocked.Increment(ref uploads) > 2;
         using (var c = new Controller(target, Options, null))
-            Assert.CatchAsync(async () => await c.BackupAsync([DATAFOLDER]));
+            await Assert.CatchAsync(async () => await c.BackupAsync([DATAFOLDER]));
         DeterministicErrorBackend.ErrorGenerator = null;
 
         using (var c = new Controller(target, Options.Expand(new { version = 0, restore_path = RESTOREFOLDER }), null))
@@ -85,7 +85,7 @@ public class ReadAfterFailedBackupTests : BasicSetupHelper
                 await c.TestAsync(1);
             else
                 // The failed version is not complete, so its restore fails on a file that was not uploaded
-                Assert.CatchAsync(async () => await c.RestoreAsync(["*"]));
+                await Assert.CatchAsync(async () => await c.RestoreAsync(["*"]));
         Directory.Delete(RESTOREFOLDER, true);
         Directory.CreateDirectory(RESTOREFOLDER);
 

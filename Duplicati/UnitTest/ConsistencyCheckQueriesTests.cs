@@ -102,7 +102,7 @@ public class ConsistencyCheckQueriesTests : BasicSetupHelper
     public async Task AnUntouchedBackupIsConsistent()
     {
         var options = await BackupAsync();
-        Assert.DoesNotThrowAsync(async () => await VerifyAsync(options));
+        await Assert.DoesNotThrowAsync(async () => await VerifyAsync(options));
     }
 
     /// <summary>
@@ -124,7 +124,7 @@ public class ConsistencyCheckQueriesTests : BasicSetupHelper
                 .ExecuteNonQueryAsync();
         }
 
-        Assert.ThrowsAsync<DatabaseInconsistencyException>(async () => await VerifyAsync(options));
+        await Assert.ThrowsAsync<DatabaseInconsistencyException>(async () => await VerifyAsync(options));
     }
 
     /// <summary>
@@ -155,7 +155,7 @@ public class ConsistencyCheckQueriesTests : BasicSetupHelper
                 .ExecuteNonQueryAsync();
         }
 
-        Assert.ThrowsAsync<DatabaseInconsistencyException>(async () => await VerifyAsync(options));
+        await Assert.ThrowsAsync<DatabaseInconsistencyException>(async () => await VerifyAsync(options));
     }
 
     /// <summary>
@@ -185,7 +185,7 @@ public class ConsistencyCheckQueriesTests : BasicSetupHelper
                 .ExecuteNonQueryAsync();
         }
 
-        Assert.ThrowsAsync<DatabaseInconsistencyException>(async () => await VerifyAsync(options));
+        await Assert.ThrowsAsync<DatabaseInconsistencyException>(async () => await VerifyAsync(options));
     }
 
     /// <summary>
@@ -215,6 +215,6 @@ public class ConsistencyCheckQueriesTests : BasicSetupHelper
             Assert.That(singles, Is.GreaterThan(0), "The backup left no single-block blockset, so nothing is being tested");
         }
 
-        Assert.DoesNotThrowAsync(async () => await VerifyAsync(options));
+        await Assert.DoesNotThrowAsync(async () => await VerifyAsync(options));
     }
 }

@@ -29,7 +29,6 @@ using Duplicati.Library;
 using Duplicati.Library.Interface;
 using NUnit.Framework;
 using Assert = NUnit.Framework.Legacy.ClassicAssert;
-using StringAssert = NUnit.Framework.Legacy.StringAssert;
 
 #nullable enable
 
@@ -129,13 +128,13 @@ public class JsonWebHelperMultipartTests
 
     [Test]
     [Category("Backend")]
-    public void FailedUploadIsReportedByTheBackend()
+    public async Task FailedUploadIsReportedByTheBackend()
     {
         // The error body parses into the expected response type without any
         // entries, so the failure has to be caught from the status
         using var client = CreateClient(HttpStatusCode.Conflict, ErrorBody);
 
-        var ex = Assert.CatchAsync<UserInformationException>(async () => await client.UploadAsync(CancellationToken.None));
+        var ex = await Assert.CatchAsync<UserInformationException>(async () => await client.UploadAsync(CancellationToken.None));
 
         StringAssert.Contains("The server reported an error", ex!.Message);
         Assert.AreEqual(1, client.HandlerCalls, "The error should be handed to the backend exactly once");
@@ -143,13 +142,13 @@ public class JsonWebHelperMultipartTests
 
     [Test]
     [Category("Backend")]
-    public void FailedUploadPassesTheResponseToTheBackend()
+    public async Task FailedUploadPassesTheResponseToTheBackend()
     {
         // The backend reads the error body to build its message, so the response
         // must still be readable when it is called
         using var client = CreateClient(HttpStatusCode.Conflict, ErrorBody);
 
-        Assert.CatchAsync<UserInformationException>(async () => await client.UploadAsync(CancellationToken.None));
+        await Assert.CatchAsync<UserInformationException>(async () => await client.UploadAsync(CancellationToken.None));
 
         Assert.AreEqual(HttpStatusCode.Conflict, client.HandledStatus);
         StringAssert.Contains("item_name_in_use", client.HandledBody ?? "");
@@ -157,13 +156,13 @@ public class JsonWebHelperMultipartTests
 
     [Test]
     [Category("Backend")]
-    public void FailedUploadReportsTheHttpErrorWhenTheBackendDoesNot()
+    public async Task FailedUploadReportsTheHttpErrorWhenTheBackendDoesNot()
     {
         // A backend that does not recognize the error leaves the request error in place
         using var client = CreateClient(HttpStatusCode.InternalServerError, "not json");
         client.ReportError = false;
 
-        var ex = Assert.CatchAsync<HttpRequestException>(async () => await client.UploadAsync(CancellationToken.None));
+        var ex = await Assert.CatchAsync<HttpRequestException>(async () => await client.UploadAsync(CancellationToken.None));
 
         Assert.AreEqual(HttpStatusCode.InternalServerError, ex!.StatusCode);
     }

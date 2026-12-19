@@ -29,8 +29,6 @@ using System.Linq;
 using Duplicati.Library.Main.Database;
 using Duplicati.Library.SQLiteHelper;
 using Assert = NUnit.Framework.Legacy.ClassicAssert;
-using StringAssert = NUnit.Framework.Legacy.StringAssert;
-using CollectionAssert = NUnit.Framework.Legacy.CollectionAssert;
 using System.Threading.Tasks;
 using System.IO;
 

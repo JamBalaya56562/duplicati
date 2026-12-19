@@ -477,8 +477,8 @@ namespace Duplicati.UnitTest
             Assert.That(replayRefusal.Headers, Is.Not.Null);
             Assert.That(replayRefusal.Headers!["Content-Type"], Is.EqualTo("text/plain; charset=utf-8"));
             Assert.That(Encoding.UTF8.GetString(Convert.FromBase64String(replayRefusal.Body!)), Does.Contain("Duplicate"));
-            Assert.That(replayLogs, Has.Some.Matches<LogEntry>(e => e.Level == LogMessageType.Warning && e.Id == "WebsocketCommandReplayed"));
-            Assert.That(replayLogs, Has.None.Matches<LogEntry>(e => e.Id == "WebsocketCommandMissingMessageId"));
+            Assert.That(replayLogs, Has.Some.Matches<LogEntry>(e => e is not null && e.Level == LogMessageType.Warning && e.Id == "WebsocketCommandReplayed"));
+            Assert.That(replayLogs, Has.None.Matches<LogEntry>(e => e is not null && e.Id == "WebsocketCommandMissingMessageId"));
 
             // A fresh MessageId still executes normally
             var cmd2 = MakeEncryptedEnvelope("cmd-2");
@@ -511,7 +511,7 @@ namespace Duplicati.UnitTest
             // After disposing the key holder, commands are ignored cleanly without throwing
             clientKey.Dispose();
             var cmd4 = MakeEncryptedEnvelope("cmd-4");
-            Assert.DoesNotThrowAsync(async () =>
+            await Assert.DoesNotThrowAsync(async () =>
                 await KeepRemoteConnection.HandleCommandAsync(cmd4, clientKey, tracker, SendEnvelope, OnCommandAsync));
             Assert.That(receivedRequests.Count, Is.EqualTo(3));
             Assert.That(sentEnvelopes.Count, Is.EqualTo(5));
@@ -574,8 +574,8 @@ namespace Duplicati.UnitTest
             Assert.That(response.Headers!["Content-Type"], Is.EqualTo("text/plain; charset=utf-8"));
             Assert.That(Encoding.UTF8.GetString(Convert.FromBase64String(response.Body!)), Does.Contain("message ID"));
 
-            Assert.That(logEntries, Has.Some.Matches<LogEntry>(e => e.Level == LogMessageType.Warning && e.Id == "WebsocketCommandMissingMessageId"));
-            Assert.That(logEntries, Has.None.Matches<LogEntry>(e => e.Id == "WebsocketCommandReplayed" || e.Id == "WebsocketCommandRefused"));
+            Assert.That(logEntries, Has.Some.Matches<LogEntry>(e => e is not null && e.Level == LogMessageType.Warning && e.Id == "WebsocketCommandMissingMessageId"));
+            Assert.That(logEntries, Has.None.Matches<LogEntry>(e => e is not null && (e.Id == "WebsocketCommandReplayed" || e.Id == "WebsocketCommandRefused")));
         }
 
         [Test]
@@ -725,7 +725,7 @@ namespace Duplicati.UnitTest
 
         [Test]
         [Category("RemoteControl")]
-        public void ClientKeyHolderReleasesRefCountWhenOperationThrows()
+        public async Task ClientKeyHolderReleasesRefCountWhenOperationThrows()
         {
             using var holder = new KeepRemoteConnection.ClientKeyHolder();
             RSA? capturedKey = null;
@@ -760,7 +760,7 @@ namespace Duplicati.UnitTest
             Assert.DoesNotThrow(() => capturedKey2!.ExportRSAPublicKeyPem());
 
             release.Set();
-            Assert.ThrowsAsync<InvalidOperationException>(() => failingOp);
+            await Assert.ThrowsAsync<InvalidOperationException>(() => failingOp);
             Assert.Throws<ObjectDisposedException>(() => capturedKey2!.ExportRSAPublicKeyPem());
         }
 

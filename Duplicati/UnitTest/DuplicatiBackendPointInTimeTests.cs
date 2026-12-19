@@ -70,12 +70,12 @@ public class DuplicatiBackendPointInTimeTests
 
     [Test]
     [Category("Backend")]
-    public void ListInGatewayModeIsRefused()
+    public async Task ListInGatewayModeIsRefused()
     {
         var server = GatewayServer();
         using var backend = CreateBackend(server, PointInTime("7D"));
 
-        var ex = Assert.CatchAsync<UserInformationException>(async () => await ListAsync(backend));
+        var ex = await Assert.CatchAsync<UserInformationException>(async () => await ListAsync(backend));
 
         Assert.AreEqual(DuplicatiBackend.HELP_ID_POINT_IN_TIME_NOT_AVAILABLE, ex!.HelpID);
         Assert.IsFalse(server.Requests.Contains("/list"), "The current state must not be listed");
@@ -83,12 +83,12 @@ public class DuplicatiBackendPointInTimeTests
 
     [Test]
     [Category("Backend")]
-    public void GetInGatewayModeIsRefused()
+    public async Task GetInGatewayModeIsRefused()
     {
         var server = GatewayServer();
         using var backend = CreateBackend(server, PointInTime("7D"));
 
-        var ex = Assert.CatchAsync<UserInformationException>(async () => await backend.GetAsync("file.zip", new MemoryStream(), CancellationToken.None));
+        var ex = await Assert.CatchAsync<UserInformationException>(async () => await backend.GetAsync("file.zip", new MemoryStream(), CancellationToken.None));
 
         Assert.AreEqual(DuplicatiBackend.HELP_ID_POINT_IN_TIME_NOT_AVAILABLE, ex!.HelpID);
         Assert.IsFalse(server.Requests.Any(x => x.StartsWith("/get/")), "The current version must not be downloaded");
@@ -96,14 +96,14 @@ public class DuplicatiBackendPointInTimeTests
 
     [Test]
     [Category("Backend")]
-    public void GatewayModeIsRefusedOnEveryRead()
+    public async Task GatewayModeIsRefusedOnEveryRead()
     {
         // The refusal happens while resolving the mode, which is not cached when refused, so every read fails the same way
         var server = GatewayServer();
         using var backend = CreateBackend(server, PointInTime("7D"));
 
-        Assert.CatchAsync<UserInformationException>(async () => await ListAsync(backend));
-        Assert.CatchAsync<UserInformationException>(async () => await ListAsync(backend));
+        await Assert.CatchAsync<UserInformationException>(async () => await ListAsync(backend));
+        await Assert.CatchAsync<UserInformationException>(async () => await ListAsync(backend));
 
         Assert.AreEqual(2, server.Requests.Count(x => x == "/credentials"));
         Assert.IsFalse(server.Requests.Contains("/list"));
@@ -111,7 +111,7 @@ public class DuplicatiBackendPointInTimeTests
 
     [Test]
     [Category("Backend")]
-    public void WritesAreRefused()
+    public async Task WritesAreRefused()
     {
         var server = GatewayServer();
         using var backend = CreateBackend(server, PointInTime("7D"));
@@ -128,7 +128,7 @@ public class DuplicatiBackendPointInTimeTests
 
         foreach (var (name, write) in writes)
         {
-            var ex = Assert.CatchAsync<UserInformationException>(async () => await write(), name);
+            var ex = await Assert.CatchAsync<UserInformationException>(async () => await write(), name);
             Assert.AreEqual(PointInTimeOptionsHelper.HelpIdDestinationReadOnly, ex!.HelpID, name);
         }
 
@@ -156,13 +156,13 @@ public class DuplicatiBackendPointInTimeTests
     [TestCase(DirectCredentialsWithoutObjectLock, TestName = "DirectModeWithoutObjectLockIsRefused")]
     [TestCase(DirectCredentialsFromOlderServer, TestName = "DirectModeWithoutObjectLockStateIsRefused")]
     [Category("Backend")]
-    public void DirectModeWithoutObjectLockIsRefused(string credentials)
+    public async Task DirectModeWithoutObjectLockIsRefused(string credentials)
     {
         // Older versions only exist on a bucket with object locking, so without it the option cannot be honoured
         var server = new FakeServer().On("/credentials", HttpStatusCode.OK, credentials, "application/json");
         using var backend = CreateBackend(server, PointInTime("7D"));
 
-        var ex = Assert.CatchAsync<UserInformationException>(async () => await backend.EnsureCredentialsAsync(CancellationToken.None));
+        var ex = await Assert.CatchAsync<UserInformationException>(async () => await backend.EnsureCredentialsAsync(CancellationToken.None));
 
         Assert.AreEqual(DuplicatiBackend.HELP_ID_POINT_IN_TIME_NOT_AVAILABLE, ex!.HelpID);
         Assert.IsNull(backend.DirectModeOptions, "No S3 backend must be created");
@@ -188,7 +188,7 @@ public class DuplicatiBackendPointInTimeTests
         using var backend = CreateBackend(server, PointInTime("7D"));
 
         await backend.EnsureCredentialsAsync(CancellationToken.None);
-        var ex = Assert.CatchAsync<UserInformationException>(async () => await backend.DeleteAsync("file.zip", CancellationToken.None));
+        var ex = await Assert.CatchAsync<UserInformationException>(async () => await backend.DeleteAsync("file.zip", CancellationToken.None));
 
         Assert.AreEqual(PointInTimeOptionsHelper.HelpIdDestinationReadOnly, ex!.HelpID);
     }

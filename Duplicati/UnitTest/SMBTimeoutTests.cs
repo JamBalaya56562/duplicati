@@ -93,20 +93,20 @@ public class SMBTimeoutTests : BasicSetupHelper
             new SMBConnectionParameters("server", SMBTransportType.DirectTCPTransport, "share", "folder", null, null, null, null, null, false),
             new TimeoutOptionsHelper.Timeouts(TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1), TimeSpan.FromMinutes(10)));
 
-    private static void AssertTimesOut(Task task)
+    private static async Task AssertTimesOut(Task task)
     {
         Assert.That(Task.WhenAny(task, Task.Delay(Limit)).Result, Is.SameAs(task), "The call that does not return must stop being waited for");
-        Assert.ThrowsAsync<TimeoutException>(() => task);
+        await Assert.ThrowsAsync<TimeoutException>(() => task);
     }
 
     [Test]
     [Category("Utility")]
-    public void WithTimeoutStopsWaitingForAnAction()
+    public async Task WithTimeoutStopsWaitingForAnAction()
     {
         using var release = new ManualResetEventSlim(false);
         try
         {
-            AssertTimesOut(Library.Utility.Utility.WithTimeout(TimeSpan.FromSeconds(1), CancellationToken.None, _ => release.Wait()));
+            await AssertTimesOut(Library.Utility.Utility.WithTimeout(TimeSpan.FromSeconds(1), CancellationToken.None, _ => release.Wait()));
         }
         finally
         {
@@ -116,12 +116,12 @@ public class SMBTimeoutTests : BasicSetupHelper
 
     [Test]
     [Category("Utility")]
-    public void WithTimeoutStopsWaitingForAFunction()
+    public async Task WithTimeoutStopsWaitingForAFunction()
     {
         using var release = new ManualResetEventSlim(false);
         try
         {
-            AssertTimesOut(Library.Utility.Utility.WithTimeout(TimeSpan.FromSeconds(1), CancellationToken.None, _ => { release.Wait(); return 1; }));
+            await AssertTimesOut(Library.Utility.Utility.WithTimeout(TimeSpan.FromSeconds(1), CancellationToken.None, _ => { release.Wait(); return 1; }));
         }
         finally
         {
@@ -131,16 +131,16 @@ public class SMBTimeoutTests : BasicSetupHelper
 
     [Test]
     [Category("Utility")]
-    public void TimedOutConnectionIsNotUsedAgain()
+    public async Task TimedOutConnectionIsNotUsedAgain()
     {
         var store = FileStore.Create(true, out var proxy);
         var connection = Connect(proxy);
         try
         {
-            AssertTimesOut(connection.ListAsync("folder", CancellationToken.None));
+            await AssertTimesOut(connection.ListAsync("folder", CancellationToken.None));
             Assert.That(connection.IsBroken, Is.True);
 
-            Assert.ThrowsAsync<Library.Interface.UserInformationException>(() => connection.ListAsync("folder", CancellationToken.None));
+            await Assert.ThrowsAsync<Library.Interface.UserInformationException>(() => connection.ListAsync("folder", CancellationToken.None));
             Assert.That(store.Opened, Is.EqualTo(1), "The connection must not send another request");
         }
         finally
@@ -151,7 +151,7 @@ public class SMBTimeoutTests : BasicSetupHelper
 
     [Test]
     [Category("Utility")]
-    public void BackendReplacesATimedOutConnection()
+    public async Task BackendReplacesATimedOutConnection()
     {
         var stuck = FileStore.Create(true, out var stuckProxy);
         FileStore.Create(false, out var workingProxy);
@@ -163,7 +163,7 @@ public class SMBTimeoutTests : BasicSetupHelper
         };
         try
         {
-            AssertTimesOut(backend.ListAsync(CancellationToken.None).ToListAsync().AsTask());
+            await AssertTimesOut(backend.ListAsync(CancellationToken.None).ToListAsync().AsTask());
 
             var files = backend.ListAsync(CancellationToken.None).ToListAsync().AsTask().Result;
             Assert.That(files.Select(x => x.Name), Is.EqualTo(new[] { "file" }));

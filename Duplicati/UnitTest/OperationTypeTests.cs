@@ -32,7 +32,6 @@ using Duplicati.Server.Serialization;
 using Duplicati.Server.Serialization.Interface;
 using NUnit.Framework;
 using Assert = NUnit.Framework.Legacy.ClassicAssert;
-using StringAssert = NUnit.Framework.Legacy.StringAssert;
 
 namespace Duplicati.UnitTest;
 

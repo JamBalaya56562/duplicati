@@ -117,7 +117,7 @@ namespace Duplicati.UnitTest
         {
             using var backend = new MemoryBackend(deletesToFail: 1);
 
-            Assert.ThrowsAsync<TestAfterConnectException>(() => backend.TestAsync(true, CancellationToken.None));
+            await Assert.ThrowsAsync<TestAfterConnectException>(() => backend.TestAsync(true, CancellationToken.None));
             await backend.TestAsync(true, CancellationToken.None);
 
             Assert.AreEqual(1, backend.Files.Count, "The failed test should leave its file");

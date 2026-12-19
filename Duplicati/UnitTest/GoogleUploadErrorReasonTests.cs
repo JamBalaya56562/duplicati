@@ -33,7 +33,6 @@ using Duplicati.Library.Interface;
 using Duplicati.Library.Utility;
 using NUnit.Framework;
 using Assert = NUnit.Framework.Legacy.ClassicAssert;
-using StringAssert = NUnit.Framework.Legacy.StringAssert;
 
 #nullable enable
 
@@ -180,13 +179,13 @@ public class GoogleUploadErrorReasonTests
     /// </summary>
     [Test]
     [Category("Backend")]
-    public void RefusedChunkNamesTheGoogleReason()
+    public async Task RefusedChunkNamesTheGoogleReason()
     {
         var handler = new StubHandler(HttpStatusCode.Forbidden, PermissionBody);
         using var backend = Create(handler);
 
         using var stream = new MemoryStream(new byte[1000]);
-        var ex = Assert.CatchAsync(async () => await backend.PutAsync("uploaded.txt", stream, CancellationToken.None));
+        var ex = await Assert.CatchAsync(async () => await backend.PutAsync("uploaded.txt", stream, CancellationToken.None));
 
         StringAssert.Contains("insufficientFilePermissions", ex!.Message);
         Assert.IsInstanceOf<HttpRequestException>(ex);

@@ -90,12 +90,12 @@ public class SharePointSliceUploadTimeoutTests : BasicSetupHelper
         }
     }
 
-    private static void AssertTimesOut(Upload upload, Task task)
+    private static async Task AssertTimesOut(Upload upload, Task task)
     {
         try
         {
             Assert.That(Task.WhenAny(task, Task.Delay(Limit)).Result, Is.SameAs(task), "The upload must stop when nothing moves for the read-write timeout");
-            Assert.ThrowsAsync<TimeoutException>(() => task);
+            await Assert.ThrowsAsync<TimeoutException>(() => task);
             Assert.That(upload.Backend.GetSpClientContextAsync(false, CancellationToken.None).Result, Is.SameAs(upload.Next), "The context whose query timed out must not be used again");
         }
         finally
@@ -106,16 +106,16 @@ public class SharePointSliceUploadTimeoutTests : BasicSetupHelper
 
     [Test]
     [Category("Utility")]
-    public void ChunkThatIsNotSentTimesOut()
+    public async Task ChunkThatIsNotSentTimesOut()
     {
         var upload = new Upload();
         upload.Context.Query = () => upload.Release.Task;
-        AssertTimesOut(upload, upload.Start());
+        await AssertTimesOut(upload, upload.Start());
     }
 
     [Test]
     [Category("Utility")]
-    public void ChunkWithoutAnAnswerTimesOut()
+    public async Task ChunkWithoutAnAnswerTimesOut()
     {
         var upload = new Upload();
         upload.Context.Query = async () =>
@@ -123,7 +123,7 @@ public class SharePointSliceUploadTimeoutTests : BasicSetupHelper
             await upload.Chunk!.CopyToAsync(Stream.Null);
             await upload.Release.Task;
         };
-        AssertTimesOut(upload, upload.Start());
+        await AssertTimesOut(upload, upload.Start());
     }
 
     [Test]

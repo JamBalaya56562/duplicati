@@ -176,14 +176,14 @@ public class PartitionReadStreamTests
     }
 
     [Test]
-    public void ReadAsync_OnCancellationOrIOError_DoesNotAdvancePosition()
+    public async Task ReadAsync_OnCancellationOrIOError_DoesNotAdvancePosition()
     {
         var diskData = CreateSequentialDisk(512);
         var ioDisk = new ShortReadFakeRawDisk(diskData, exceptionOnRead: new IOException("simulated read failure"));
         using (var stream = new PartitionReadStream(ioDisk, 0, 100))
         {
             stream.Seek(12, SeekOrigin.Begin);
-            Assert.ThrowsAsync<IOException>(async () =>
+            await Assert.ThrowsAsync<IOException>(async () =>
             {
                 var read = await stream.ReadAsync(new byte[16], 0, 16, CancellationToken.None);
                 Assert.Fail($"Expected IOException, got {read} bytes.");
@@ -197,7 +197,7 @@ public class PartitionReadStreamTests
             stream.Seek(20, SeekOrigin.Begin);
             using var cts = new CancellationTokenSource();
             cts.Cancel();
-            Assert.ThrowsAsync<OperationCanceledException>(async () =>
+            await Assert.ThrowsAsync<OperationCanceledException>(async () =>
             {
                 var read = await stream.ReadAsync(new byte[16], 0, 16, cts.Token);
                 Assert.Fail($"Expected OperationCanceledException, got {read} bytes.");

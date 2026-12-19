@@ -61,9 +61,9 @@ public class UnixPassProviderTests : BasicSetupHelper
 
     [Test]
     [Category("Targeted")]
-    public void AnExitCodeIsReportedWithTheMessage()
+    public async Task AnExitCodeIsReportedWithTheMessage()
     {
-        var ex = Assert.ThrowsAsync<UserInformationException>(() => ResolveAsync(2));
+        var ex = await Assert.ThrowsAsync<UserInformationException>(() => ResolveAsync(2));
         Assert.That(ex!.Message, Does.Contain("exit code 2").And.Contain("a message"));
     }
 }

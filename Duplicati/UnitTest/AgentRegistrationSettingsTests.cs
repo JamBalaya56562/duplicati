@@ -160,7 +160,7 @@ public class AgentRegistrationSettingsTests
         // 4. Cancellation propagates without clearing pending settings
         using var cts = new CancellationTokenSource();
         cts.Cancel();
-        Assert.CatchAsync<OperationCanceledException>(async () =>
+        await Assert.CatchAsync<OperationCanceledException>(async () =>
             await Agent.Program.ApplyPendingSettingsAsync(
                 Settings.Load(settingsPath, null),
                 null,

@@ -34,7 +34,7 @@ namespace Duplicati.UnitTest
             var testopts = TestOptions.Expand(new { prevent_empty_source = true });
 
             using var controller = new Library.Main.Controller("file://" + TARGETFOLDER, testopts, null);
-            var ex = Assert.ThrowsAsync<UserInformationException>(() => controller.BackupAsync(new[] { DATAFOLDER }));
+            var ex = await Assert.ThrowsAsync<UserInformationException>(() => controller.BackupAsync(new[] { DATAFOLDER }));
             Assert.That(ex!.HelpID, Is.EqualTo("SourceFolderEmpty"));
         }
 

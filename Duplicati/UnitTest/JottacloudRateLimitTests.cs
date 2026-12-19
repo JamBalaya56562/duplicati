@@ -129,12 +129,12 @@ public class JottacloudRateLimitTests
     }
 
     [Test]
-    public void ATooManyRequestsAnswerIsReportedAsARateLimit()
+    public async Task ATooManyRequestsAnswerIsReportedAsARateLimit()
     {
         var handler = new RateLimitingHandler(NewAccount(), 1, HttpStatusCode.TooManyRequests, new RetryConditionHeaderValue(TimeSpan.FromSeconds(1)));
         using var backend = CreateBackend(handler);
 
-        var ex = Assert.ThrowsAsync<HttpRequestException>(() => ListAll(backend, CancellationToken.None));
+        var ex = await Assert.ThrowsAsync<HttpRequestException>(() => ListAll(backend, CancellationToken.None));
 
         Assert.That(ex!.StatusCode, Is.EqualTo(HttpStatusCode.TooManyRequests));
         var rateLimit = ExceptionExtensions.FindRateLimit(ex);
@@ -143,25 +143,25 @@ public class JottacloudRateLimitTests
     }
 
     [Test]
-    public void ARateLimitedUploadIsReportedAsARateLimit()
+    public async Task ARateLimitedUploadIsReportedAsARateLimit()
     {
         var handler = new RateLimitingHandler(NewAccount(), 1, HttpStatusCode.TooManyRequests, null);
         using var backend = CreateBackend(handler);
         using var content = new MemoryStream(new byte[] { 1, 2, 3 });
 
-        var ex = Assert.ThrowsAsync<HttpRequestException>(() => backend.PutAsync(RemoteName, content, CancellationToken.None));
+        var ex = await Assert.ThrowsAsync<HttpRequestException>(() => backend.PutAsync(RemoteName, content, CancellationToken.None));
 
         Assert.That(ex!.StatusCode, Is.EqualTo(HttpStatusCode.TooManyRequests));
         Assert.That(ExceptionExtensions.FindRateLimit(ex), Is.Not.Null);
     }
 
     [Test]
-    public void AServiceUnavailableAnswerWithoutRetryAfterIsNotARateLimit()
+    public async Task AServiceUnavailableAnswerWithoutRetryAfterIsNotARateLimit()
     {
         var handler = new RateLimitingHandler(NewAccount(), 1, HttpStatusCode.ServiceUnavailable, null);
         using var backend = CreateBackend(handler);
 
-        var ex = Assert.ThrowsAsync<HttpRequestException>(() => ListAll(backend, CancellationToken.None));
+        var ex = await Assert.ThrowsAsync<HttpRequestException>(() => ListAll(backend, CancellationToken.None));
 
         Assert.That(ex!.StatusCode, Is.EqualTo(HttpStatusCode.ServiceUnavailable));
         Assert.That(ExceptionExtensions.FindRateLimit(ex), Is.Null);
@@ -174,7 +174,7 @@ public class JottacloudRateLimitTests
         var handler = new RateLimitingHandler(NewAccount(), 1, HttpStatusCode.TooManyRequests, new RetryConditionHeaderValue(delay));
 
         using (var backend = CreateBackend(handler))
-            Assert.ThrowsAsync<HttpRequestException>(() => ListAll(backend, CancellationToken.None));
+            await Assert.ThrowsAsync<HttpRequestException>(() => ListAll(backend, CancellationToken.None));
 
         // A new instance for the same account, as the retry of an operation gets
         using (var backend = CreateBackend(handler))
@@ -185,16 +185,16 @@ public class JottacloudRateLimitTests
     }
 
     [Test]
-    public void ARateLimitWithoutRetryAfterHoldsBackTheNextRequest()
+    public async Task ARateLimitWithoutRetryAfterHoldsBackTheNextRequest()
     {
         var handler = new RateLimitingHandler(NewAccount(), 1, HttpStatusCode.TooManyRequests, null);
         using var backend = CreateBackend(handler);
 
-        Assert.ThrowsAsync<HttpRequestException>(() => ListAll(backend, CancellationToken.None));
+        await Assert.ThrowsAsync<HttpRequestException>(() => ListAll(backend, CancellationToken.None));
 
         // The default wait is a minute, so the next request is still held back when the call gives up
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(1));
-        Assert.CatchAsync<OperationCanceledException>(() => ListAll(backend, cts.Token));
+        await Assert.CatchAsync<OperationCanceledException>(() => ListAll(backend, cts.Token));
         Assert.That(handler.SentAt, Has.Count.EqualTo(1));
     }
 

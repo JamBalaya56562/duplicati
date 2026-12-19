@@ -844,7 +844,7 @@ namespace Duplicati.UnitTest
 
         [Test]
         [Category("Border")]
-        public void OutputOfFailedRequiredScriptIsReported()
+        public async Task OutputOfFailedRequiredScriptIsReported()
         {
             var options = new Dictionary<string, string>(this.TestOptions)
             {
@@ -855,7 +855,7 @@ namespace Duplicati.UnitTest
             using (Library.Logging.Log.StartScope(entry => log.Enqueue(entry.FormattedMessage)))
             using (var c = new Controller("file://" + this.TARGETFOLDER, options, null))
             {
-                var ex = Assert.CatchAsync<UserInformationException>(async () => await c.BackupAsync(new[] { this.DATAFOLDER }));
+                var ex = await Assert.CatchAsync<UserInformationException>(async () => await c.BackupAsync(new[] { this.DATAFOLDER }));
                 Assert.AreEqual("RunScriptInvalidExitCode", ex.HelpID);
                 Assert.That(ex.Message, Does.Contain("network is down"));
             }

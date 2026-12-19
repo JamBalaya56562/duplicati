@@ -325,12 +325,12 @@ namespace Duplicati.UnitTest
         {
             var redacted = await BackupAndCollectLogEntriesAsync(ReportLogContent.RedactedMessage);
             Assert.That(redacted, Is.Not.Empty);
-            Assert.That(redacted, Has.All.Matches<ReportLogEntry>(e => e.RedactedMessage != null && e.Message == null && e.ReducedMessage == null));
+            Assert.That(redacted, Has.All.Matches<ReportLogEntry>(e => e is not null && e.RedactedMessage != null && e.Message == null && e.ReducedMessage == null));
 
             RecordingReportModule.Reset();
             var none = await BackupAndCollectLogEntriesAsync(ReportLogContent.None);
             Assert.That(none, Is.Not.Empty);
-            Assert.That(none, Has.All.Matches<ReportLogEntry>(e => e.RedactedMessage == null && e.Message == null && e.ReducedMessage == null && e.Exception == null));
+            Assert.That(none, Has.All.Matches<ReportLogEntry>(e => e is not null && e.RedactedMessage == null && e.Message == null && e.ReducedMessage == null && e.Exception == null));
         }
 
         [Test]
@@ -381,7 +381,7 @@ namespace Duplicati.UnitTest
 
         [Test]
         [Category("ReportModule")]
-        public void ReportModuleReceivesFailureFromOptionValidation()
+        public async Task ReportModuleReceivesFailureFromOptionValidation()
         {
             File.WriteAllText(Path.Combine(this.DATAFOLDER, "invalid-options.txt"), "content");
 
@@ -394,7 +394,7 @@ namespace Duplicati.UnitTest
             };
 
             using (var c = new Controller("file://" + this.TARGETFOLDER, backupOptions, null))
-                Assert.ThrowsAsync<UserInformationException>(() => c.BackupAsync(new[] { this.DATAFOLDER }));
+                await Assert.ThrowsAsync<UserInformationException>(() => c.BackupAsync(new[] { this.DATAFOLDER }));
 
             Assert.AreEqual(1, RecordingReportModule.StartCalls, "OnOperationStartedAsync should be invoked once");
             Assert.AreEqual(1, RecordingReportModule.CompleteCalls, "OnOperationCompletedAsync should be invoked once");

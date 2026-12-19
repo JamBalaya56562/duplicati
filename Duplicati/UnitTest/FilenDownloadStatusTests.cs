@@ -129,7 +129,7 @@ public class FilenDownloadStatusTests
         using var client = await CreateClientAsync(handler);
         using var target = new MemoryStream();
 
-        var ex = Assert.CatchAsync<HttpRequestException>(async () =>
+        var ex = await Assert.CatchAsync<HttpRequestException>(async () =>
             await client.DownloadAndDecryptToStreamAsync(CreateEntry(1024), target, CancellationToken.None));
 
         Assert.AreEqual(HttpStatusCode.ServiceUnavailable, ex!.StatusCode);
@@ -146,7 +146,7 @@ public class FilenDownloadStatusTests
         using var client = await CreateClientAsync(handler);
         using var target = new MemoryStream();
 
-        var ex = Assert.CatchAsync<HttpRequestException>(async () =>
+        var ex = await Assert.CatchAsync<HttpRequestException>(async () =>
             await client.DownloadAndDecryptToStreamAsync(CreateEntry(1024), target, CancellationToken.None));
 
         Assert.AreEqual(HttpStatusCode.BadGateway, ex!.StatusCode);

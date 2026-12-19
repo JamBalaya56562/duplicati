@@ -118,12 +118,12 @@ public class OpenStackDeleteTests
     /// </summary>
     [Test]
     [Category("Backend")]
-    public void ADeleteOfAFileThatIsGoneIsReportedAsMissing()
+    public async Task ADeleteOfAFileThatIsGoneIsReportedAsMissing()
     {
         var (backend, _) = Create(_ => Status(HttpStatusCode.NotFound));
         using var _b = backend;
 
-        Assert.CatchAsync<FileMissingException>(async () =>
+        await Assert.CatchAsync<FileMissingException>(async () =>
             await backend.DeleteAsync(RemoteName, CancellationToken.None));
     }
 
@@ -133,12 +133,12 @@ public class OpenStackDeleteTests
     /// </summary>
     [Test]
     [Category("Backend")]
-    public void ADeleteThatFailsForAnotherReasonIsNotReportedAsMissing()
+    public async Task ADeleteThatFailsForAnotherReasonIsNotReportedAsMissing()
     {
         var (backend, _) = Create(_ => Status(HttpStatusCode.InternalServerError));
         using var _b = backend;
 
-        var ex = Assert.CatchAsync(async () =>
+        var ex = await Assert.CatchAsync(async () =>
             await backend.DeleteAsync(RemoteName, CancellationToken.None));
 
         Assert.IsNotInstanceOf<FileMissingException>(ex);
@@ -149,12 +149,12 @@ public class OpenStackDeleteTests
     /// </summary>
     [Test]
     [Category("Backend")]
-    public void ASuccessfulDeleteDoesNotThrow()
+    public async Task ASuccessfulDeleteDoesNotThrow()
     {
         var (backend, _) = Create(_ => Status(HttpStatusCode.NoContent));
         using var _b = backend;
 
-        Assert.DoesNotThrowAsync(async () =>
+        await Assert.DoesNotThrowAsync(async () =>
             await backend.DeleteAsync(RemoteName, CancellationToken.None));
     }
 

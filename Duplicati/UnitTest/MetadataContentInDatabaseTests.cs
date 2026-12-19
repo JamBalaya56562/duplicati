@@ -218,7 +218,7 @@ public class MetadataContentInDatabaseTests : BasicSetupHelper
     }
 
     [Test]
-    public void Backup_DoesNotAutoEnableMetadataStorage_WhenOptionExplicitlyDisabled()
+    public async Task Backup_DoesNotAutoEnableMetadataStorage_WhenOptionExplicitlyDisabled()
     {
         Library.DynamicLoader.SourceProviderLoader.AddSourceProvider(new MetadataRequiringSourceProvider());
 
@@ -231,7 +231,7 @@ public class MetadataContentInDatabaseTests : BasicSetupHelper
         // The user has explicitly set the option, so it is not overridden,
         // and the source provider refuses to load
         using (var c = new Controller("file://" + this.TARGETFOLDER, options, null))
-            Assert.ThrowsAsync<UserInformationException>(async () => await c.BackupAsync(["@/testremote|test-metadata-requiring://source"]));
+            await Assert.ThrowsAsync<UserInformationException>(async () => await c.BackupAsync(["@/testremote|test-metadata-requiring://source"]));
     }
 
     [Test]

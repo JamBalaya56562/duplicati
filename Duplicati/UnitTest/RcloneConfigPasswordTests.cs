@@ -144,7 +144,7 @@ public class RcloneConfigPasswordTests
     /// (#7974: the connection test waited minutes for an encrypted configuration without its password)
     /// </summary>
     [Test]
-    public void AQuestionOfRcloneEndsAtOnce()
+    public async Task AQuestionOfRcloneEndsAtOnce()
     {
         var options = new Dictionary<string, string?>
         {
@@ -154,7 +154,7 @@ public class RcloneConfigPasswordTests
         var backend = new Rclone("rclone://remote/backup", options);
 
         var stopwatch = System.Diagnostics.Stopwatch.StartNew();
-        var ex = Assert.CatchAsync(async () =>
+        var ex = await Assert.CatchAsync(async () =>
         {
             await foreach (var _ in backend.ListAsync(CancellationToken.None))
             { }

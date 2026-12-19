@@ -30,7 +30,6 @@ using Duplicati.Library.SourceProvider.DiskImage.Filesystem;
 using Duplicati.Library.SourceProvider.DiskImage.Filesystem.Ext;
 using NUnit.Framework;
 using Assert = NUnit.Framework.Legacy.ClassicAssert;
-using CollectionAssert = NUnit.Framework.Legacy.CollectionAssert;
 
 #nullable enable
 
@@ -351,11 +350,11 @@ public class ExtImageBrowserTests
         Assert.IsNull(await TryFindAsync(browser, "deleted"));
         foreach (var number in new[] { deleted, 0, -1, long.MaxValue })
         {
-            NUnit.Framework.Assert.ThrowsAsync<FileNotFoundException>(() => ReadAsync(browser, number));
+            await NUnit.Framework.Assert.ThrowsAsync<FileNotFoundException>(() => ReadAsync(browser, number));
             Assert.IsEmpty(await browser.ListFolderAsync(number, CancellationToken.None));
         }
         Assert.IsEmpty(await browser.ListFolderAsync((await FindAsync(browser, "kept")).RecordNumber, CancellationToken.None), "A file is not a folder");
-        NUnit.Framework.Assert.ThrowsAsync<InvalidOperationException>(() => ReadAsync(browser, browser.RootRecord));
+        await NUnit.Framework.Assert.ThrowsAsync<InvalidOperationException>(() => ReadAsync(browser, browser.RootRecord));
     }
 
     [Test]
@@ -371,8 +370,8 @@ public class ExtImageBrowserTests
         var (browser, _) = await OpenAsync(MiB);
         var folder = await FindAsync(browser, "sub");
         var file = await FindAsync(browser, "file");
-        NUnit.Framework.Assert.ThrowsAsync<NotSupportedException>(() => browser.ListFolderAsync(folder.RecordNumber, CancellationToken.None));
-        NUnit.Framework.Assert.ThrowsAsync<NotSupportedException>(() => ReadAsync(browser, file.RecordNumber));
+        await NUnit.Framework.Assert.ThrowsAsync<NotSupportedException>(() => browser.ListFolderAsync(folder.RecordNumber, CancellationToken.None));
+        await NUnit.Framework.Assert.ThrowsAsync<NotSupportedException>(() => ReadAsync(browser, file.RecordNumber));
     }
 
     [Test]
@@ -390,7 +389,7 @@ public class ExtImageBrowserTests
             // The generation of the tree has no meaning for reading
             Assert.AreEqual(5000, (await ReadAsync(browser, file.RecordNumber)).Length);
         else
-            NUnit.Framework.Assert.ThrowsAsync<InvalidDataException>(() => ReadAsync(browser, file.RecordNumber));
+            await NUnit.Framework.Assert.ThrowsAsync<InvalidDataException>(() => ReadAsync(browser, file.RecordNumber));
     }
 
     [Test]
@@ -406,10 +405,10 @@ public class ExtImageBrowserTests
     }
 
     [Test]
-    public void OtherDataIsRefused()
+    public async Task OtherDataIsRefused()
     {
         File.WriteAllBytes(ImagePath, new byte[4 * MiB]);
-        NUnit.Framework.Assert.ThrowsAsync<InvalidDataException>(() => OpenAsync(MiB));
-        NUnit.Framework.Assert.ThrowsAsync<InvalidOperationException>(() => new ExtImageBrowser(new FileBlockSource(ImagePath, MiB), new FileBlockSource(ImagePath, MiB), MiB).ListFolderAsync(2, CancellationToken.None));
+        await NUnit.Framework.Assert.ThrowsAsync<InvalidDataException>(() => OpenAsync(MiB));
+        await NUnit.Framework.Assert.ThrowsAsync<InvalidOperationException>(() => new ExtImageBrowser(new FileBlockSource(ImagePath, MiB), new FileBlockSource(ImagePath, MiB), MiB).ListFolderAsync(2, CancellationToken.None));
     }
 }

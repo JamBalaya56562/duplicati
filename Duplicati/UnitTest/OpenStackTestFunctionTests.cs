@@ -163,13 +163,13 @@ public class OpenStackTestFunctionTests
 
     [Test]
     [Category("Backend")]
-    public void TestReportsMissingFolderWhenTheListingIsEmpty()
+    public async Task TestReportsMissingFolderWhenTheListingIsEmpty()
     {
         // Swift returns success for a listing of a missing folder, so the
         // test function must report the folder as missing itself
         using var backend = new OpenStackStorage($"openstack://{Container}/folder", Options(), new StubHandler([]));
 
-        Assert.ThrowsAsync<FolderMissingException>(() => backend.TestAsync(false, CancellationToken.None));
+        await Assert.ThrowsAsync<FolderMissingException>(() => backend.TestAsync(false, CancellationToken.None));
     }
 
     [Test]
@@ -205,13 +205,13 @@ public class OpenStackTestFunctionTests
 
     [Test]
     [Category("Backend")]
-    public void TestReportsMissingFolderInReadWriteMode()
+    public async Task TestReportsMissingFolderInReadWriteMode()
     {
         // The write test succeeds because Swift creates folders implicitly,
         // so the folder check must run after the write test as well
         using var backend = new OpenStackStorage($"openstack://{Container}/folder", Options(), new StubHandler([]));
 
-        Assert.ThrowsAsync<FolderMissingException>(() => backend.TestAsync(true, CancellationToken.None));
+        await Assert.ThrowsAsync<FolderMissingException>(() => backend.TestAsync(true, CancellationToken.None));
     }
 
     [Test]

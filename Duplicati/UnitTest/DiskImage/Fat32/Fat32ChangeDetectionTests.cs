@@ -180,7 +180,7 @@ public class Fat32ChangeDetectionTests
         {
             if (entry is FileSourceEntry file)
             {
-                NUnit.Framework.Legacy.StringAssert.Contains("fs_FAT32", file.Path, "The partition should be parsed as FAT32");
+                NUnit.Framework.StringAssert.Contains("fs_FAT32", file.Path, "The partition should be parsed as FAT32");
                 using var stream = await file.OpenRead(CancellationToken.None);
                 using var content = new MemoryStream();
                 await stream.CopyToAsync(content);
@@ -228,7 +228,7 @@ public class Fat32ChangeDetectionTests
             image.WriteEntry(BootDirectory, 0, "BOOTX64 EFI", false, NewLoader, 12 * ClusterSize, new DateTime(2026, 12, 1));
         });
 
-        NUnit.Framework.Legacy.CollectionAssert.IsEmpty(missed, "Every changed block must get a new timestamp");
+        NUnit.Framework.CollectionAssert.IsEmpty(missed, "Every changed block must get a new timestamp");
     }
 
     [TestCase(PartitionType.EFI)]
@@ -242,7 +242,7 @@ public class Fat32ChangeDetectionTests
             image.WriteEntry(BootDirectory, 0, "BOOTX64 EFI", false, Loader, 10 * ClusterSize, new DateTime(2025, 9, 1));
         });
 
-        NUnit.Framework.Legacy.CollectionAssert.IsEmpty(missed, "Every changed block must get a new timestamp");
+        NUnit.Framework.CollectionAssert.IsEmpty(missed, "Every changed block must get a new timestamp");
     }
 
     [Test]
@@ -261,8 +261,8 @@ public class Fat32ChangeDetectionTests
             image.WriteEntry(BootDirectory, 2, "FIRST   TXT", false, BoundaryFile, ClusterSize, new DateTime(2025, 9, 1));
         });
 
-        NUnit.Framework.Legacy.CollectionAssert.IsEmpty(missed, "Every changed block must get a new timestamp");
-        NUnit.Framework.Legacy.CollectionAssert.IsSubsetOf(new long[] { 29 * MiB, 30 * MiB }, read);
+        NUnit.Framework.CollectionAssert.IsEmpty(missed, "Every changed block must get a new timestamp");
+        NUnit.Framework.CollectionAssert.IsSubsetOf(new long[] { 29 * MiB, 30 * MiB }, read);
     }
 
     [Test]
@@ -275,8 +275,8 @@ public class Fat32ChangeDetectionTests
             image.Data[Fat32Image.Offset(BootDirectory)] = 0xE5;
         });
 
-        NUnit.Framework.Legacy.CollectionAssert.IsEmpty(missed, "Every changed block must get a new timestamp");
-        NUnit.Framework.Legacy.CollectionAssert.Contains(read, 4L * MiB, "The block with the directory changed");
+        NUnit.Framework.CollectionAssert.IsEmpty(missed, "Every changed block must get a new timestamp");
+        NUnit.Framework.CollectionAssert.Contains(read, 4L * MiB, "The block with the directory changed");
     }
 
     [Test]
@@ -284,8 +284,8 @@ public class Fat32ChangeDetectionTests
     {
         var (missed, read) = await CompareBackupsAsync(CreatePartition(), PartitionType.EFI, _ => { });
 
-        NUnit.Framework.Legacy.CollectionAssert.IsEmpty(missed);
-        NUnit.Framework.Legacy.CollectionAssert.AreEqual(new long[] { 0, 4 * MiB, 5 * MiB, 9 * MiB, 10 * MiB }, read, "Only the blocks in use are read again");
+        NUnit.Framework.CollectionAssert.IsEmpty(missed);
+        NUnit.Framework.CollectionAssert.AreEqual(new long[] { 0, 4 * MiB, 5 * MiB, 9 * MiB, 10 * MiB }, read, "Only the blocks in use are read again");
     }
 
     [Test]
@@ -298,8 +298,8 @@ public class Fat32ChangeDetectionTests
             image.WriteEntry(BootDirectory, 2, "NEW     TXT", false, NewLoader, 3 * ClusterSize, new DateTime(2024, 1, 1));
         });
 
-        NUnit.Framework.Legacy.CollectionAssert.IsEmpty(missed);
-        NUnit.Framework.Legacy.CollectionAssert.AreEqual(new long[] { 0, 4 * MiB, 5 * MiB, 19 * MiB, 20 * MiB }, read, "The block with the unchanged files is not read again");
+        NUnit.Framework.CollectionAssert.IsEmpty(missed);
+        NUnit.Framework.CollectionAssert.AreEqual(new long[] { 0, 4 * MiB, 5 * MiB, 19 * MiB, 20 * MiB }, read, "The block with the unchanged files is not read again");
     }
 
     [Test]

@@ -170,7 +170,7 @@ public class LoginAttemptThrottleTests
 
             // Cancelled if it waits for the lock after all, so a failure does not hang the test
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-            Assert.ThrowsAsync<TooManyRequestsException>(() => throttle.VerifyAsync(() => true, cts.Token));
+            await Assert.ThrowsAsync<TooManyRequestsException>(() => throttle.VerifyAsync(() => true, cts.Token));
         }
         finally
         {
@@ -191,10 +191,10 @@ public class LoginAttemptThrottleTests
         Assert.IsFalse(await throttle.VerifyAsync(() => false, CancellationToken.None));
 
         using var cts = new CancellationTokenSource(TimeSpan.FromMilliseconds(100));
-        Assert.CatchAsync<OperationCanceledException>(() => throttle.VerifyAsync(() => true, cts.Token));
+        await Assert.CatchAsync<OperationCanceledException>(() => throttle.VerifyAsync(() => true, cts.Token));
 
         // The slot must be free again, so this is delayed rather than rejected
         using var cts2 = new CancellationTokenSource(TimeSpan.FromMilliseconds(100));
-        Assert.CatchAsync<OperationCanceledException>(() => throttle.VerifyAsync(() => true, cts2.Token));
+        await Assert.CatchAsync<OperationCanceledException>(() => throttle.VerifyAsync(() => true, cts2.Token));
     }
 }

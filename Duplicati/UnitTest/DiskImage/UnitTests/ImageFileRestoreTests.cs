@@ -18,8 +18,6 @@ using DotNet.Testcontainers.Containers;
 using DotNet.Testcontainers.Images;
 using NUnit.Framework;
 using Assert = NUnit.Framework.Legacy.ClassicAssert;
-using CollectionAssert = NUnit.Framework.Legacy.CollectionAssert;
-using StringAssert = NUnit.Framework.Legacy.StringAssert;
 
 namespace Duplicati.UnitTest.DiskImage.UnitTests;
 
@@ -256,8 +254,8 @@ public class ImageFileRestoreTests
             await disk.WriteBytesAsync(5 * MiB + 3, new byte[] { 9, 9, 9 }, CancellationToken.None);
             CollectionAssert.AreEqual(new byte[] { 0, 9, 9, 9, 0 }, await ReadAsync(disk, 5 * MiB + 2, 5));
 
-            Assert.ThrowsAsync<InvalidOperationException>(() => disk.WriteBytesAsync(8 * MiB - 2, new byte[4], CancellationToken.None));
-            Assert.ThrowsAsync<InvalidOperationException>(() => disk.ReadBytesAsync(8 * MiB - 2, new byte[4], CancellationToken.None));
+            await Assert.ThrowsAsync<InvalidOperationException>(() => disk.WriteBytesAsync(8 * MiB - 2, new byte[4], CancellationToken.None));
+            await Assert.ThrowsAsync<InvalidOperationException>(() => disk.ReadBytesAsync(8 * MiB - 2, new byte[4], CancellationToken.None));
 
             // The sector size cannot change once data has been written
             var changed = Assert.Throws<UserInformationException>(() => disk.ApplyGeometry(8 * MiB, 512));
@@ -371,9 +369,9 @@ public class ImageFileRestoreTests
 
         using (var provider = new ImageFileRestoreProvider($"diskimage-file://{imagePath}", Options(overwrite: false)))
         {
-            var ex = Assert.ThrowsAsync<UserInformationException>(() => provider.Initialize(CancellationToken.None));
+            var ex = await Assert.ThrowsAsync<UserInformationException>(() => provider.Initialize(CancellationToken.None));
             Assert.AreEqual("DiskImageFileExists", ex!.HelpID);
-            ex = Assert.ThrowsAsync<UserInformationException>(() => provider.Test(CancellationToken.None));
+            ex = await Assert.ThrowsAsync<UserInformationException>(() => provider.Test(CancellationToken.None));
             Assert.AreEqual("DiskImageFileExists", ex!.HelpID);
         }
 
@@ -391,7 +389,7 @@ public class ImageFileRestoreTests
 
         await using var inUse = new FileStream(imagePath, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
         using var provider = new ImageFileRestoreProvider($"diskimage-file://{imagePath}", Options(overwrite: true));
-        var ex = Assert.ThrowsAsync<UserInformationException>(() => provider.Initialize(CancellationToken.None));
+        var ex = await Assert.ThrowsAsync<UserInformationException>(() => provider.Initialize(CancellationToken.None));
         Assert.AreEqual("DiskImageFileInUse", ex!.HelpID);
     }
 
@@ -410,7 +408,7 @@ public class ImageFileRestoreTests
         await File.WriteAllTextAsync(imagePath, "other");
         await using (var inUse = new FileStream(imagePath, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
         {
-            var ex = Assert.ThrowsAsync<UserInformationException>(() => provider.Finalize(null, true, CancellationToken.None));
+            var ex = await Assert.ThrowsAsync<UserInformationException>(() => provider.Finalize(null, true, CancellationToken.None));
             Assert.AreEqual("DiskImageFileInUse", ex!.HelpID);
         }
 
@@ -438,9 +436,9 @@ public class ImageFileRestoreTests
     {
         var imagePath = Path.Combine(_folder, "missing", "disk.img");
         using var provider = new ImageFileRestoreProvider($"diskimage-file://{imagePath}", Options(overwrite: false));
-        var ex = Assert.ThrowsAsync<UserInformationException>(() => provider.Initialize(CancellationToken.None));
+        var ex = await Assert.ThrowsAsync<UserInformationException>(() => provider.Initialize(CancellationToken.None));
         Assert.AreEqual("DiskImageFileFolderMissing", ex!.HelpID);
-        ex = Assert.ThrowsAsync<UserInformationException>(() => provider.Test(CancellationToken.None));
+        ex = await Assert.ThrowsAsync<UserInformationException>(() => provider.Test(CancellationToken.None));
         Assert.AreEqual("DiskImageFileFolderMissing", ex!.HelpID);
         await Task.CompletedTask;
     }
@@ -531,7 +529,7 @@ public class ImageFileRestoreTests
     {
         var imagePath = Path.Combine(_folder, "disk.img");
         using var provider = new ImageFileRestoreProvider($"diskimage-file://{imagePath}/part_GPT_1", Options(overwrite: false));
-        var ex = Assert.ThrowsAsync<UserInformationException>(() => provider.Initialize(CancellationToken.None));
+        var ex = await Assert.ThrowsAsync<UserInformationException>(() => provider.Initialize(CancellationToken.None));
         Assert.AreEqual("DiskImageFileNotFound", ex!.HelpID);
         await Task.CompletedTask;
     }
@@ -885,7 +883,7 @@ public class ImageFileRestoreTests
         await File.WriteAllBytesAsync(imagePath, file);
 
         using var disk = new ImageFile(imagePath, imagePath, createNew: false, sparse: true, format: null);
-        var ex = Assert.ThrowsAsync<UserInformationException>(async () => await disk.InitializeAsync(true, CancellationToken.None));
+        var ex = await Assert.ThrowsAsync<UserInformationException>(async () => await disk.InitializeAsync(true, CancellationToken.None));
         Assert.AreEqual("DiskImageFileInvalidVmdk", ex!.HelpID);
         StringAssert.Contains("delta disk", ex.Message);
     }
@@ -899,7 +897,7 @@ public class ImageFileRestoreTests
         await File.WriteAllTextAsync(descriptorPath, "# Disk DescriptorFile\nversion=1\ncreateType=\"vmfs\"\n\nRW 131072 VMFS \"flat-flat.vmdk\"\n");
         using (var disk = new ImageFile(descriptorPath, descriptorPath, createNew: false, sparse: true, format: null))
         {
-            var ex = Assert.ThrowsAsync<UserInformationException>(async () => await disk.InitializeAsync(true, CancellationToken.None));
+            var ex = await Assert.ThrowsAsync<UserInformationException>(async () => await disk.InitializeAsync(true, CancellationToken.None));
             Assert.AreEqual("DiskImageFileVmdkDescriptor", ex!.HelpID);
         }
 
@@ -912,7 +910,7 @@ public class ImageFileRestoreTests
         await File.WriteAllBytesAsync(streamPath, file);
         using (var disk = new ImageFile(streamPath, streamPath, createNew: false, sparse: true, format: null))
         {
-            var ex = Assert.ThrowsAsync<UserInformationException>(async () => await disk.InitializeAsync(true, CancellationToken.None));
+            var ex = await Assert.ThrowsAsync<UserInformationException>(async () => await disk.InitializeAsync(true, CancellationToken.None));
             Assert.AreEqual("DiskImageFileInvalidVmdk", ex!.HelpID);
         }
     }
@@ -1090,7 +1088,7 @@ public class ImageFileRestoreTests
         var options = Options(overwrite: false);
         options["diskimage-restore-image-format"] = "raw";
         using var mismatched = new ImageFileRestoreProvider($"diskimage-file://{imagePath}/part_GPT_2", options);
-        var ex = Assert.ThrowsAsync<UserInformationException>(() => mismatched.Initialize(CancellationToken.None));
+        var ex = await Assert.ThrowsAsync<UserInformationException>(() => mismatched.Initialize(CancellationToken.None));
         Assert.AreEqual("DiskImageFileFormatMismatch", ex!.HelpID);
     }
 
@@ -1140,7 +1138,7 @@ public class ImageFileRestoreTests
         using var provider = new ImageFileRestoreProvider($"diskimage-file://{imagePath}", Options(overwrite: false));
         await provider.Initialize(CancellationToken.None);
 
-        var ex = Assert.ThrowsAsync<UserInformationException>(() => WriteAsync(provider, Path.Combine(provider.TargetDestination, GeometryMetadata.FileName), Encoding.UTF8.GetBytes(Create4KGptGeometry().ToJson()), readWrite: true));
+        var ex = await Assert.ThrowsAsync<UserInformationException>(() => WriteAsync(provider, Path.Combine(provider.TargetDestination, GeometryMetadata.FileName), Encoding.UTF8.GetBytes(Create4KGptGeometry().ToJson()), readWrite: true));
         Assert.AreEqual("DiskImageFileSectorSizeNotSupported", ex!.HelpID);
 
         provider.Dispose();
@@ -1275,12 +1273,12 @@ public class ImageFileRestoreTests
     }
 
     [Test]
-    public void Test_ImageFileRestore_LegacyRestore_IsRejected()
+    public async Task Test_ImageFileRestore_LegacyRestore_IsRejected()
     {
         var options = Options(overwrite: false);
         options["restore-legacy"] = "true";
         using var provider = new ImageFileRestoreProvider($"diskimage-file://{Path.Combine(_folder, "disk.img")}", options);
-        var ex = Assert.ThrowsAsync<UserInformationException>(() => provider.Initialize(CancellationToken.None));
+        var ex = await Assert.ThrowsAsync<UserInformationException>(() => provider.Initialize(CancellationToken.None));
         Assert.AreEqual("DiskImageFileLegacyRestore", ex!.HelpID);
     }
 
@@ -1295,7 +1293,7 @@ public class ImageFileRestoreTests
         await using (var other = new FileStream(partialPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
         {
             using var provider = new ImageFileRestoreProvider($"diskimage-file://{imagePath}", Options(overwrite: false));
-            Assert.ThrowsAsync<UserInformationException>(() => provider.Initialize(CancellationToken.None));
+            await Assert.ThrowsAsync<UserInformationException>(() => provider.Initialize(CancellationToken.None));
             provider.Dispose();
         }
 
@@ -1319,7 +1317,7 @@ public class ImageFileRestoreTests
             layout.MaxFileLength = 8 * MiB;
 
             await layout.WriteAsync(handle, 0, data, CancellationToken.None);
-            var ex = Assert.ThrowsAsync<UserInformationException>(async () =>
+            var ex = await Assert.ThrowsAsync<UserInformationException>(async () =>
             {
                 for (var i = 1; i < 64; i++)
                     await layout.WriteAsync(handle, i * MiB, data, CancellationToken.None);
@@ -1350,12 +1348,12 @@ public class ImageFileRestoreTests
     }
 
     [Test]
-    public void Test_ImageFileRestore_RestoreAllFiles_IsRejected()
+    public async Task Test_ImageFileRestore_RestoreAllFiles_IsRejected()
     {
         var options = Options(overwrite: false);
         options["restore-all-files"] = "True";
         using var provider = new ImageFileRestoreProvider($"diskimage-file://{Path.Combine(_folder, "disk.img")}", options);
-        var ex = Assert.ThrowsAsync<UserInformationException>(() => provider.Initialize(CancellationToken.None));
+        var ex = await Assert.ThrowsAsync<UserInformationException>(() => provider.Initialize(CancellationToken.None));
         Assert.AreEqual("DiskImageFileRestoreAllFiles", ex!.HelpID);
     }
 
@@ -1388,11 +1386,11 @@ public class ImageFileRestoreTests
     }
 
     [Test]
-    public void Test_ImageFileRestore_DevicePath_IsRejected()
+    public async Task Test_ImageFileRestore_DevicePath_IsRejected()
     {
         var path = OperatingSystem.IsWindows() ? @"\\.\PhysicalDrive9" : "/dev/null";
         using var provider = new ImageFileRestoreProvider($"diskimage-file://{path}", Options(overwrite: true));
-        var ex = Assert.ThrowsAsync<UserInformationException>(() => provider.Initialize(CancellationToken.None));
+        var ex = await Assert.ThrowsAsync<UserInformationException>(() => provider.Initialize(CancellationToken.None));
         Assert.AreEqual("DiskImageFileIsDevice", ex!.HelpID);
     }
 
@@ -1412,7 +1410,7 @@ public class ImageFileRestoreTests
         }
 
         using var provider = new ImageFileRestoreProvider($"diskimage-file://{link}", Options(overwrite: true));
-        var error = Assert.ThrowsAsync<UserInformationException>(() => provider.Initialize(CancellationToken.None));
+        var error = await Assert.ThrowsAsync<UserInformationException>(() => provider.Initialize(CancellationToken.None));
         Assert.AreEqual("DiskImageFileIsLink", error!.HelpID);
         Assert.AreEqual("existing", await File.ReadAllTextAsync(target));
     }
@@ -1512,7 +1510,7 @@ public class ImageFileRestoreTests
         }
 
         using var provider = new ImageFileRestoreProvider($"diskimage-file://{imagePath}", Options(overwrite: false));
-        var error = Assert.ThrowsAsync<UserInformationException>(() => provider.Initialize(CancellationToken.None));
+        var error = await Assert.ThrowsAsync<UserInformationException>(() => provider.Initialize(CancellationToken.None));
         Assert.AreEqual("DiskImageFileIsLink", error!.HelpID);
         Assert.AreEqual("important", await File.ReadAllTextAsync(target), "The link target must not be overwritten.");
     }
@@ -1584,7 +1582,7 @@ public class ImageFileRestoreTests
                 ["partition:Number"] = "1",
                 ["partition:Size"] = (100 * MiB).ToString()
             };
-            Assert.ThrowsAsync<UserInformationException>(() => provider.WriteMetadata(Path.Combine(target, "part_GPT_1"), metadata, false, false, true, CancellationToken.None));
+            await Assert.ThrowsAsync<UserInformationException>(() => provider.WriteMetadata(Path.Combine(target, "part_GPT_1"), metadata, false, false, true, CancellationToken.None));
 
             await provider.Finalize(null, true, CancellationToken.None);
         }
@@ -1603,7 +1601,7 @@ public class ImageFileRestoreTests
         await provider.Initialize(CancellationToken.None);
         await WriteAsync(provider, Path.Combine(provider.TargetDestination, "part_GPT_1", PartitionInfoMetadata.FileName), Encoding.UTF8.GetBytes("{}"), readWrite: false);
 
-        var ex = Assert.ThrowsAsync<UserInformationException>(() => provider.Finalize(null, true, CancellationToken.None));
+        var ex = await Assert.ThrowsAsync<UserInformationException>(() => provider.Finalize(null, true, CancellationToken.None));
         Assert.AreEqual("DiskImageFileNoDisk", ex!.HelpID);
         Assert.IsEmpty(Directory.GetFileSystemEntries(_folder), "No image and no empty partial file should be left.");
     }

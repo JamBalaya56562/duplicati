@@ -32,7 +32,6 @@ using Duplicati.Server.Serialization.Interface;
 using NUnit.Framework;
 using Backup = Duplicati.Server.Database.Backup;
 using Assert = NUnit.Framework.Legacy.ClassicAssert;
-using StringAssert = NUnit.Framework.Legacy.StringAssert;
 
 #nullable enable
 

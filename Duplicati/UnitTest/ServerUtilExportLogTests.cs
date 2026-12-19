@@ -33,8 +33,6 @@ using Duplicati.CommandLine.ServerUtil;
 using Duplicati.CommandLine.ServerUtil.Commands;
 using NUnit.Framework;
 using Assert = NUnit.Framework.Legacy.ClassicAssert;
-using CollectionAssert = NUnit.Framework.Legacy.CollectionAssert;
-using StringAssert = NUnit.Framework.Legacy.StringAssert;
 
 #nullable enable
 

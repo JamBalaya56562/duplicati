@@ -260,7 +260,7 @@ public class RecreateContinueTests : BasicSetupHelper
                     c.StopAsync().GetAwaiter().GetResult();
             }))
             {
-                var ex = Assert.ThrowsAsync<UserInformationException>(() => c.RepairAsync());
+                var ex = await Assert.ThrowsAsync<UserInformationException>(() => c.RepairAsync());
                 Assert.That(ex!.HelpID, Is.EqualTo("RecreateStopped"));
                 Assert.That(ex.Message, Does.Contain("continue"));
             }
@@ -283,7 +283,7 @@ public class RecreateContinueTests : BasicSetupHelper
     public async Task ARecreateStartsOverWhenTheDestinationHasChangedAsync()
     {
         await MakeBackupsAsync();
-        Assert.CatchAsync(() => RepairAsync(failAfter: 2));
+        await Assert.CatchAsync(() => RepairAsync(failAfter: 2));
         Assert.That(File.Exists(WorkFile), Is.True);
 
         var removed = Directory.GetFiles(TARGETFOLDER, "*.dlist.*").Order().First();
@@ -302,7 +302,7 @@ public class RecreateContinueTests : BasicSetupHelper
     {
         var expected = await MakeBackupsAsync();
         var all = m_downloaded.Count;
-        Assert.CatchAsync(() => RepairAsync(failAfter: 3));
+        await Assert.CatchAsync(() => RepairAsync(failAfter: 3));
         Assert.That(File.Exists(WorkFile), Is.True);
 
         if (damaged)
@@ -324,7 +324,7 @@ public class RecreateContinueTests : BasicSetupHelper
     {
         var expected = await MakeBackupsAsync();
         var remote = Directory.GetFiles(TARGETFOLDER);
-        Assert.CatchAsync(() => RepairAsync(failAfter: 4));
+        await Assert.CatchAsync(() => RepairAsync(failAfter: 4));
         var first = m_downloaded.ToArray();
 
         // Without the check of the destination, nothing else would stop it
@@ -332,7 +332,7 @@ public class RecreateContinueTests : BasicSetupHelper
         options["no-backend-verification"] = "true";
         using (var c = new Controller(TARGET + TARGETFOLDER, options, null))
         {
-            var ex = Assert.ThrowsAsync<UserInformationException>(() => c.BackupAsync([DATAFOLDER]));
+            var ex = await Assert.ThrowsAsync<UserInformationException>(() => c.BackupAsync([DATAFOLDER]));
             Assert.That(ex!.HelpID, Is.EqualTo("DatabaseRepairInProgress"));
         }
         Assert.That(Directory.GetFiles(TARGETFOLDER), Is.EquivalentTo(remote));
@@ -351,13 +351,13 @@ public class RecreateContinueTests : BasicSetupHelper
         var wrong = Options;
         wrong["passphrase"] = "wrong";
 
-        Assert.CatchAsync(() => RepairAsync(wrong));
+        await Assert.CatchAsync(() => RepairAsync(wrong));
         Assert.That(File.Exists(DBFILE), Is.False);
         Assert.That(File.Exists(WorkFile), Is.False);
 
         // A wrong passphrase when continuing does not lose the progress
-        Assert.CatchAsync(() => RepairAsync(failAfter: 3));
-        Assert.CatchAsync(() => RepairAsync(wrong));
+        await Assert.CatchAsync(() => RepairAsync(failAfter: 3));
+        await Assert.CatchAsync(() => RepairAsync(wrong));
         Assert.That(File.Exists(WorkFile), Is.True);
 
         await RepairAsync();
@@ -405,7 +405,7 @@ public class RecreateContinueTests : BasicSetupHelper
         await MakeBackupsAsync(removeIndexFiles: true);
         File.Delete(Directory.GetFiles(TARGETFOLDER, "*.dblock.*").Order().First());
 
-        var ex = Assert.CatchAsync(() => RepairAsync());
+        var ex = await Assert.CatchAsync(() => RepairAsync());
         Assert.That(ex, Is.InstanceOf<UserInformationException>());
         Assert.That(((UserInformationException)ex!).HelpID, Is.EqualTo("DatabaseIsBrokenConsiderPurge"));
 
@@ -421,14 +421,14 @@ public class RecreateContinueTests : BasicSetupHelper
     public async Task AnEmptyDestinationRemovesTheProgressAsync()
     {
         await MakeBackupsAsync();
-        Assert.CatchAsync(() => RepairAsync(failAfter: 2));
+        await Assert.CatchAsync(() => RepairAsync(failAfter: 2));
         Assert.That(File.Exists(WorkFile), Is.True);
 
         // The backup is started from the beginning, with a destination that was emptied
         foreach (var file in Directory.GetFiles(TARGETFOLDER))
             File.Delete(file);
 
-        var ex = Assert.CatchAsync(() => RepairAsync());
+        var ex = await Assert.CatchAsync(() => RepairAsync());
         Assert.That(ex, Is.InstanceOf<UserInformationException>());
         Assert.That(((UserInformationException)ex!).HelpID, Is.EqualTo("EmptyRemoteLocation"));
         Assert.That(File.Exists(WorkFile), Is.False, "The progress would stop the backup from starting");
@@ -443,7 +443,7 @@ public class RecreateContinueTests : BasicSetupHelper
     {
         var expected = await MakeBackupsAsync();
         var all = m_downloaded.Count;
-        Assert.CatchAsync(() => RepairAsync(failAfter: 3));
+        await Assert.CatchAsync(() => RepairAsync(failAfter: 3));
         Assert.That(File.Exists(WorkFile), Is.True);
 
         await using (var connection = await SQLiteLoader.LoadConnectionAsync(WorkFile))

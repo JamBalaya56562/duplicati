@@ -549,9 +549,9 @@ public class RestoredDiskVerifierTests
         await SourceProvider.VerifyPartitionExistsAsync(image, "part_GPT_1", CancellationToken.None);
         await SourceProvider.VerifyPartitionExistsAsync(image, Path.Combine("part_GPT_1", "fs_FAT32"), CancellationToken.None);
         await SourceProvider.VerifyPartitionExistsAsync(image, string.Empty, CancellationToken.None);
-        var mismatch = NUnit.Framework.Assert.ThrowsAsync<UserInformationException>(() => SourceProvider.VerifyPartitionExistsAsync(image, "part_MBR_1", CancellationToken.None));
+        var mismatch = await NUnit.Framework.Assert.ThrowsAsync<UserInformationException>(() => SourceProvider.VerifyPartitionExistsAsync(image, "part_MBR_1", CancellationToken.None));
         Assert.AreEqual("DiskSourcePartitionTableMismatch", mismatch!.HelpID);
-        var missing = NUnit.Framework.Assert.ThrowsAsync<UserInformationException>(() => SourceProvider.VerifyPartitionExistsAsync(image, "part_GPT_9", CancellationToken.None));
+        var missing = await NUnit.Framework.Assert.ThrowsAsync<UserInformationException>(() => SourceProvider.VerifyPartitionExistsAsync(image, "part_GPT_9", CancellationToken.None));
         Assert.AreEqual("DiskSourcePartitionNotFound", missing!.HelpID);
     }
 

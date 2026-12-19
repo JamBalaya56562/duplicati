@@ -272,17 +272,17 @@ namespace Duplicati.UnitTest
             var request = m_telegram.Requests.Single();
             Assert.AreEqual("https://api.telegram.org/bot123456:AAbbCC/sendMessage", request.Uri.ToString());
             Assert.AreEqual("-100123", request.Form["chat_id"]);
-            NUnit.Framework.Legacy.StringAssert.Contains("test message", request.Form["text"]);
+            NUnit.Framework.StringAssert.Contains("test message", request.Form["text"]);
 
             m_telegram.Response = "{\"ok\":false,\"error_code\":401,\"description\":\"Unauthorized\"}";
-            var ex = Assert.ThrowsAsync<Duplicati.Library.Interface.UserInformationException>(
+            var ex = await Assert.ThrowsAsync<Duplicati.Library.Interface.UserInformationException>(
                 () => new SendTelegramMessage().SendTestMessageAsync(options, CancellationToken.None));
-            NUnit.Framework.Legacy.StringAssert.Contains("Unauthorized", ex.Message);
+            NUnit.Framework.StringAssert.Contains("Unauthorized", ex.Message);
 
             options.Remove("send-telegram-api-key");
-            var missing = Assert.ThrowsAsync<Duplicati.Library.Interface.UserInformationException>(
+            var missing = await Assert.ThrowsAsync<Duplicati.Library.Interface.UserInformationException>(
                 () => new SendTelegramMessage().SendTestMessageAsync(options, CancellationToken.None));
-            NUnit.Framework.Legacy.StringAssert.Contains("send-telegram-api-key", missing.Message);
+            NUnit.Framework.StringAssert.Contains("send-telegram-api-key", missing.Message);
             Assert.AreEqual(2, m_telegram.Attempts, "A message without an API key should not be sent");
         }
 
@@ -290,12 +290,12 @@ namespace Duplicati.UnitTest
         /// A test message that Telegram does not answer fails with a timeout, not as cancelled
         /// </summary>
         [Test]
-        public void ATestMessageWithoutAnAnswerTimesOut()
+        public async Task ATestMessageWithoutAnAnswerTimesOut()
         {
             m_telegram.Delay = TimeSpan.FromSeconds(30);
             var module = new SendTelegramMessage { RequestTimeout = TimeSpan.FromMilliseconds(200) };
 
-            Assert.ThrowsAsync<TimeoutException>(() => module.SendTestMessageAsync(new Dictionary<string, string>
+            await Assert.ThrowsAsync<TimeoutException>(() => module.SendTestMessageAsync(new Dictionary<string, string>
             {
                 ["send-telegram-channel-id"] = "1",
                 ["send-telegram-bot-id"] = "1",

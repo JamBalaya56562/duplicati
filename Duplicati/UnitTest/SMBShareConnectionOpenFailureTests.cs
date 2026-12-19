@@ -81,28 +81,28 @@ public class SMBShareConnectionOpenFailureTests : BasicSetupHelper
 
     [Test]
     [Category("Utility")]
-    public void DeleteFailsWhenTheFileCannotBeOpened()
+    public async Task DeleteFailsWhenTheFileCannotBeOpened()
     {
         var (connection, store) = Create(NTStatus.STATUS_ACCESS_DENIED);
-        var ex = Assert.ThrowsAsync<UserInformationException>(() => connection.DeleteAsync("file", CancellationToken.None));
+        var ex = await Assert.ThrowsAsync<UserInformationException>(() => connection.DeleteAsync("file", CancellationToken.None));
         Assert.That(ex!.Message, Does.Contain(nameof(NTStatus.STATUS_ACCESS_DENIED)));
         Assert.That(store.Closed, Is.EqualTo(0), "No handle was opened, so none should be closed");
     }
 
     [Test]
     [Category("Utility")]
-    public void DeleteReportsAMissingFile()
+    public async Task DeleteReportsAMissingFile()
     {
         var (connection, _) = Create(NTStatus.STATUS_OBJECT_NAME_NOT_FOUND);
-        Assert.ThrowsAsync<FileMissingException>(() => connection.DeleteAsync("file", CancellationToken.None));
+        await Assert.ThrowsAsync<FileMissingException>(() => connection.DeleteAsync("file", CancellationToken.None));
     }
 
     [Test]
     [Category("Utility")]
-    public void RenameFailsWhenTheFileCannotBeOpened()
+    public async Task RenameFailsWhenTheFileCannotBeOpened()
     {
         var (connection, store) = Create(NTStatus.STATUS_ACCESS_DENIED);
-        var ex = Assert.ThrowsAsync<UserInformationException>(() => connection.RenameAsync("file", "other", CancellationToken.None));
+        var ex = await Assert.ThrowsAsync<UserInformationException>(() => connection.RenameAsync("file", "other", CancellationToken.None));
         Assert.That(ex!.Message, Does.Contain(nameof(NTStatus.STATUS_ACCESS_DENIED)));
         Assert.That(store.Closed, Is.EqualTo(0), "No handle was opened, so none should be closed");
     }
@@ -112,10 +112,10 @@ public class SMBShareConnectionOpenFailureTests : BasicSetupHelper
     /// </summary>
     [Test]
     [Category("Utility")]
-    public void ALookupFailsWhenTheEntryCannotBeOpened()
+    public async Task ALookupFailsWhenTheEntryCannotBeOpened()
     {
         var (connection, _) = Create(NTStatus.STATUS_ACCESS_DENIED);
-        var ex = Assert.ThrowsAsync<UserInformationException>(() => connection.GetEntryAsync("file", CancellationToken.None));
+        var ex = await Assert.ThrowsAsync<UserInformationException>(() => connection.GetEntryAsync("file", CancellationToken.None));
         Assert.That(ex!.Message, Does.Contain(nameof(NTStatus.STATUS_ACCESS_DENIED)));
     }
 
@@ -130,9 +130,9 @@ public class SMBShareConnectionOpenFailureTests : BasicSetupHelper
 
     [Test]
     [Category("Utility")]
-    public void RenameReportsAMissingFile()
+    public async Task RenameReportsAMissingFile()
     {
         var (connection, _) = Create(NTStatus.STATUS_OBJECT_NAME_NOT_FOUND);
-        Assert.ThrowsAsync<FileMissingException>(() => connection.RenameAsync("file", "other", CancellationToken.None));
+        await Assert.ThrowsAsync<FileMissingException>(() => connection.RenameAsync("file", "other", CancellationToken.None));
     }
 }

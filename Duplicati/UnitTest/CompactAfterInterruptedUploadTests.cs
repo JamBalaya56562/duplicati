@@ -121,7 +121,7 @@ public class CompactAfterInterruptedUploadTests : BasicSetupHelper
         await LeaveUnfinishedUploadAsync(flagged: false);
 
         using var c = new Controller("file://" + TARGETFOLDER, Options, null);
-        var ex = Assert.CatchAsync<RemoteListVerificationException>(async () => await c.CompactAsync());
+        var ex = await Assert.CatchAsync<RemoteListVerificationException>(async () => await c.CompactAsync());
         Assert.That(ex!.HelpID, Is.EqualTo("UnexpectedUploadingFile"));
     }
 }

@@ -32,7 +32,6 @@ using Duplicati.Library.Utility;
 using Microsoft.Data.Sqlite;
 using NUnit.Framework;
 using Assert = NUnit.Framework.Legacy.ClassicAssert;
-using CollectionAssert = NUnit.Framework.Legacy.CollectionAssert;
 
 namespace Duplicati.UnitTest
 {

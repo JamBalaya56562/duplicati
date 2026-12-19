@@ -175,10 +175,10 @@ public class FilelistConsistencyCheckTests : BasicSetupHelper
     /// </summary>
     private async Task AssertFilelistsDifferAsync(Dictionary<string, string> options)
     {
-        Assert.DoesNotThrowAsync(async () => await VerifyAsync(options, false), "The damage is found without comparing the lists, so the test says nothing about them");
+        await Assert.DoesNotThrowAsync(async () => await VerifyAsync(options, false), "The damage is found without comparing the lists, so the test says nothing about them");
         Assert.That(await EveryFilesetListsItsEntriesAsync(), Is.False);
 
-        var ex = Assert.ThrowsAsync<DatabaseInconsistencyException>(async () => await VerifyAsync(options, true));
+        var ex = await Assert.ThrowsAsync<DatabaseInconsistencyException>(async () => await VerifyAsync(options, true));
         Assert.That(ex!.Message, Does.Contain("Unexpected difference in fileset"));
     }
 
@@ -193,7 +193,7 @@ public class FilelistConsistencyCheckTests : BasicSetupHelper
         await ChangeDatabaseAsync(options, cmd => VersionsOfChangedFile(cmd));
 
         Assert.That(await EveryFilesetListsItsEntriesAsync(), Is.True);
-        Assert.DoesNotThrowAsync(async () => await VerifyAsync(options, true));
+        await Assert.DoesNotThrowAsync(async () => await VerifyAsync(options, true));
     }
 
     /// <summary>
@@ -217,7 +217,7 @@ public class FilelistConsistencyCheckTests : BasicSetupHelper
         });
 
         Assert.That(await EveryFilesetListsItsEntriesAsync(), Is.True);
-        Assert.DoesNotThrowAsync(async () => await VerifyAsync(options, true));
+        await Assert.DoesNotThrowAsync(async () => await VerifyAsync(options, true));
     }
 
     /// <summary>
@@ -313,7 +313,7 @@ public class FilelistConsistencyCheckTests : BasicSetupHelper
             Execute(cmd, @"DELETE FROM ""Metadataset"" WHERE ""ID"" = (SELECT ""MetadataID"" FROM ""FileLookup"" WHERE ""ID"" = @Id)", EntryOf(cmd, false)));
 
         Assert.That(await EveryFilesetListsItsEntriesAsync(), Is.True);
-        Assert.DoesNotThrowAsync(async () => await VerifyAsync(options, true));
+        await Assert.DoesNotThrowAsync(async () => await VerifyAsync(options, true));
     }
 
     /// <summary>
@@ -345,7 +345,7 @@ public class FilelistConsistencyCheckTests : BasicSetupHelper
             }
         });
 
-        var ex = Assert.ThrowsAsync<DatabaseInconsistencyException>(async () => await VerifyAsync(options, false));
+        var ex = await Assert.ThrowsAsync<DatabaseInconsistencyException>(async () => await VerifyAsync(options, false));
         Assert.That(ex!.Message, Does.Contain("Detected 1 file(s) in FilesetEntry without corresponding FileLookup entry"));
     }
 
@@ -365,7 +365,7 @@ public class FilelistConsistencyCheckTests : BasicSetupHelper
             Execute(cmd, @"DELETE FROM ""FileLookup"" WHERE ""ID"" = @Id", second);
         });
 
-        Assert.DoesNotThrowAsync(async () => await VerifyAsync(options, true));
+        await Assert.DoesNotThrowAsync(async () => await VerifyAsync(options, true));
     }
 
     /// <summary>

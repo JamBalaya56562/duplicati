@@ -117,7 +117,7 @@ public class Issue1282 : BasicSetupHelper
         CaseChangingBackend.ReturnCaseDuplicates = false;
         using (var controller = new Library.Main.Controller(target, options, null))
         {
-            var error = Assert.ThrowsAsync<RemoteListVerificationException>(async () => await controller.TestAsync(1));
+            var error = await Assert.ThrowsAsync<RemoteListVerificationException>(async () => await controller.TestAsync(1));
             Assert.AreEqual("MissingRemoteFiles", error.HelpID);
         }
 
@@ -128,7 +128,7 @@ public class Issue1282 : BasicSetupHelper
         CaseChangingBackend.ReturnCaseDuplicates = true;
         using (var controller = new Library.Main.Controller(target, options, null))
         {
-            var error = Assert.ThrowsAsync<RemoteListVerificationException>(async () => await controller.TestAsync(1));
+            var error = await Assert.ThrowsAsync<RemoteListVerificationException>(async () => await controller.TestAsync(1));
             Assert.AreEqual("DuplicateRemoteFiles", error.HelpID);
         }
     }

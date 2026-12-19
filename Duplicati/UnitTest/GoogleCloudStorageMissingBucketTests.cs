@@ -47,11 +47,11 @@ public class GoogleCloudStorageMissingBucketTests
 
     [TestCase(HttpStatusCode.NotFound)]
     [TestCase(HttpStatusCode.Forbidden)]
-    public void AListingOfAMissingBucketSaysTheFolderIsMissing(HttpStatusCode status)
+    public async Task AListingOfAMissingBucketSaysTheFolderIsMissing(HttpStatusCode status)
     {
         var options = new Dictionary<string, string?> { ["gcs-access-token"] = "test-token" };
         using var backend = new GoogleCloudStorage("gcs://bucket/prefix", options, new HttpClient(new StatusHandler(status)));
 
-        Assert.CatchAsync<FolderMissingException>(async () => await backend.ListAsync(CancellationToken.None).ToListAsync());
+        await Assert.CatchAsync<FolderMissingException>(async () => await backend.ListAsync(CancellationToken.None).ToListAsync());
     }
 }

@@ -454,7 +454,7 @@ public class Office365DeltaTests
         var provider = CreateProvider(handler, new Dictionary<string, string> { [MailKey] = MailState("tok1") });
 
         var entries = new List<ISourceProviderEntry>();
-        Assert.ThrowsAsync<HttpRequestException>(async () =>
+        await Assert.ThrowsAsync<HttpRequestException>(async () =>
         {
             await foreach (var e in new UserMailboxFolderSourceEntry(provider, User, FolderPath, MailFolder, MailFolder.ParentFolderId, NoWellKnownFolders).Enumerate(CancellationToken.None))
                 entries.Add(e);
@@ -480,7 +480,7 @@ public class Office365DeltaTests
         Assert.That(provider.ExportChangeTrackingState()[MailKey], Is.EqualTo(MailState("tok2")), "Before any download fails the new link is exported");
 
         var content = (await CollectAsync(entries[0], false)).First(x => x.Path.EndsWith("content.eml", StringComparison.Ordinal));
-        Assert.ThrowsAsync<HttpRequestException>(async () => await content.OpenRead(CancellationToken.None));
+        await Assert.ThrowsAsync<HttpRequestException>(async () => await content.OpenRead(CancellationToken.None));
 
         Assert.That(provider.ExportChangeTrackingState()[MailKey], Is.EqualTo(MailState("tok1")), "A failed download holds the folder at the previous link");
     }
@@ -526,7 +526,7 @@ public class Office365DeltaTests
             .Sequence("/mail-next", () => FakeGraphHandler.GraphError(HttpStatusCode.Forbidden, "accessDenied"));
         var provider = CreateProvider(handler, new Dictionary<string, string>());
 
-        Assert.ThrowsAsync<HttpRequestException>(async () => await CollectAsync(new UserMailboxFolderSourceEntry(provider, User, FolderPath, MailFolder, MailFolder.ParentFolderId, NoWellKnownFolders), false));
+        await Assert.ThrowsAsync<HttpRequestException>(async () => await CollectAsync(new UserMailboxFolderSourceEntry(provider, User, FolderPath, MailFolder, MailFolder.ParentFolderId, NoWellKnownFolders), false));
 
         Assert.That(provider.ExportChangeTrackingState(), Is.EqualTo(new Dictionary<string, string> { [MailKey] = "" }), "A failed walk without a previous token records the folder, so a later deletion of it is noticed");
     }
@@ -567,7 +567,7 @@ public class Office365DeltaTests
         Assert.That(provider.ExportChangeTrackingState()[MailKey], Is.EqualTo(MailState("tok2")));
 
         var content = (await CollectAsync(entries[0], false)).First(x => x.Path.EndsWith("content.eml", StringComparison.Ordinal));
-        Assert.ThrowsAsync<HttpRequestException>(async () => await content.OpenRead(CancellationToken.None));
+        await Assert.ThrowsAsync<HttpRequestException>(async () => await content.OpenRead(CancellationToken.None));
 
         Assert.That(provider.ExportChangeTrackingState()[MailKey], Is.EqualTo(""), "The token the service rejected is not stored again; the next backup lists the folder in full");
     }
@@ -584,7 +584,7 @@ public class Office365DeltaTests
             ["failures:" + MailKey] = (ChangeTracker.MAX_CONSECUTIVE_FAILURES - 1).ToString(),
         });
 
-        Assert.ThrowsAsync<HttpRequestException>(async () => await CollectAsync(new UserMailboxFolderSourceEntry(provider, User, FolderPath, MailFolder, MailFolder.ParentFolderId, NoWellKnownFolders), false));
+        await Assert.ThrowsAsync<HttpRequestException>(async () => await CollectAsync(new UserMailboxFolderSourceEntry(provider, User, FolderPath, MailFolder, MailFolder.ParentFolderId, NoWellKnownFolders), false));
 
         Assert.That(provider.WasPathEnumerated(F(FolderPath, "m1", "content.eml")), Is.False, "This run still carries the folder forward");
         Assert.That(provider.ExportChangeTrackingState(), Is.EqualTo(new Dictionary<string, string> { [MailKey] = "" }), "After repeated failures the token is dropped, so the next backup lists the folder in full instead of carrying stale content forward forever");
@@ -864,7 +864,7 @@ public class Office365DeltaTests
         var storedMap = StoredMap("tok1", ("F1", "root"));
         var provider = CreateProvider(handler, new Dictionary<string, string> { [DriveKey] = storedMap });
 
-        Assert.ThrowsAsync<HttpRequestException>(async () => await CollectAsync(new DriveSourceEntry(provider, SitePath, Drive), true));
+        await Assert.ThrowsAsync<HttpRequestException>(async () => await CollectAsync(new DriveSourceEntry(provider, SitePath, Drive), true));
 
         var state = provider.ExportChangeTrackingState();
         Assert.That(state[DriveKey], Is.EqualTo(storedMap));
@@ -915,7 +915,7 @@ public class Office365DeltaTests
         var entries = await CollectAsync(new DriveSourceEntry(provider, SitePath, Drive), true);
         Assert.That(FolderMap.Deserialize(provider.ExportChangeTrackingState()[DriveKey])!.Token, Is.EqualTo("tok2"));
 
-        Assert.ThrowsAsync<HttpRequestException>(async () => await entries[0].OpenRead(CancellationToken.None));
+        await Assert.ThrowsAsync<HttpRequestException>(async () => await entries[0].OpenRead(CancellationToken.None));
         Assert.That(FolderMap.Deserialize(provider.ExportChangeTrackingState()[DriveKey])!.Token, Is.EqualTo("tok1"), "A failed download holds the drive at the previous link");
     }
 
@@ -931,7 +931,7 @@ public class Office365DeltaTests
         var provider = CreateProvider(handler, new Dictionary<string, string>());
 
         var entries = new List<ISourceProviderEntry>();
-        Assert.ThrowsAsync<HttpRequestException>(async () =>
+        await Assert.ThrowsAsync<HttpRequestException>(async () =>
         {
             await foreach (var e in new DriveSourceEntry(provider, SitePath, Drive).Enumerate(CancellationToken.None))
                 entries.Add(e);
@@ -956,7 +956,7 @@ public class Office365DeltaTests
         Assert.That(provider.ExportChangeTrackingState().ContainsKey(DriveKey), Is.True, "The drive's own listing completed");
 
         var folder = top.Single(x => x.IsFolder);
-        Assert.ThrowsAsync<HttpRequestException>(async () => await CollectAsync(folder, false));
+        await Assert.ThrowsAsync<HttpRequestException>(async () => await CollectAsync(folder, false));
         Assert.That(provider.ExportChangeTrackingState()[DriveKey], Is.EqualTo(""), "A folder that could not be listed holds the drive's link back, as the backup skips the folder and continues");
     }
 
@@ -991,7 +991,7 @@ public class Office365DeltaTests
             ["failures:" + DriveKey] = (ChangeTracker.MAX_CONSECUTIVE_FAILURES - 1).ToString(),
         });
 
-        Assert.ThrowsAsync<HttpRequestException>(async () => await CollectAsync(new DriveSourceEntry(provider, SitePath, Drive), true));
+        await Assert.ThrowsAsync<HttpRequestException>(async () => await CollectAsync(new DriveSourceEntry(provider, SitePath, Drive), true));
 
         Assert.That(provider.WasPathEnumerated(F(DrivePath, "F1", "B")), Is.False, "This run still carries the drive forward");
         Assert.That(provider.ExportChangeTrackingState(), Is.EqualTo(new Dictionary<string, string> { [DriveKey] = "" }), "After repeated failures the state is dropped, so the next backup walks the drive in full instead of carrying stale content forward forever");
@@ -1011,7 +1011,7 @@ public class Office365DeltaTests
         Assert.That(FolderMap.Deserialize(provider.ExportChangeTrackingState()[DriveKey])!.Token, Is.EqualTo("tok3"));
 
         var file = entries.Single(x => x.Path == F(DrivePath, "A"));
-        Assert.ThrowsAsync<HttpRequestException>(async () => await file.OpenRead(CancellationToken.None));
+        await Assert.ThrowsAsync<HttpRequestException>(async () => await file.OpenRead(CancellationToken.None));
 
         Assert.That(provider.ExportChangeTrackingState()[DriveKey], Is.EqualTo(""), "The state the service rejected is not stored again; the next backup walks the drive in full");
     }
@@ -1050,7 +1050,7 @@ public class Office365DeltaTests
         Assert.That(top.Select(x => x.Path), Is.EqualTo(new[] { D(DrivePath, "F2") }), "The moved folder is listed at its new path");
         Assert.That(FolderMap.Deserialize(provider.ExportChangeTrackingState()[DriveKey])!.Token, Is.EqualTo("tok2"));
 
-        Assert.ThrowsAsync<HttpRequestException>(async () => await CollectAsync(top[0], false));
+        await Assert.ThrowsAsync<HttpRequestException>(async () => await CollectAsync(top[0], false));
         Assert.That(provider.ExportChangeTrackingState()[DriveKey], Is.EqualTo(storedMap), "The previous link and map are kept so the move is reported again");
     }
 

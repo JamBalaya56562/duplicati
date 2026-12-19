@@ -110,7 +110,7 @@ public class InvalidOptionValueTests : BasicSetupHelper
             TestUtils.AssertResults(await c.BackupAsync([DATAFOLDER]));
 
         using var compare = new Controller("file://" + TARGETFOLDER, TestOptions, null);
-        var ex = Assert.ThrowsAsync<UserInformationException>(async () => await compare.ListChangesAsync("foo", "0"));
+        var ex = await Assert.ThrowsAsync<UserInformationException>(async () => await compare.ListChangesAsync("foo", "0"));
         Assert.That(ex!.Message, Does.Contain("\"foo\""));
     }
 }

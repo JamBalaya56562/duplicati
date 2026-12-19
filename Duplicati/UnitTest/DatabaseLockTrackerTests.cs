@@ -121,7 +121,7 @@ namespace Duplicati.UnitTest
 
             cts.Cancel();
 
-            Assert.ThrowsAsync<System.OperationCanceledException>(async () => await acquireTask);
+            await Assert.ThrowsAsync<System.OperationCanceledException>(async () => await acquireTask);
 
             await DisposeAsync(first!);
         }
@@ -216,10 +216,10 @@ namespace Duplicati.UnitTest
         }
 
         [Test]
-        public void AcquireAsyncEmptyPathThrows()
+        public async Task AcquireAsyncEmptyPathThrows()
         {
             var tracker = new DatabaseLockTracker();
-            Assert.ThrowsAsync<ArgumentException>(async () => await tracker.AcquireAsync("", CancellationToken.None));
+            await Assert.ThrowsAsync<ArgumentException>(async () => await tracker.AcquireAsync("", CancellationToken.None));
         }
     }
 }

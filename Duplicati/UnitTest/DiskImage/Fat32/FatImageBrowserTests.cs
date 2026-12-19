@@ -206,17 +206,17 @@ public class FatImageBrowserTests
     public async Task Test_FatImageBrowser_RefusesBrokenFileFolderAndUnknownEntry_Async()
     {
         var browser = await LoadAsync();
-        NUnit.Framework.Assert.ThrowsAsync<InvalidDataException>(() => ReadFileAsync(browser, browser.Find("EFI/BOOT/BROKEN.BIN")!.RecordNumber),
+        await NUnit.Framework.Assert.ThrowsAsync<InvalidDataException>(() => ReadFileAsync(browser, browser.Find("EFI/BOOT/BROKEN.BIN")!.RecordNumber),
             "A file whose cluster chain is shorter than its size is not returned cut short");
-        NUnit.Framework.Assert.ThrowsAsync<InvalidOperationException>(() => ReadFileAsync(browser, browser.Find("EFI")!.RecordNumber));
-        NUnit.Framework.Assert.ThrowsAsync<FileNotFoundException>(() => ReadFileAsync(browser, ClusterOffset(RootCluster) + 5 * 32));
+        await NUnit.Framework.Assert.ThrowsAsync<InvalidOperationException>(() => ReadFileAsync(browser, browser.Find("EFI")!.RecordNumber));
+        await NUnit.Framework.Assert.ThrowsAsync<FileNotFoundException>(() => ReadFileAsync(browser, ClusterOffset(RootCluster) + 5 * 32));
     }
 
     [Test]
-    public void Test_FatImageBrowser_RejectsOtherFileSystems()
+    public async Task Test_FatImageBrowser_RejectsOtherFileSystems()
     {
         var browser = new FatImageBrowser(new MemoryBlockSource(new byte[VolumeSize]), BlockSize);
-        NUnit.Framework.Assert.ThrowsAsync<InvalidDataException>(() => browser.LoadAsync(CancellationToken.None));
+        await NUnit.Framework.Assert.ThrowsAsync<InvalidDataException>(() => browser.LoadAsync(CancellationToken.None));
     }
 
     [Test]

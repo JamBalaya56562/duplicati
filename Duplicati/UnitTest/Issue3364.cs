@@ -76,7 +76,7 @@ public class Issue3364 : BasicSetupHelper
         try
         {
             using var c = new Controller(new DeterministicErrorBackend().ProtocolKey + "://" + TARGETFOLDER, opts.Expand(new { number_of_retries = 0 }), null);
-            Assert.CatchAsync<Exception>(async () => await c.RepairAsync(), "The recreate should stop");
+            await Assert.CatchAsync<Exception>(async () => await c.RepairAsync(), "The recreate should stop");
         }
         finally
         {
@@ -90,7 +90,7 @@ public class Issue3364 : BasicSetupHelper
 
         using (var c = new Controller("file://" + TARGETFOLDER, opts, null))
         {
-            var ex = Assert.CatchAsync<UserInformationException>(async () => await c.RepairAsync());
+            var ex = await Assert.CatchAsync<UserInformationException>(async () => await c.RepairAsync());
             Assert.That(ex!.HelpID, Is.EqualTo("DatabaseIsInRepairState"), ex.ToString());
             Assert.That(ex.Message, Does.Contain("delete the local database and run the repair again"), "The message should say how to go on");
         }

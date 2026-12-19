@@ -101,7 +101,7 @@ public class UnreadableSourceTests : BasicSetupHelper
 
         using (var c = new Controller("file://" + TARGETFOLDER, TestOptions, null))
         {
-            var ex = Assert.ThrowsAsync<UserInformationException>(() => c.BackupAsync(new[] { SourceFolder }));
+            var ex = await Assert.ThrowsAsync<UserInformationException>(() => c.BackupAsync(new[] { SourceFolder }));
             Assert.That(ex!.HelpID, Is.EqualTo(OperatingSystem.IsWindows() ? "SourceUnreadable" : "SourceUnauthorized"));
         }
 

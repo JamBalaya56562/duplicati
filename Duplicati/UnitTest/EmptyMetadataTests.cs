@@ -85,7 +85,7 @@ public class EmptyMetadataTests : BasicSetupHelper
         var opts = new Options(testopts);
         var emptyMeta = Duplicati.Library.Main.Utility.WrapMetadata(new Dictionary<string, string>(), opts);
 
-        Assert.ThrowsAsync<DatabaseInconsistencyException>(async () =>
+        await Assert.ThrowsAsync<DatabaseInconsistencyException>(async () =>
         {
             using var db = await LocalDatabase.CreateLocalDatabaseAsync(DBFILE, "verify", true, null, CancellationToken.None);
             await db.VerifyConsistencyAsync(opts.Blocksize, opts.BlockhashSize, true, CancellationToken.None);

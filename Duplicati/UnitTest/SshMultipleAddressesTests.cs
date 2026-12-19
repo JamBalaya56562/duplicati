@@ -137,7 +137,7 @@ public class SshMultipleAddressesTests
 
         // The banner server ends the connection after the banner, so the connection fails, but only
         // after it reached the second address
-        Assert.CatchAsync<Exception>(() => backend.CreateConnection(CancellationToken.None));
+        await Assert.CatchAsync<Exception>(() => backend.CreateConnection(CancellationToken.None));
 
         Assert.That(resolved, Is.EqualTo(new[] { "multi.test" }));
         Assert.That(server.Connections, Is.EqualTo(1), "The second address was not tried");

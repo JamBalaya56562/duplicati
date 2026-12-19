@@ -61,8 +61,8 @@ public class RcloneExitCodeTests : BasicSetupHelper
 
     [Test]
     [Category("Targeted")]
-    public void AFailedUploadWithoutOutputIsReported()
-        => Assert.That(Assert.CatchAsync(() => PutAsync(1))?.Message, Does.Contain("exit code 1"));
+    public async Task AFailedUploadWithoutOutputIsReported()
+        => Assert.That((await Assert.CatchAsync(() => PutAsync(1)))?.Message, Does.Contain("exit code 1"));
 
     [TestCase(0)]
     [TestCase(9)]
@@ -73,10 +73,10 @@ public class RcloneExitCodeTests : BasicSetupHelper
     [TestCase(3)]
     [TestCase(4)]
     [Category("Targeted")]
-    public void AMissingFileOrFolderIsReportedAsMissing(int exitCode)
+    public async Task AMissingFileOrFolderIsReportedAsMissing(int exitCode)
     {
         var backend = CreateBackend(exitCode);
-        Assert.CatchAsync<FileMissingException>(() => backend.GetAsync("a.zip", Path.Combine(BASEFOLDER, "download.bin"), CancellationToken.None));
-        Assert.CatchAsync<FolderMissingException>(async () => await backend.ListAsync(CancellationToken.None).ToListAsync());
+        await Assert.CatchAsync<FileMissingException>(() => backend.GetAsync("a.zip", Path.Combine(BASEFOLDER, "download.bin"), CancellationToken.None));
+        await Assert.CatchAsync<FolderMissingException>(async () => await backend.ListAsync(CancellationToken.None).ToListAsync());
     }
 }

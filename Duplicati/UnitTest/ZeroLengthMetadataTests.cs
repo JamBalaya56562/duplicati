@@ -224,7 +224,7 @@ public class ZeroLengthMetadataTests : BasicSetupHelper
 
         // The empty file now claims a length of 0 while referencing a block, which the consistency
         // check reports for every empty file sharing the blockset.
-        Assert.ThrowsAsync<DatabaseInconsistencyException>(async () =>
+        await Assert.ThrowsAsync<DatabaseInconsistencyException>(async () =>
         {
             await using var db = await LocalDatabase.CreateLocalDatabaseAsync(this.DBFILE, "verify", true, null, CancellationToken.None);
             await db.VerifyConsistencyAsync(opts.Blocksize, opts.BlockhashSize, true, CancellationToken.None);
@@ -346,7 +346,7 @@ public class ZeroLengthMetadataTests : BasicSetupHelper
         // Repair cannot fix this state, and must not pretend otherwise: the consistency check that
         // guards the remote repair still refuses to proceed.
         using (var c = new Controller("file://" + this.TARGETFOLDER, options, null))
-            Assert.ThrowsAsync<DatabaseInconsistencyException>(() => c.RepairAsync());
+            await Assert.ThrowsAsync<DatabaseInconsistencyException>(() => c.RepairAsync());
 
         using (var con = await SQLiteLoader.LoadConnectionAsync(options["dbpath"]))
         using (var cmd = con.CreateCommand())

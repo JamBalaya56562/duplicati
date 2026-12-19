@@ -89,20 +89,20 @@ public class MissingRemoteFolderListTests
     [TestCase("box", "target", "missing")]
     [TestCase("googledrive", "missing", null)]
     [TestCase("googledrive", "target", "missing")]
-    public void ListingAMissingFolderFails(string service, string folder, string? path)
+    public async Task ListingAMissingFolderFailsAsync(string service, string folder, string? path)
     {
         using var backend = Create(service, folder);
-        Assert.ThrowsAsync<FolderMissingException>(async () => await backend.ListAsync(path, CancellationToken.None).ToListAsync());
+        await Assert.ThrowsAsync<FolderMissingException>(async () => await backend.ListAsync(path, CancellationToken.None).ToListAsync());
     }
 
     [Test]
     [TestCase("box")]
     [TestCase("googledrive")]
-    public void AMissingSourceFolderIsNoticed(string service)
+    public async Task AMissingSourceFolderIsNoticedAsync(string service)
     {
         // The backup warns about the source, or stops, when it cannot be initialized
         using var provider = new BackendSourceProvider(Create(service, "missing"), "/mnt/remote/", $"{service}://missing");
-        Assert.ThrowsAsync<FolderMissingException>(() => provider.InitializeAsync(CancellationToken.None));
+        await Assert.ThrowsAsync<FolderMissingException>(() => provider.InitializeAsync(CancellationToken.None));
     }
 
     [Test]

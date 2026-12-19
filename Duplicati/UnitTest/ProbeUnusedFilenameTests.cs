@@ -65,9 +65,9 @@ public class ProbeUnusedFilenameTests
 
     [Test]
     [Category("Targeted")]
-    public void FailsWhenEveryNameWithinTheTriesIsTaken()
+    public async Task FailsWhenEveryNameWithinTheTriesIsTaken()
     {
-        var ex = Assert.ThrowsAsync<UserInformationException>(async () => await ProbeWithTakenAsync(60, 60));
+        var ex = await Assert.ThrowsAsync<UserInformationException>(async () => await ProbeWithTakenAsync(60, 60));
         Assert.That(ex!.HelpID, Is.EqualTo("FailedToFindUnusedFilename"));
     }
 }

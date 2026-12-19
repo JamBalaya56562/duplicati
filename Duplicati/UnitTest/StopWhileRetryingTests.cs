@@ -110,7 +110,7 @@ public class StopWhileRetryingTests : BasicSetupHelper
 
     [Test]
     [Category("Targeted")]
-    public void AFailedUploadIsReportedWhenStoppedAtTheLastAttempt()
+    public async Task AFailedUploadIsReportedWhenStoppedAtTheLastAttempt()
     {
         Controller? controller = null;
         var stopped = 0;
@@ -125,7 +125,7 @@ public class StopWhileRetryingTests : BasicSetupHelper
 
         using (controller = new Controller(ErrorTarget, Options.Expand(new { number_of_retries = 0 }), null))
             Assert.That(
-                Assert.CatchAsync(() => controller.BackupAsync([DATAFOLDER]).WaitAsync(Timeout), "The failed upload was not reported"),
+                await Assert.CatchAsync(() => controller.BackupAsync([DATAFOLDER]).WaitAsync(Timeout), "The failed upload was not reported"),
                 Is.Not.InstanceOf<TimeoutException>(), "The backup did not end");
     }
 
@@ -142,6 +142,6 @@ public class StopWhileRetryingTests : BasicSetupHelper
         await controller.StopAsync();
 
         Assert.That(await Task.WhenAny(backup, Task.Delay(Timeout)), Is.SameAs(backup), "The backup did not end");
-        Assert.CatchAsync(async () => await backup, "The failed upload was not reported");
+        await Assert.CatchAsync(async () => await backup, "The failed upload was not reported");
     }
 }

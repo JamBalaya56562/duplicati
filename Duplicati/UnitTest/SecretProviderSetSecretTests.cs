@@ -67,7 +67,7 @@ public class SecretProviderSetSecretTests
             var secrets = await provider.ResolveSecretsAsync(new[] { "alpha" }, CancellationToken.None);
             Assert.AreEqual("bravo", secrets["alpha"]);
 
-            NUnit.Framework.Assert.ThrowsAsync<UserInformationException>(() => provider.SetSecretAsync("alpha", "charlie", overwrite: false, CancellationToken.None));
+            await NUnit.Framework.Assert.ThrowsAsync<UserInformationException>(() => provider.SetSecretAsync("alpha", "charlie", overwrite: false, CancellationToken.None));
 
             await provider.SetSecretAsync("alpha", "charlie", overwrite: true, CancellationToken.None);
             var updated = await provider.ResolveSecretsAsync(new[] { "alpha" }, CancellationToken.None);
@@ -143,7 +143,7 @@ public class SecretProviderSetSecretTests
             var directSecrets = await ResolveSecretWithRetryAsync(provider, directSecretId, "direct-value");
             Assert.AreEqual("direct-value", directSecrets[directSecretId]);
 
-            NUnit.Framework.Assert.ThrowsAsync<KeyNotFoundException>(() =>
+            await NUnit.Framework.Assert.ThrowsAsync<KeyNotFoundException>(() =>
                 provider.ResolveSecretsAsync(new[] { "duplicati-aws-missing-" + Guid.NewGuid().ToString("N") }, CancellationToken.None));
         }
         finally
@@ -243,7 +243,7 @@ public class SecretProviderSetSecretTests
             var secrets = await provider.ResolveSecretsAsync(new[] { key }, CancellationToken.None);
             Assert.AreEqual("value1", secrets[key]);
 
-            NUnit.Framework.Assert.ThrowsAsync<UserInformationException>(() => provider.SetSecretAsync(key, "value2", overwrite: false, CancellationToken.None));
+            await NUnit.Framework.Assert.ThrowsAsync<UserInformationException>(() => provider.SetSecretAsync(key, "value2", overwrite: false, CancellationToken.None));
 
             await provider.SetSecretAsync(key, "value3", overwrite: true, CancellationToken.None);
             var updated = await ResolveSecretWithRetryAsync(provider, key, "value3");
@@ -300,7 +300,7 @@ public class SecretProviderSetSecretTests
             var secrets = await provider.ResolveSecretsAsync(new[] { key }, CancellationToken.None);
             Assert.AreEqual("value1", secrets[key]);
 
-            NUnit.Framework.Assert.ThrowsAsync<UserInformationException>(() => provider.SetSecretAsync(key, "value2", overwrite: false, CancellationToken.None));
+            await NUnit.Framework.Assert.ThrowsAsync<UserInformationException>(() => provider.SetSecretAsync(key, "value2", overwrite: false, CancellationToken.None));
 
             await provider.SetSecretAsync(key, "value3", overwrite: true, CancellationToken.None);
             var updated = await ResolveSecretWithRetryAsync(provider, key, "value3");
@@ -369,7 +369,7 @@ public class SecretProviderSetSecretTests
             var secrets = await provider.ResolveSecretsAsync(new[] { key }, CancellationToken.None);
             Assert.AreEqual("value1", secrets[key]);
 
-            NUnit.Framework.Assert.ThrowsAsync<UserInformationException>(() => provider.SetSecretAsync(key, "value2", overwrite: false, CancellationToken.None));
+            await NUnit.Framework.Assert.ThrowsAsync<UserInformationException>(() => provider.SetSecretAsync(key, "value2", overwrite: false, CancellationToken.None));
 
             await provider.SetSecretAsync(key, "value3", overwrite: true, CancellationToken.None);
             var updated = await ResolveSecretWithRetryAsync(provider, key, "value3");
@@ -469,7 +469,7 @@ public class SecretProviderSetSecretTests
         var provider = new DelayedVisibilitySecretProvider(staleAttempts: int.MaxValue);
         var noDelays = new[] { TimeSpan.Zero, TimeSpan.Zero };
 
-        Assert.ThrowsAsync<KeyNotFoundException>(() => ResolveSecretWithRetryAsync(provider, "alpha", "bravo", noDelays));
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => ResolveSecretWithRetryAsync(provider, "alpha", "bravo", noDelays));
         await Task.CompletedTask;
     }
 
@@ -669,7 +669,7 @@ public class SecretProviderSetSecretTests
             Assert.AreEqual("value1", await ReadVaultSecretAsync(cleanupClient, mount, key).ConfigureAwait(false), "Vault returned no data for the created secret");
 
             // Verify that attempting to set without overwrite fails.
-            NUnit.Framework.Assert.ThrowsAsync<Duplicati.Library.Interface.UserInformationException>(() =>
+            await NUnit.Framework.Assert.ThrowsAsync<Duplicati.Library.Interface.UserInformationException>(() =>
                 provider.SetSecretAsync(key, "value2", overwrite: false, CancellationToken.None));
 
             // Overwrite and verify that Vault still returns data for the secret.
@@ -678,7 +678,7 @@ public class SecretProviderSetSecretTests
             Assert.AreEqual("value3", await ReadVaultSecretAsync(cleanupClient, mount, key).ConfigureAwait(false), "Vault returned no data for the updated secret");
 
             // Verify ResolveSecretsAsync behavior for missing keys.
-            NUnit.Framework.Assert.ThrowsAsync<KeyNotFoundException>(() =>
+            await NUnit.Framework.Assert.ThrowsAsync<KeyNotFoundException>(() =>
                 provider.ResolveSecretsAsync(new[] { "duplicati-hcv-missing-" + Guid.NewGuid().ToString("N") }, CancellationToken.None));
         }
         finally

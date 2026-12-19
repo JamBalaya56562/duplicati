@@ -31,7 +31,6 @@ using System.Threading.Tasks;
 using Duplicati.Library.Backend.GoogleDrive;
 using NUnit.Framework;
 using Assert = NUnit.Framework.Legacy.ClassicAssert;
-using CollectionAssert = NUnit.Framework.Legacy.CollectionAssert;
 
 #nullable enable
 

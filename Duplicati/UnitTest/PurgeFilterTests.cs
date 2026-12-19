@@ -114,7 +114,7 @@ public class PurgeFilterTests : BasicSetupHelper
     public async Task BlankPathsDoNotPurgeEverythingElse()
     {
         await BackupFilesAsync("a.txt", "b.txt");
-        Assert.ThrowsAsync<UserInformationException>(() => PurgeAsync([""], "-" + Local("a.txt")));
+        await Assert.ThrowsAsync<UserInformationException>(() => PurgeAsync([""], "-" + Local("a.txt")));
         Assert.That(await BrowseAsync(), Is.EquivalentTo(new[] { "a.txt", "b.txt" }));
     }
 

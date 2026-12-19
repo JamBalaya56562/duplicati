@@ -257,7 +257,7 @@ public class Office365PstRestoreProviderTests
         await File.WriteAllTextAsync(pstPath, "existing");
 
         using (var provider = CreateProvider(pstPath, false))
-            Assert.ThrowsAsync<UserInformationException>(() => provider.Initialize(CancellationToken.None));
+            await Assert.ThrowsAsync<UserInformationException>(() => provider.Initialize(CancellationToken.None));
 
         using (var provider = CreateProvider(pstPath, true))
             await provider.Initialize(CancellationToken.None);

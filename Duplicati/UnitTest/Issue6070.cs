@@ -87,7 +87,7 @@ namespace Duplicati.UnitTest
             // 7. Recreate and expect an error due to missing data
             File.Delete(DBFILE);
             using (var c = new Library.Main.Controller("file://" + TARGETFOLDER, opts1, null))
-                Assert.ThrowsAsync<UserInformationException>(() => c.RepairAsync());
+                await Assert.ThrowsAsync<UserInformationException>(() => c.RepairAsync());
 
             // 8. Run purge-broken-files
             using (var c = new Library.Main.Controller("file://" + TARGETFOLDER, opts2, null))

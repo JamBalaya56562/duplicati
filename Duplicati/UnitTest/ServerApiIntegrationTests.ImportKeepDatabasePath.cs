@@ -242,12 +242,12 @@ public partial class ServerApiIntegrationTests
     /// not send the import to it.
     /// </summary>
     [Test]
-    public void ServerUtilDoesNotImportToAServerThatCannotKeepTheDatabase()
+    public async Task ServerUtilDoesNotImportToAServerThatCannotKeepTheDatabase()
     {
         var handler = new RecordingSystemInfoHandler();
         using var client = new HttpClient(handler) { BaseAddress = new Uri("http://localhost/api/v1/") };
 
-        var ex = Assert.ThrowsAsync<CommandLine.ServerUtil.UserReportedException>(() => new CommandLine.ServerUtil.Connection(client)
+        var ex = await Assert.ThrowsAsync<CommandLine.ServerUtil.UserReportedException>(() => new CommandLine.ServerUtil.Connection(client)
             .ImportBackupAsync(Path.Combine(BASEFOLDER, "not-read.json"), null, false, new Dictionary<string, string>(), keepDatabasePath: true));
 
         Assert.That(ex!.Message, Does.Contain("existing local database"));

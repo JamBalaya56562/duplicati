@@ -268,10 +268,10 @@ public class MySQLProviderTests
         {
             using var session = await MySQLDumpSession.StartAsync(new RecordedProgram(RowDump.Substring(0, length), 3, "Error 1412: Table definition has changed"), RowDumpTables, null, CancellationToken.None);
             foreach (var table in new[] { "parent", "empty_t", "z" })
-                Assert.That(Assert.ThrowsAsync<IOException>(() => ReadTableAsync(session, table))!.Message, Does.Contain("Error 1412"), $"{length} {table}");
+                Assert.That((await Assert.ThrowsAsync<IOException>(() => ReadTableAsync(session, table)))!.Message, Does.Contain("Error 1412"), $"{length} {table}");
         }
 
-        Assert.ThrowsAsync<UserInformationException>(() => MySQLDumpSession.StartAsync(new RecordedProgram("", 2, "Access denied"), RowDumpTables, null, CancellationToken.None));
+        await Assert.ThrowsAsync<UserInformationException>(() => MySQLDumpSession.StartAsync(new RecordedProgram("", 2, "Access denied"), RowDumpTables, null, CancellationToken.None));
     }
 
     [Test]
@@ -281,13 +281,13 @@ public class MySQLProviderTests
         var cut = RowDump.Substring(0, RowDump.IndexOf("INSERT INTO `parent` (`id`, `note`) VALUES (3", StringComparison.Ordinal));
 
         using (var session = await MySQLDumpSession.StartAsync(new RecordedProgram(cut, 3, lost), RowDumpTables, "Raise net_write_timeout", CancellationToken.None))
-            Assert.That(Assert.ThrowsAsync<IOException>(() => ReadTableAsync(session, "parent"))!.Message, Does.Contain("Error 2013").And.Contain("Raise net_write_timeout"));
+            Assert.That((await Assert.ThrowsAsync<IOException>(() => ReadTableAsync(session, "parent")))!.Message, Does.Contain("Error 2013").And.Contain("Raise net_write_timeout"));
 
         // Another failure has another cause, and the program of MySQL sets the timeout itself
         using (var session = await MySQLDumpSession.StartAsync(new RecordedProgram(cut, 3, "Error 1412: Table definition has changed"), RowDumpTables, "Raise net_write_timeout", CancellationToken.None))
-            Assert.That(Assert.ThrowsAsync<IOException>(() => ReadTableAsync(session, "parent"))!.Message, Does.Not.Contain("net_write_timeout"));
+            Assert.That((await Assert.ThrowsAsync<IOException>(() => ReadTableAsync(session, "parent")))!.Message, Does.Not.Contain("net_write_timeout"));
         using (var session = await MySQLDumpSession.StartAsync(new RecordedProgram(cut, 3, lost), RowDumpTables, null, CancellationToken.None))
-            Assert.That(Assert.ThrowsAsync<IOException>(() => ReadTableAsync(session, "parent"))!.Message, Does.Not.Contain("net_write_timeout"));
+            Assert.That((await Assert.ThrowsAsync<IOException>(() => ReadTableAsync(session, "parent")))!.Message, Does.Not.Contain("net_write_timeout"));
     }
 
     [Test]
@@ -296,7 +296,7 @@ public class MySQLProviderTests
         (string, IEnumerable<string>)[] tables = [("parent", ["id"]), ("we.ird `name%", ["C`O L", "x) VALUES (", "dropped"])];
         using var session = await MySQLDumpSession.StartAsync(new RecordedProgram(RowDump), tables, null, CancellationToken.None);
 
-        Assert.That(Assert.ThrowsAsync<IOException>(() => ReadTableAsync(session, "parent"))!.Message, Does.Contain("note"));
+        Assert.That((await Assert.ThrowsAsync<IOException>(() => ReadTableAsync(session, "parent")))!.Message, Does.Contain("note"));
         Assert.That(await ReadTableAsync(session, "we.ird `name%"), Does.Contain("(1,2);"));
     }
 
@@ -305,13 +305,13 @@ public class MySQLProviderTests
     {
         // The rows of a table must not be taken to be missing because the tables have another order
         using var session = await MySQLDumpSession.StartAsync(new RecordedProgram(RowDump), RowDumpTables.Reverse(), null, CancellationToken.None);
-        Assert.That(Assert.ThrowsAsync<IOException>(async () =>
+        Assert.That(await Assert.ThrowsAsync<IOException>(async () =>
         {
             foreach (var (table, _) in RowDumpTables.Reverse())
                 await ReadTableAsync(session, table);
         }), Is.Not.Null);
 
-        Assert.ThrowsAsync<UserInformationException>(() => MySQLDumpSession.StartAsync(new RecordedProgram("REPLACE INTO `a` VALUES (1);\n"), RowDumpTables, null, CancellationToken.None));
+        await Assert.ThrowsAsync<UserInformationException>(() => MySQLDumpSession.StartAsync(new RecordedProgram("REPLACE INTO `a` VALUES (1);\n"), RowDumpTables, null, CancellationToken.None));
     }
 
     [Test]
@@ -484,17 +484,17 @@ public class MySQLProviderTests
             children.Add(child.Path.TrimEnd(Path.DirectorySeparatorChar).Split('/', '\\').Last());
 
         Assert.That(children, Is.EqualTo(new[] { "definitions", "programs", "views", "tables" }));
-        Assert.ThrowsAsync<InvalidOperationException>(() => root.Find(TablePath("a.sql"), false)!.OpenRead(CancellationToken.None));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => root.Find(TablePath("a.sql"), false)!.OpenRead(CancellationToken.None));
     }
 
     [Test]
-    public void ARestoreOfTheWholeDatabaseNeedsTheStatementsThatCreateTheTables()
+    public async Task ARestoreOfTheWholeDatabaseNeedsTheStatementsThatCreateTheTables()
     {
         using var database = new MySQLRestoreProvider(Url, FromUrl(Url));
-        Assert.ThrowsAsync<UserInformationException>(() => database.SetRestoreSelection(["/mysql/a.sql"], CancellationToken.None));
-        Assert.DoesNotThrowAsync(() => database.SetRestoreSelection(["/mysql/a.sql", "/mysql/definitions"], CancellationToken.None));
+        await Assert.ThrowsAsync<UserInformationException>(() => database.SetRestoreSelection(["/mysql/a.sql"], CancellationToken.None));
+        await Assert.DoesNotThrowAsync(() => database.SetRestoreSelection(["/mysql/a.sql", "/mysql/definitions"], CancellationToken.None));
 
         using var tables = new MySQLRestoreProvider(Url, FromUrl(Url + "&mysql-restore-mode=tables"));
-        Assert.DoesNotThrowAsync(() => tables.SetRestoreSelection(["/mysql/a.sql"], CancellationToken.None));
+        await Assert.DoesNotThrowAsync(() => tables.SetRestoreSelection(["/mysql/a.sql"], CancellationToken.None));
     }
 }

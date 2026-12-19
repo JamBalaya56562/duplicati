@@ -234,11 +234,10 @@ public class DiskWithoutPartitionTableTests
 
     [Test]
     public Task AnInvalidPartitionTableIsNotReplacedAsync()
-        => WithDiskAsync(AddEntry(Sector(), 0, 2048, uint.MaxValue), disk =>
+        => WithDiskAsync(AddEntry(Sector(), 0, 2048, uint.MaxValue), async disk =>
         {
-            var ex = Assert.ThrowsAsync<UserInformationException>(() => PartitionCreator.AllocateAsync(disk, 1024 * 1024, null, PartitionType.Primary, FileSystemType.FAT32, null, null, [], CancellationToken.None));
+            var ex = await Assert.ThrowsAsync<UserInformationException>(() => PartitionCreator.AllocateAsync(disk, 1024 * 1024, null, PartitionType.Primary, FileSystemType.FAT32, null, null, [], CancellationToken.None));
             Assert.That(ex!.HelpID, Is.EqualTo("DiskRestoreInvalidPartitionTable"));
-            return Task.CompletedTask;
         });
 
     /// <summary>

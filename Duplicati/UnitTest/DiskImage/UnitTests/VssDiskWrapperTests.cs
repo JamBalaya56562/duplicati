@@ -300,12 +300,12 @@ public class VssDiskWrapperTests
         using var wrapper = new VssDiskWrapper(rawDisk, [(0, sectorSize * 4, handle)]);
 
         // First call throws IOException
-        Assert.ThrowsAsync<IOException>(async () => await wrapper.ReadBytesAsync(0, new byte[sectorSize], CancellationToken.None));
+        await Assert.ThrowsAsync<IOException>(async () => await wrapper.ReadBytesAsync(0, new byte[sectorSize], CancellationToken.None));
 
         // Second call is cancelled
         using var cts = new CancellationTokenSource();
         cts.Cancel();
-        Assert.ThrowsAsync<TaskCanceledException>(async () => await wrapper.ReadBytesAsync(0, new byte[sectorSize], cts.Token));
+        await Assert.ThrowsAsync<TaskCanceledException>(async () => await wrapper.ReadBytesAsync(0, new byte[sectorSize], cts.Token));
 
         // Third call succeeds, proving the per-volume lock was properly released
         failRead = false;
@@ -358,7 +358,7 @@ public class VssDiskWrapperTests
             Assert.IsTrue(handle2.Disposed);
             Assert.IsTrue(rawDisk.Disposed);
 
-            Assert.ThrowsAsync<ObjectDisposedException>(async () =>
+            await Assert.ThrowsAsync<ObjectDisposedException>(async () =>
                 await wrapper.ReadBytesAsync(0, new byte[sectorSize], CancellationToken.None));
         }
         finally
@@ -417,7 +417,7 @@ public class VssDiskWrapperTests
             Assert.IsTrue(handle.Disposed);
             Assert.IsTrue(rawDisk.Disposed);
 
-            Assert.ThrowsAsync<ObjectDisposedException>(async () =>
+            await Assert.ThrowsAsync<ObjectDisposedException>(async () =>
                 await wrapper.ReadBytesAsync(0, new byte[sectorSize], CancellationToken.None));
         }
         finally

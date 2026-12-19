@@ -28,7 +28,6 @@ using Duplicati.Library.Common.IO;
 using Duplicati.Library.Main;
 using NUnit.Framework;
 using Assert = NUnit.Framework.Legacy.ClassicAssert;
-using CollectionAssert = NUnit.Framework.Legacy.CollectionAssert;
 
 namespace Duplicati.UnitTest
 {
@@ -239,7 +238,7 @@ namespace Duplicati.UnitTest
             // Only versions 0 and 1 exist
             using (var c = new Library.Main.Controller("file://" + TARGETFOLDER, testopts.Expand(new { version = 5 }), null))
             {
-                var ex = Assert.ThrowsAsync<Library.Interface.UserInformationException>(async () => await c.PurgeFilesAsync(null, filter), "A version that does not exist should not purge anything");
+                var ex = await Assert.ThrowsAsync<Library.Interface.UserInformationException>(async () => await c.PurgeFilesAsync(null, filter), "A version that does not exist should not purge anything");
                 Assert.AreEqual("NoFilesetFoundForTimeOrVersion", ex.HelpID);
             }
             CollectionAssert.AreEqual(new[] { "a.txt", "b.txt" }, await NamesInVersionAsync(0), "Version 0 should be untouched after a purge of a version that does not exist");
@@ -248,7 +247,7 @@ namespace Duplicati.UnitTest
             // No fileset is at or before a day before the first backup
             using (var c = new Library.Main.Controller("file://" + TARGETFOLDER, testopts.Expand(new { time = Library.Utility.Utility.SerializeDateTime(oldest.AddDays(-1).ToUniversalTime()) }), null))
             {
-                var ex = Assert.ThrowsAsync<Library.Interface.UserInformationException>(async () => await c.PurgeFilesAsync(null, filter), "A time before every backup should not purge anything");
+                var ex = await Assert.ThrowsAsync<Library.Interface.UserInformationException>(async () => await c.PurgeFilesAsync(null, filter), "A time before every backup should not purge anything");
                 Assert.AreEqual("NoFilesetFoundForTimeOrVersion", ex.HelpID);
             }
             CollectionAssert.AreEqual(new[] { "a.txt", "b.txt" }, await NamesInVersionAsync(0), "Version 0 should be untouched after a purge at a time before every backup");

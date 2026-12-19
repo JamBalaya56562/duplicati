@@ -26,6 +26,7 @@ using System;
 using System.IO;
 using System.Reflection;
 using System.Threading;
+using System.Threading.Tasks;
 using Duplicati.Library.Backend.SMB;
 using Duplicati.Library.Backend.SMB.Model;
 using Duplicati.Library.Interface;
@@ -84,28 +85,28 @@ public class SMBShareConnectionHandleTests : BasicSetupHelper
 
     [Test]
     [Category("Utility")]
-    public void DeleteClosesTheFileWhenItFails()
+    public async Task DeleteClosesTheFileWhenItFails()
     {
         var (connection, store) = Create();
-        Assert.ThrowsAsync<UserInformationException>(() => connection.DeleteAsync("file", CancellationToken.None));
+        await Assert.ThrowsAsync<UserInformationException>(() => connection.DeleteAsync("file", CancellationToken.None));
         Assert.That(store.Closed, Is.EqualTo(1));
     }
 
     [Test]
     [Category("Utility")]
-    public void RenameClosesTheFileWhenItFails()
+    public async Task RenameClosesTheFileWhenItFails()
     {
         var (connection, store) = Create();
-        Assert.ThrowsAsync<UserInformationException>(() => connection.RenameAsync("file", "other", CancellationToken.None));
+        await Assert.ThrowsAsync<UserInformationException>(() => connection.RenameAsync("file", "other", CancellationToken.None));
         Assert.That(store.Closed, Is.EqualTo(1));
     }
 
     [Test]
     [Category("Utility")]
-    public void GetClosesTheFileWhenItFails()
+    public async Task GetClosesTheFileWhenItFails()
     {
         var (connection, store) = Create();
-        Assert.ThrowsAsync<UserInformationException>(() => connection.GetAsync("file", new MemoryStream(), CancellationToken.None));
+        await Assert.ThrowsAsync<UserInformationException>(() => connection.GetAsync("file", new MemoryStream(), CancellationToken.None));
         Assert.That(store.Closed, Is.EqualTo(1));
     }
 }

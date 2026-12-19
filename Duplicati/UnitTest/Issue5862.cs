@@ -95,7 +95,7 @@ namespace Duplicati.UnitTest
 
             // Make a failing backup
             using (var c = new Library.Main.Controller(PreventingBackend.Key + "://" + TARGETFOLDER, testopts, null))
-                Assert.ThrowsAsync<DeterministicErrorBackend.DeterministicErrorBackendException>(async () => await c.BackupAsync(new string[] { DATAFOLDER }));
+                await Assert.ThrowsAsync<DeterministicErrorBackend.DeterministicErrorBackendException>(async () => await c.BackupAsync(new string[] { DATAFOLDER }));
 
             // Make a working backup, should not give any errors
             using (var c = new Library.Main.Controller("file://" + TARGETFOLDER, testopts, null))

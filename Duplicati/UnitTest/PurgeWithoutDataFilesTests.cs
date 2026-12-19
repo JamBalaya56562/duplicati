@@ -67,7 +67,7 @@ public class PurgeWithoutDataFilesTests : BasicSetupHelper
 
         using (var c = new Controller(Target, TestOptions, null))
         {
-            var error = Assert.CatchAsync<UserInformationException>(async () => await c.PurgeBrokenFilesAsync(null));
+            var error = await Assert.CatchAsync<UserInformationException>(async () => await c.PurgeBrokenFilesAsync(null));
             Assert.That(error!.HelpID, Is.EqualTo("CannotPurgeWithNoBlockVolumes"));
         }
         Assert.That(RemoteFiles("*"), Is.EqualTo(before));

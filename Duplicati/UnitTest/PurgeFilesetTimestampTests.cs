@@ -209,7 +209,7 @@ public class PurgeFilesetTimestampTests : BasicSetupHelper
 
         Exception? ex;
         using (var c = new Controller("file://" + TARGETFOLDER, Options, null))
-            ex = Assert.CatchAsync<Exception>(async () => await c.PurgeBrokenFilesAsync(null));
+            ex = await Assert.CatchAsync<Exception>(async () => await c.PurgeBrokenFilesAsync(null));
 
         // With the volume back, the backup is complete again, and so must the database be
         File.Move(Path.Combine(Path.GetDirectoryName(DBFILE)!, Path.GetFileName(volume)), volume);

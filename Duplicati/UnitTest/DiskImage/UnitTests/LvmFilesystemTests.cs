@@ -649,7 +649,7 @@ public class LvmFilesystemTests
         var result = LvmConfigParser.Parse("# first\na-1.x {\n b=-5 # five\n c = [\"x\\\"y\\\\\", 7,]\n d = []\n}\ne = \"# } no\" # end\0");
         var section = (Dictionary<string, object>)result["a-1.x"];
         Assert.AreEqual(-5, section["b"]);
-        NUnit.Framework.Legacy.CollectionAssert.AreEqual(new object[] { "x\"y\\", 7L }, (List<object>)section["c"]);
+        CollectionAssert.AreEqual(new object[] { "x\"y\\", 7L }, (List<object>)section["c"]);
         Assert.AreEqual(0, ((List<object>)section["d"]).Count);
         Assert.AreEqual("# } no", result["e"]);
     }
