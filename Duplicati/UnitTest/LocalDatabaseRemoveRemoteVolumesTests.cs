@@ -162,7 +162,7 @@ namespace Duplicati.UnitTest
 
             // Act & Assert: RemoveRemoteVolumes should succeed without throwing
             // (no FilesetEntry records exist, so no orphans can be created)
-            Assert.DoesNotThrowAsync(async () =>
+            await Assert.DoesNotThrowAsync(async () =>
             {
                 await localDb.RemoveRemoteVolumesAsync(new[] { "test-volume.zip" }, CancellationToken.None);
             });
@@ -295,7 +295,7 @@ namespace Duplicati.UnitTest
 
             // Act: Call RemoveRemoteVolumes with 150 volume names
             // This should trigger the temporary table code path
-            Assert.DoesNotThrowAsync(async () =>
+            await Assert.DoesNotThrowAsync(async () =>
             {
                 await localDb.RemoveRemoteVolumesAsync(volumeNames, CancellationToken.None);
             });

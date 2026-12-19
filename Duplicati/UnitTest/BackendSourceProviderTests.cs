@@ -565,16 +565,16 @@ public class BackendSourceProviderTests
 
     [Test]
     [Category("SourceProvider")]
-    public void TruncatedStreamedReadThrows()
+    public async Task TruncatedStreamedReadThrows()
     {
-        Assert.ThrowsAsync<IOException>(() => ReadTruncatingFileAsync(10));
+        await Assert.ThrowsAsync<IOException>(() => ReadTruncatingFileAsync(10));
     }
 
     [Test]
     [Category("SourceProvider")]
-    public void EmptyStreamedReadOfNonEmptyFileThrows()
+    public async Task EmptyStreamedReadOfNonEmptyFileThrows()
     {
-        Assert.ThrowsAsync<IOException>(() => ReadTruncatingFileAsync(0));
+        await Assert.ThrowsAsync<IOException>(() => ReadTruncatingFileAsync(0));
     }
 
     [Test]
@@ -647,7 +647,7 @@ public class BackendSourceProviderTests
 
     [Test]
     [Category("SourceProvider")]
-    public void ChangedContentFailsTheResumeWithoutAnotherAttempt()
+    public async Task ChangedContentFailsTheResumeWithoutAnotherAttempt()
     {
         var content = MakeContent(50 * ScriptedBackend.ChunkSize);
         var changed = MakeContent(50 * ScriptedBackend.ChunkSize + 1);
@@ -655,20 +655,20 @@ public class BackendSourceProviderTests
             new Attempt(20 * ScriptedBackend.ChunkSize, new IOException("Connection closed"), null),
             new Attempt(50 * ScriptedBackend.ChunkSize, null, changed));
 
-        Assert.ThrowsAsync<RemoteFileChangedException>(() => ReadSingleFileAsync(backend));
+        await Assert.ThrowsAsync<RemoteFileChangedException>(() => ReadSingleFileAsync(backend));
         Assert.That(backend.Downloads, Is.EqualTo(2));
     }
 
     [Test]
     [Category("SourceProvider")]
-    public void ExhaustedResumesReportTheLastFailure()
+    public async Task ExhaustedResumesReportTheLastFailure()
     {
         var content = MakeContent(10 * ScriptedBackend.ChunkSize);
         var attempts = Enumerable.Range(0, 10).Select(_ => new Attempt(ScriptedBackend.ChunkSize, new IOException("Connection closed"), null)).ToArray();
         var backend = new ScriptedBackend(content, attempts);
         using var provider = new BackendSourceProvider(backend, "/mnt/stub/", "scripted://host/path") { ResumeDelay = TimeSpan.Zero, ResumeAttempts = 3 };
 
-        var ex = Assert.ThrowsAsync<IOException>(async () =>
+        var ex = await Assert.ThrowsAsync<IOException>(async () =>
         {
             var root = await provider.EnumerateAsync(CancellationToken.None).SingleAsync();
             var child = await root.Enumerate(CancellationToken.None).SingleAsync();
@@ -695,12 +695,12 @@ public class BackendSourceProviderTests
 
     [Test]
     [Category("SourceProvider")]
-    public void ResumeEnabledBackendRejectingTheETagFailsTheRead()
+    public async Task ResumeEnabledBackendRejectingTheETagFailsTheRead()
     {
         var content = MakeContent(50 * ScriptedBackend.ChunkSize);
         var backend = new ChangingResumableBackend(content, new Attempt(20 * ScriptedBackend.ChunkSize, new IOException("Connection closed"), null));
 
-        Assert.ThrowsAsync<RemoteFileChangedException>(() => ReadSingleFileAsync(backend));
+        await Assert.ThrowsAsync<RemoteFileChangedException>(() => ReadSingleFileAsync(backend));
         Assert.That(backend.Opens, Has.Count.EqualTo(2));
     }
 

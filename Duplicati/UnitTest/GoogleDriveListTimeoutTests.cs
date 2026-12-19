@@ -108,6 +108,6 @@ public class GoogleDriveListTimeoutTests
 
         Assert.That(handler.ListingRequested, Is.True, "The listing of the folder was never requested");
         Assert.That(finished, Is.SameAs(listing), "The listing was still waiting 30 seconds after the 2 second list timeout");
-        Assert.ThrowsAsync<TimeoutException>(() => listing);
+        await Assert.ThrowsAsync<TimeoutException>(() => listing);
     }
 }

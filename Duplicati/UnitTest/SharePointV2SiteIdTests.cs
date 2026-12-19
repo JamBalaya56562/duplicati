@@ -96,7 +96,7 @@ public class SharePointV2SiteIdTests
     }
 
     [Test]
-    public void AUrlThatNamesNoSiteStillNeedsTheSiteIdOption()
+    public async Task AUrlThatNamesNoSiteStillNeedsTheSiteIdOption()
     {
         var graph = new StubGraph();
         using var backend = new SharePointV2(
@@ -104,13 +104,13 @@ public class SharePointV2SiteIdTests
             new Dictionary<string, string?> { ["authid"] = "test-authid" },
             graph);
 
-        var ex = Assert.ThrowsAsync<Duplicati.Library.Interface.UserInformationException>(
+        var ex = await Assert.ThrowsAsync<Duplicati.Library.Interface.UserInformationException>(
             async () => await backend.ListAsync(CancellationToken.None).ToListAsync());
         Assert.AreEqual("SharePointMissingSiteId", ex!.HelpID);
     }
 
     [Test]
-    public void ASiteIdOptionThatDiffersFromTheUrlIsAConflict()
+    public async Task ASiteIdOptionThatDiffersFromTheUrlIsAConflict()
     {
         var graph = new StubGraph();
         using var backend = new SharePointV2(
@@ -118,7 +118,7 @@ public class SharePointV2SiteIdTests
             new Dictionary<string, string?> { ["authid"] = "test-authid", ["site-id"] = "another-site" },
             graph);
 
-        var ex = Assert.ThrowsAsync<Duplicati.Library.Interface.UserInformationException>(
+        var ex = await Assert.ThrowsAsync<Duplicati.Library.Interface.UserInformationException>(
             async () => await backend.ListAsync(CancellationToken.None).ToListAsync());
         Assert.AreEqual("SharePointConflictingSiteId", ex!.HelpID);
         Assert.IsFalse(graph.Requests.Any(x => x.Contains("/sites/another-site/", StringComparison.Ordinal)),

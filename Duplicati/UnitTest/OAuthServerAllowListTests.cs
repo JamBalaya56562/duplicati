@@ -39,7 +39,6 @@ using Duplicati.Server.Database;
 using Duplicati.Server.Serialization.Interface;
 using NUnit.Framework;
 using Assert = NUnit.Framework.Legacy.ClassicAssert;
-using StringAssert = NUnit.Framework.Legacy.StringAssert;
 
 namespace Duplicati.UnitTest;
 
@@ -273,13 +272,13 @@ public class OAuthServerAllowListTests
     }
 
     [Test]
-    public void TheAuthIdIsNotSentToAServerThatIsNotAllowed()
+    public async Task TheAuthIdIsNotSentToAServerThatIsNotAllowed()
     {
         OAuthServerAllowList.Restrict(null);
         var handler = new TokenHandler();
         var client = new OAuthHelperHttpClient("secret-authid", "googledrive", Other, new HttpClient(handler));
 
-        var ex = Assert.ThrowsAsync<UserInformationException>(() => client.GetAccessTokenAsync(CancellationToken.None))!;
+        var ex = (await Assert.ThrowsAsync<UserInformationException>(() => client.GetAccessTokenAsync(CancellationToken.None)))!;
         Assert.AreEqual("OAuthServerNotAllowed", ex.HelpID);
         Assert.AreEqual(0, handler.Requests, "No request must be made");
     }

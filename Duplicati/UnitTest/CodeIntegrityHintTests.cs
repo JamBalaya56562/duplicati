@@ -25,7 +25,6 @@ using System.IO;
 using Duplicati.Library.Crashlog;
 using NUnit.Framework;
 using Assert = NUnit.Framework.Legacy.ClassicAssert;
-using StringAssert = NUnit.Framework.Legacy.StringAssert;
 
 namespace Duplicati.UnitTest;
 

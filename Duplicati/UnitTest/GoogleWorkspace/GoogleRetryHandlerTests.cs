@@ -34,8 +34,6 @@ using Google.Apis.Requests;
 using Google.Apis.Util;
 using NUnit.Framework;
 using Assert = NUnit.Framework.Legacy.ClassicAssert;
-using CollectionAssert = NUnit.Framework.Legacy.CollectionAssert;
-using StringAssert = NUnit.Framework.Legacy.StringAssert;
 
 namespace Duplicati.UnitTest.GoogleWorkspace;
 
@@ -343,12 +341,12 @@ public class GoogleRetryHandlerTests
     }
 
     [Test]
-    public void StalledRequest_FailsAsATimeoutAndNeverAsACancellation()
+    public async Task StalledRequest_FailsAsATimeoutAndNeverAsACancellation()
     {
         var stalling = new StallingHandler(int.MaxValue);
         var client = CreateTimedClient(stalling, TimeSpan.FromMilliseconds(50));
 
-        var ex = Assert.CatchAsync<Exception>(async () => await SendAsync(client));
+        var ex = await Assert.CatchAsync<Exception>(async () => await SendAsync(client));
 
         Assert.IsFalse(ex is OperationCanceledException, $"A timeout of the client is not the caller cancelling, got {ex!.GetType().Name}");
         Assert.IsInstanceOf<HttpRequestException>(ex);
@@ -357,13 +355,13 @@ public class GoogleRetryHandlerTests
     }
 
     [Test]
-    public void StalledRequest_ReportsTheCallersCancellation()
+    public async Task StalledRequest_ReportsTheCallersCancellation()
     {
         var stalling = new StallingHandler(int.MaxValue);
         var client = CreateTimedClient(stalling, TimeSpan.FromSeconds(30));
         using var cts = new CancellationTokenSource(TimeSpan.FromMilliseconds(100));
 
-        Assert.CatchAsync<OperationCanceledException>(async () => await client.GetAsync("https://www.googleapis.com/drive/v3/files/x?alt=media", cts.Token));
+        await Assert.CatchAsync<OperationCanceledException>(async () => await client.GetAsync("https://www.googleapis.com/drive/v3/files/x?alt=media", cts.Token));
 
         Assert.AreEqual(1, stalling.Requests, "The caller's cancellation is not retried");
     }

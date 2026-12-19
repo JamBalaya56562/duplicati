@@ -67,7 +67,7 @@ public class RecreateStoppedTests : BasicSetupHelper
                 }
             }))
             {
-                var ex = Assert.ThrowsAsync<UserInformationException>(() => c.RepairAsync());
+                var ex = await Assert.ThrowsAsync<UserInformationException>(() => c.RepairAsync());
                 Assert.That(stopped, Is.True, "The recreate was not stopped");
                 Assert.That(ex!.HelpID, Is.EqualTo("RecreateStopped"));
             }

@@ -35,7 +35,6 @@ using Duplicati.Library.Backend;
 using Duplicati.Library.Interface;
 using NUnit.Framework;
 using Assert = NUnit.Framework.Legacy.ClassicAssert;
-using StringAssert = NUnit.Framework.Legacy.StringAssert;
 
 #nullable enable
 

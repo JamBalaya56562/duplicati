@@ -30,7 +30,6 @@ using Duplicati.Library.Interface;
 using NUnit.Framework;
 using Assert = NUnit.Framework.Legacy.ClassicAssert;
 using static Duplicati.UnitTest.DuplicatiBackendTestServer;
-using StringAssert = NUnit.Framework.Legacy.StringAssert;
 
 #nullable enable
 
@@ -93,12 +92,12 @@ public class DuplicatiBackendLockingTests
 
     [Test]
     [Category("Backend")]
-    public void GetLockOnMissingFileIsReportedAsMissing()
+    public async Task GetLockOnMissingFileIsReportedAsMissing()
     {
         var server = GatewayServer().On("/lock/", HttpStatusCode.NotFound, "Not found");
         using var backend = CreateBackend(server);
 
-        Assert.CatchAsync<FileMissingException>(async () => await backend.GetObjectLockUntilAsync("file.zip", CancellationToken.None));
+        await Assert.CatchAsync<FileMissingException>(async () => await backend.GetObjectLockUntilAsync("file.zip", CancellationToken.None));
     }
 
     [Test]
@@ -119,37 +118,37 @@ public class DuplicatiBackendLockingTests
 
     [Test]
     [Category("Backend")]
-    public void SetLockOnMissingFileIsReportedAsMissing()
+    public async Task SetLockOnMissingFileIsReportedAsMissing()
     {
         var server = GatewayServer().On("/lock/", HttpStatusCode.NotFound, "Not found");
         using var backend = CreateBackend(server);
 
-        Assert.CatchAsync<FileMissingException>(async () => await backend.SetObjectLockUntilAsync("file.zip", LockedUntil, CancellationToken.None));
+        await Assert.CatchAsync<FileMissingException>(async () => await backend.SetObjectLockUntilAsync("file.zip", LockedUntil, CancellationToken.None));
     }
 
     [Test]
     [Category("Backend")]
-    public void SetLockWithoutEchoedDateFails()
+    public async Task SetLockWithoutEchoedDateFails()
     {
         var server = GatewayServer().On("/lock/", HttpStatusCode.OK, "{}", "application/json");
         using var backend = CreateBackend(server);
 
-        var ex = Assert.CatchAsync<Exception>(async () => await backend.SetObjectLockUntilAsync("file.zip", LockedUntil, CancellationToken.None));
+        var ex = await Assert.CatchAsync<Exception>(async () => await backend.SetObjectLockUntilAsync("file.zip", LockedUntil, CancellationToken.None));
 
         StringAssert.Contains("no retention date", ex!.Message);
     }
 
     [Test]
     [Category("Backend")]
-    public void LockOnAccountWithoutObjectLockIsExplained()
+    public async Task LockOnAccountWithoutObjectLockIsExplained()
     {
         var server = new FakeServer()
             .On("/credentials", HttpStatusCode.OK, ObjectLockDisabledCredentials, "application/json")
             .On("/lock/", HttpStatusCode.OK, LockedUntilJson, "application/json");
         using var backend = CreateBackend(server);
 
-        var getEx = Assert.CatchAsync<ObjectLockNotSupportedException>(async () => await backend.GetObjectLockUntilAsync("file.zip", CancellationToken.None));
-        var setEx = Assert.CatchAsync<ObjectLockNotSupportedException>(async () => await backend.SetObjectLockUntilAsync("file.zip", LockedUntil, CancellationToken.None));
+        var getEx = await Assert.CatchAsync<ObjectLockNotSupportedException>(async () => await backend.GetObjectLockUntilAsync("file.zip", CancellationToken.None));
+        var setEx = await Assert.CatchAsync<ObjectLockNotSupportedException>(async () => await backend.SetObjectLockUntilAsync("file.zip", LockedUntil, CancellationToken.None));
 
         Assert.AreEqual(DuplicatiBackend.HELP_ID_OBJECT_LOCK_NOT_ENABLED, getEx!.HelpID);
         Assert.AreEqual(DuplicatiBackend.HELP_ID_OBJECT_LOCK_NOT_ENABLED, setEx!.HelpID);
@@ -159,13 +158,13 @@ public class DuplicatiBackendLockingTests
     [TestCase(HttpStatusCode.NotImplemented)]
     [TestCase(HttpStatusCode.MethodNotAllowed)]
     [Category("Backend")]
-    public void LockOnOldServerIsExplained(HttpStatusCode status)
+    public async Task LockOnOldServerIsExplained(HttpStatusCode status)
     {
         var server = GatewayServer().On("/lock/", status, "Unknown route");
         using var backend = CreateBackend(server);
 
-        var getEx = Assert.CatchAsync<ObjectLockNotSupportedException>(async () => await backend.GetObjectLockUntilAsync("file.zip", CancellationToken.None));
-        var setEx = Assert.CatchAsync<ObjectLockNotSupportedException>(async () => await backend.SetObjectLockUntilAsync("file.zip", LockedUntil, CancellationToken.None));
+        var getEx = await Assert.CatchAsync<ObjectLockNotSupportedException>(async () => await backend.GetObjectLockUntilAsync("file.zip", CancellationToken.None));
+        var setEx = await Assert.CatchAsync<ObjectLockNotSupportedException>(async () => await backend.SetObjectLockUntilAsync("file.zip", LockedUntil, CancellationToken.None));
 
         Assert.AreEqual(DuplicatiBackend.HELP_ID_OBJECT_LOCK_NOT_ENABLED, getEx!.HelpID);
         Assert.AreEqual(DuplicatiBackend.HELP_ID_OBJECT_LOCK_NOT_ENABLED, setEx!.HelpID);
@@ -173,14 +172,14 @@ public class DuplicatiBackendLockingTests
 
     [Test]
     [Category("Backend")]
-    public void LockFailureOnDisabledAccountIsExplained()
+    public async Task LockFailureOnDisabledAccountIsExplained()
     {
         var server = new FakeServer()
             .On("/credentials", HttpStatusCode.OK, DisabledGatewayCredentials, "application/json")
             .On("/lock/", HttpStatusCode.Forbidden, "Gateway mode is disabled");
         using var backend = CreateBackend(server);
 
-        var ex = Assert.CatchAsync<UserInformationException>(async () => await backend.SetObjectLockUntilAsync("file.zip", LockedUntil, CancellationToken.None));
+        var ex = await Assert.CatchAsync<UserInformationException>(async () => await backend.SetObjectLockUntilAsync("file.zip", LockedUntil, CancellationToken.None));
 
         Assert.AreEqual(DuplicatiBackend.HELP_ID_ACCOUNT_DISABLED, ex!.HelpID);
         StringAssert.Contains("Gateway mode is disabled", ex.Message);
@@ -188,7 +187,7 @@ public class DuplicatiBackendLockingTests
 
     [Test]
     [Category("Backend")]
-    public void LockFailureWithQuotaExceededIsNotBlamedOnTheQuota()
+    public async Task LockFailureWithQuotaExceededIsNotBlamedOnTheQuota()
     {
         // Locking is not an upload, so a full quota does not explain a failed lock
         var server = new FakeServer()
@@ -196,7 +195,7 @@ public class DuplicatiBackendLockingTests
             .On("/lock/", HttpStatusCode.InternalServerError, "Internal server error");
         using var backend = CreateBackend(server);
 
-        var ex = Assert.CatchAsync<HttpRequestException>(async () => await backend.SetObjectLockUntilAsync("file.zip", LockedUntil, CancellationToken.None));
+        var ex = await Assert.CatchAsync<HttpRequestException>(async () => await backend.SetObjectLockUntilAsync("file.zip", LockedUntil, CancellationToken.None));
 
         Assert.AreEqual(HttpStatusCode.InternalServerError, ex!.StatusCode);
         StringAssert.Contains("Internal server error", ex.Message);

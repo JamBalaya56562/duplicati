@@ -69,6 +69,6 @@ public class RcloneStopTests : BasicSetupHelper
         var finished = await Task.WhenAny(download, Task.Delay(TimeSpan.FromSeconds(60))).ConfigureAwait(false);
 
         Assert.That(finished, Is.SameAs(download), "The call was still running 60 seconds after it was stopped");
-        Assert.CatchAsync<OperationCanceledException>(() => download);
+        await Assert.CatchAsync<OperationCanceledException>(() => download);
     }
 }

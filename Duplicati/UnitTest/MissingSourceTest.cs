@@ -61,14 +61,14 @@ namespace Duplicati.UnitTest
 
         [Test]
         [Category("Targeted")]
-        public void BackupAbortsWhenSourceIsMissingAndAbortOptionSet()
+        public async Task BackupAbortsWhenSourceIsMissingAndAbortOptionSet()
         {
             // When abort-if-source-missing is set, a missing source should abort the backup.
             PopulateDataFolder();
             var testopts = TestOptions.Expand(new { abort_if_source_missing = true });
 
             using var controller = new Library.Main.Controller("file://" + TARGETFOLDER, testopts, null);
-            var ex = Assert.ThrowsAsync<UserInformationException>(() => controller.BackupAsync(new[] { DATAFOLDER, MissingFolder }));
+            var ex = await Assert.ThrowsAsync<UserInformationException>(() => controller.BackupAsync(new[] { DATAFOLDER, MissingFolder }));
             Assert.That(ex!.HelpID, Is.EqualTo("SourceIsMissing"));
         }
 
@@ -187,14 +187,14 @@ namespace Duplicati.UnitTest
 
         [Test]
         [Category("Targeted")]
-        public void BackupAbortsWhenAllSourcesMissing()
+        public async Task BackupAbortsWhenAllSourcesMissing()
         {
             // If every source is missing, the backup would be empty, so it should abort even
             // with the default (non-abort) options.
             var testopts = TestOptions.Expand(new { });
 
             using var controller = new Library.Main.Controller("file://" + TARGETFOLDER, testopts, null);
-            var ex = Assert.ThrowsAsync<UserInformationException>(() => controller.BackupAsync(new[] { MissingFolder }));
+            var ex = await Assert.ThrowsAsync<UserInformationException>(() => controller.BackupAsync(new[] { MissingFolder }));
             Assert.That(ex!.HelpID, Is.EqualTo("NoSources"));
         }
     }

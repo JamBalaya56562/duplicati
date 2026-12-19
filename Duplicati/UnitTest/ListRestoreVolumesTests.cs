@@ -118,11 +118,11 @@ public class ListRestoreVolumesTests : BasicSetupHelper
 
     [Test]
     [Category("Targeted")]
-    public void TheListNeedsTheLocalDatabase()
+    public async Task TheListNeedsTheLocalDatabase()
     {
         var options = new Dictionary<string, string>(Options) { ["dbpath"] = Path.Combine(BASEFOLDER, "missing.sqlite") };
         using var c = new Controller("file://" + TARGETFOLDER, options, null);
-        var ex = Assert.ThrowsAsync<UserInformationException>(() => c.ListRestoreVolumesAsync(null));
+        var ex = await Assert.ThrowsAsync<UserInformationException>(() => c.ListRestoreVolumesAsync(null));
         Assert.That(ex!.HelpID, Is.EqualTo("DatabaseDoesNotExist"));
     }
 }

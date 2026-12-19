@@ -22,6 +22,7 @@
 using System;
 using System.Runtime.Versioning;
 using System.Threading;
+using System.Threading.Tasks;
 using Duplicati.Library.SourceProvider.DiskImage.Disk;
 using NUnit.Framework;
 using Assert = NUnit.Framework.Legacy.ClassicAssert;
@@ -47,7 +48,7 @@ public class VssDiskVolumeLookupTests
 
     [Test]
     [SupportedOSPlatform("windows")]
-    public void ADiskWithNoPartitionsGivesNoVolumes()
+    public async Task ADiskWithNoPartitionsGivesNoVolumes()
     {
         if (!OperatingSystem.IsWindows())
         {
@@ -58,7 +59,7 @@ public class VssDiskVolumeLookupTests
         // This throwing is the fault: PowerShell answers with exit code 1 and no
         // text when there is nothing to list, and that became an IOException
         // carrying an empty message
-        Assert.DoesNotThrowAsync(async () =>
+        await Assert.DoesNotThrowAsync(async () =>
             await VssDiskWrapper.GetVolumesOnDiskAsync(AbsentDisk, CancellationToken.None));
     }
 

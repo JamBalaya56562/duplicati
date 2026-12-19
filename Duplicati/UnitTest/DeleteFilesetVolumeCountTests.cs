@@ -124,7 +124,7 @@ public class DeleteFilesetVolumeCountTests
         // A dlist volume that is not being deleted and has no fileset means the database does
         // not match what the delete expects, and it must not go on
         using var dbfile = await CreateDatabaseAsync(RemoteVolumeState.Verified, extraVolumeState);
-        var ex = Assert.CatchAsync<Exception>(async () => await DropAsync(dbfile));
+        var ex = await Assert.CatchAsync<Exception>(async () => await DropAsync(dbfile));
         Assert.That(ex!.Message, Does.Contain("Unexpected number of remote volumes marked as deleted"));
     }
 }

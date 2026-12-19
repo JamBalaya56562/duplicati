@@ -2799,7 +2799,7 @@ public partial class ServerApiIntegrationTests : BasicSetupHelper
                 "--webservice-api-only=true"
             ];
 
-            Assert.ThrowsAsync<SingleInstance.MultipleInstanceException>(
+            await Assert.ThrowsAsync<SingleInstance.MultipleInstanceException>(
                 () => RunServerInBackgroundAsync(applicationSettings, serverArgs).WaitAsync(TimeSpan.FromSeconds(60)));
             Assert.That(File.Exists(databasePath), Is.False, "The second server created or opened the database before it found the running one");
         }

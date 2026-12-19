@@ -195,7 +195,7 @@ namespace Duplicati.UnitTest
                     "The recreate removed the unreadable filelist from the destination");
 
                 using (var c = new Controller(Target, UserOptions, null))
-                    Assert.ThrowsAsync<RemoteListVerificationException>(async () => await c.BackupAsync([DATAFOLDER]));
+                    await Assert.ThrowsAsync<RemoteListVerificationException>(async () => await c.BackupAsync([DATAFOLDER]));
 
                 // A filelist that is newer than the versions in the database makes the database
                 // look outdated to the repair, which is what the recreate warning gives the option for
@@ -302,7 +302,7 @@ namespace Duplicati.UnitTest
             opts["passphrase"] = "not-the-passphrase";
 
             using var c = new Controller(Target, opts, null);
-            Assert.ThrowsAsync<CryptographicException>(async () => await c.RepairAsync());
+            await Assert.ThrowsAsync<CryptographicException>(async () => await c.RepairAsync());
         }
 
         /// <summary>

@@ -7,7 +7,6 @@ using Duplicati.Library.SourceProvider.DiskImage.General;
 using Duplicati.Library.SourceProvider.DiskImage.Partition;
 using NUnit.Framework;
 using Assert = NUnit.Framework.Legacy.ClassicAssert;
-using StringAssert = NUnit.Framework.Legacy.StringAssert;
 
 namespace Duplicati.UnitTest.DiskImage.UnitTests;
 
@@ -561,12 +560,12 @@ public partial class DiskImageUnitTests : BasicSetupHelper
     /// Tests that ReconstructedPartitionTable.EnumeratePartitions throws NotSupportedException.
     /// </summary>
     [Test]
-    public void Test_ReconstructedPartitionTable_EnumeratePartitions_ThrowsNotSupported()
+    public async Task Test_ReconstructedPartitionTable_EnumeratePartitions_ThrowsNotSupported()
     {
         var metadata = new GeometryMetadata();
         using var table = new ReconstructedPartitionTable(_writableRawDisk, metadata, PartitionTableType.GPT);
 
-        Assert.ThrowsAsync<NotSupportedException>(async () =>
+        await Assert.ThrowsAsync<NotSupportedException>(async () =>
         {
             // Force enumeration to trigger the throw
             var enumerator = table.EnumeratePartitions(CancellationToken.None).GetAsyncEnumerator();
@@ -578,12 +577,12 @@ public partial class DiskImageUnitTests : BasicSetupHelper
     /// Tests that ReconstructedPartitionTable.GetPartitionAsync throws NotSupportedException.
     /// </summary>
     [Test]
-    public void Test_ReconstructedPartitionTable_GetPartitionAsync_ThrowsNotSupported()
+    public async Task Test_ReconstructedPartitionTable_GetPartitionAsync_ThrowsNotSupported()
     {
         var metadata = new GeometryMetadata();
         using var table = new ReconstructedPartitionTable(_writableRawDisk, metadata, PartitionTableType.GPT);
 
-        Assert.ThrowsAsync<NotSupportedException>(async () =>
+        await Assert.ThrowsAsync<NotSupportedException>(async () =>
         {
             await table.GetPartitionAsync(1, CancellationToken.None);
         }, "GetPartitionAsync should throw NotSupportedException.");
@@ -593,12 +592,12 @@ public partial class DiskImageUnitTests : BasicSetupHelper
     /// Tests that ReconstructedPartitionTable.GetProtectiveMbrAsync throws NotSupportedException for GPT.
     /// </summary>
     [Test]
-    public void Test_ReconstructedPartitionTable_GetProtectiveMbrAsync_GPT_ThrowsNotSupported()
+    public async Task Test_ReconstructedPartitionTable_GetProtectiveMbrAsync_GPT_ThrowsNotSupported()
     {
         var metadata = new GeometryMetadata();
         using var table = new ReconstructedPartitionTable(_writableRawDisk, metadata, PartitionTableType.GPT);
 
-        Assert.ThrowsAsync<NotSupportedException>(async () =>
+        await Assert.ThrowsAsync<NotSupportedException>(async () =>
         {
             await table.GetProtectiveMbrAsync(CancellationToken.None);
         }, "GetProtectiveMbrAsync should throw NotSupportedException for GPT.");
@@ -608,12 +607,12 @@ public partial class DiskImageUnitTests : BasicSetupHelper
     /// Tests that ReconstructedPartitionTable.GetProtectiveMbrAsync throws NotSupportedException for MBR.
     /// </summary>
     [Test]
-    public void Test_ReconstructedPartitionTable_GetProtectiveMbrAsync_MBR_ThrowsNotSupported()
+    public async Task Test_ReconstructedPartitionTable_GetProtectiveMbrAsync_MBR_ThrowsNotSupported()
     {
         var metadata = new GeometryMetadata();
         using var table = new ReconstructedPartitionTable(_writableRawDisk, metadata, PartitionTableType.MBR);
 
-        var ex = Assert.ThrowsAsync<NotSupportedException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotSupportedException>(async () =>
         {
             await table.GetProtectiveMbrAsync(CancellationToken.None);
         }, "GetProtectiveMbrAsync should throw NotSupportedException for MBR.");
@@ -625,12 +624,12 @@ public partial class DiskImageUnitTests : BasicSetupHelper
     /// Tests that ReconstructedPartitionTable.GetPartitionTableDataAsync throws NotSupportedException.
     /// </summary>
     [Test]
-    public void Test_ReconstructedPartitionTable_GetPartitionTableDataAsync_ThrowsNotSupported()
+    public async Task Test_ReconstructedPartitionTable_GetPartitionTableDataAsync_ThrowsNotSupported()
     {
         var metadata = new GeometryMetadata();
         using var table = new ReconstructedPartitionTable(_writableRawDisk, metadata, PartitionTableType.GPT);
 
-        Assert.ThrowsAsync<NotSupportedException>(async () =>
+        await Assert.ThrowsAsync<NotSupportedException>(async () =>
         {
             await table.GetPartitionTableDataAsync(CancellationToken.None);
         }, "GetPartitionTableDataAsync should throw NotSupportedException.");
@@ -718,11 +717,11 @@ public partial class DiskImageUnitTests : BasicSetupHelper
     /// Tests that UnknownPartitionTable.GetProtectiveMbrAsync throws NotSupportedException.
     /// </summary>
     [Test]
-    public void Test_UnknownPartitionTable_GetProtectiveMbrAsync_ThrowsNotSupported()
+    public async Task Test_UnknownPartitionTable_GetProtectiveMbrAsync_ThrowsNotSupported()
     {
         using var table = new UnknownPartitionTable(null);
 
-        Assert.ThrowsAsync<NotSupportedException>(async () =>
+        await Assert.ThrowsAsync<NotSupportedException>(async () =>
         {
             await table.GetProtectiveMbrAsync(CancellationToken.None);
         }, "GetProtectiveMbrAsync should throw NotSupportedException.");
@@ -1035,7 +1034,7 @@ public partial class DiskImageUnitTests : BasicSetupHelper
     /// Tests that UnknownFilesystem.GetFileLengthAsync throws for non-UnknownFilesystemFile (including directories).
     /// </summary>
     [Test]
-    public void Test_UnknownFilesystem_GetFileLengthAsync_NonUnknownFile_ThrowsArgumentException()
+    public async Task Test_UnknownFilesystem_GetFileLengthAsync_NonUnknownFile_ThrowsArgumentException()
     {
         var sectorSize = _writableRawDisk.SectorSize;
         var partitionSize = 5 * MiB;
@@ -1053,7 +1052,7 @@ public partial class DiskImageUnitTests : BasicSetupHelper
         // A directory file that is not UnknownFilesystemFile should throw "does not belong"
         var dirFile = new MockDirectoryFile();
 
-        var ex = Assert.ThrowsAsync<ArgumentException>(async () =>
+        var ex = await Assert.ThrowsAsync<ArgumentException>(async () =>
         {
             await fs.GetFileLengthAsync(dirFile, CancellationToken.None);
         }, "GetFileLengthAsync should throw for non-UnknownFilesystemFile.");
@@ -1065,7 +1064,7 @@ public partial class DiskImageUnitTests : BasicSetupHelper
     /// Tests that UnknownFilesystem.GetFileLengthAsync throws for non-UnknownFilesystemFile.
     /// </summary>
     [Test]
-    public void Test_UnknownFilesystem_GetFileLengthAsync_WrongFileType_ThrowsArgumentException()
+    public async Task Test_UnknownFilesystem_GetFileLengthAsync_WrongFileType_ThrowsArgumentException()
     {
         var sectorSize = _writableRawDisk.SectorSize;
         var partitionSize = 5 * MiB;
@@ -1083,7 +1082,7 @@ public partial class DiskImageUnitTests : BasicSetupHelper
         // Create a mock file that is not UnknownFilesystemFile
         var wrongFile = new MockNonUnknownFile();
 
-        var ex = Assert.ThrowsAsync<ArgumentException>(async () =>
+        var ex = await Assert.ThrowsAsync<ArgumentException>(async () =>
         {
             await fs.GetFileLengthAsync(wrongFile, CancellationToken.None);
         }, "GetFileLengthAsync should throw for non-UnknownFilesystemFile.");
@@ -1167,7 +1166,7 @@ public partial class DiskImageUnitTests : BasicSetupHelper
     /// Tests that UnknownFilesystem.ListFilesAsync with a non-UnknownFilesystemFile directory throws ArgumentException.
     /// </summary>
     [Test]
-    public void Test_UnknownFilesystem_ListFilesAsync_WithNonUnknownFile_ThrowsArgumentException()
+    public async Task Test_UnknownFilesystem_ListFilesAsync_WithNonUnknownFile_ThrowsArgumentException()
     {
         var sectorSize = _writableRawDisk.SectorSize;
         var partitionSize = 5 * MiB;
@@ -1184,7 +1183,7 @@ public partial class DiskImageUnitTests : BasicSetupHelper
 
         // ListFilesAsync with a non-UnknownFilesystemFile should throw
         var dirFile = new MockDirectoryFile();
-        Assert.ThrowsAsync<ArgumentException>(async () =>
+        await Assert.ThrowsAsync<ArgumentException>(async () =>
         {
             await foreach (var file in fs.ListFilesAsync(dirFile, CancellationToken.None))
             { }
@@ -1195,7 +1194,7 @@ public partial class DiskImageUnitTests : BasicSetupHelper
     /// Tests that UnknownFilesystem.ListFilesAsync with an UnknownFilesystemFile (non-directory) throws ArgumentException.
     /// </summary>
     [Test]
-    public void Test_UnknownFilesystem_ListFilesAsync_WithNonDirectory_ThrowsArgumentException()
+    public async Task Test_UnknownFilesystem_ListFilesAsync_WithNonDirectory_ThrowsArgumentException()
     {
         var sectorSize = _writableRawDisk.SectorSize;
         var partitionSize = 5 * MiB;
@@ -1212,7 +1211,7 @@ public partial class DiskImageUnitTests : BasicSetupHelper
 
         // UnknownFilesystemFile.IsDirectory is always false, so this should throw "not a directory"
         var nonDirFile = new UnknownFilesystemFile { Address = 0, Size = 1024 * 1024 };
-        Assert.ThrowsAsync<ArgumentException>(async () =>
+        await Assert.ThrowsAsync<ArgumentException>(async () =>
         {
             await foreach (var file in fs.ListFilesAsync(nonDirFile, CancellationToken.None))
             { }
@@ -1239,7 +1238,7 @@ public partial class DiskImageUnitTests : BasicSetupHelper
         using var fs = new UnknownFilesystem(partition, blockSize: 1024 * 1024);
 
         // Path with too few segments should throw
-        Assert.ThrowsAsync<ArgumentException>(async () =>
+        await Assert.ThrowsAsync<ArgumentException>(async () =>
         {
             await fs.OpenReadStreamAsync("invalid", CancellationToken.None);
         }, "Invalid path should throw ArgumentException.");

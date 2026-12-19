@@ -83,7 +83,7 @@ public class SyntheticFilelistNewFilesTests : BasicSetupHelper
         try
         {
             using var c = new Library.Main.Controller(target, new Dictionary<string, string>(Options) { ["number-of-retries"] = "0" }, null);
-            Assert.ThrowsAsync<DeterministicErrorBackend.DeterministicErrorBackendException>(async () => await c.BackupAsync([DATAFOLDER]));
+            await Assert.ThrowsAsync<DeterministicErrorBackend.DeterministicErrorBackendException>(async () => await c.BackupAsync([DATAFOLDER]));
         }
         finally
         {
@@ -135,7 +135,7 @@ public class SyntheticFilelistNewFilesTests : BasicSetupHelper
         try
         {
             using var c = new Library.Main.Controller(target, new Dictionary<string, string>(Options) { ["number-of-retries"] = "0" }, null);
-            Assert.ThrowsAsync<DeterministicErrorBackend.DeterministicErrorBackendException>(async () => await c.BackupAsync([DATAFOLDER]));
+            await Assert.ThrowsAsync<DeterministicErrorBackend.DeterministicErrorBackendException>(async () => await c.BackupAsync([DATAFOLDER]));
         }
         finally
         {

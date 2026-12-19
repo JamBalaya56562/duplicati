@@ -3315,9 +3315,9 @@ public class SyncHandlerTargetTests : BasicSetupHelper
 
     [Test]
     [Category("Sync")]
-    public void TestMaxDepthMustNotBeNegative()
+    public async Task TestMaxDepthMustNotBeNegative()
     {
-        var ex = Assert.CatchAsync(async () => await SyncAsync(Url("file", targetDir), Options(o => o["sync-max-depth"] = "-1")));
+        var ex = await Assert.CatchAsync(async () => await SyncAsync(Url("file", targetDir), Options(o => o["sync-max-depth"] = "-1")));
         StringAssert.Contains("sync-max-depth", ex.Message);
     }
 

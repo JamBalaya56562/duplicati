@@ -81,7 +81,7 @@ namespace Duplicati.UnitTest
             var finished = await Task.WhenAny(listing, Task.Delay(TimeSpan.FromSeconds(30)));
             Assert.AreSame(listing, finished, "The listing waited for the running backup");
 
-            var ex = Assert.ThrowsAsync<DatabaseLockedException>(() => listing);
+            var ex = await Assert.ThrowsAsync<DatabaseLockedException>(() => listing);
             Assert.AreEqual(DbPath, ex!.DatabasePath);
 
             // The running backup keeps its lock

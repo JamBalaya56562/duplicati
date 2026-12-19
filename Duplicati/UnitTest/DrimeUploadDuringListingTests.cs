@@ -33,8 +33,6 @@ using System.Threading.Tasks;
 using Duplicati.Library.Backend.DrimeCloud;
 using NUnit.Framework;
 using Assert = NUnit.Framework.Legacy.ClassicAssert;
-using CollectionAssert = NUnit.Framework.Legacy.CollectionAssert;
-using StringAssert = NUnit.Framework.Legacy.StringAssert;
 
 #nullable enable
 

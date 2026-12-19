@@ -90,10 +90,10 @@ public class WebDavRateLimitTests
     }
 
     [Test]
-    public void TheRetryWaitsAsLongAsTheServerAsks([Values("list", "get", "put", "delete", "rename", "createfolder")] string operation)
+    public async Task TheRetryWaitsAsLongAsTheServerAsks([Values("list", "get", "put", "delete", "rename", "createfolder")] string operation)
     {
         using var backend = CreateBackend(HttpStatusCode.TooManyRequests, new RetryConditionHeaderValue(TimeSpan.FromSeconds(90)), []);
-        var ex = Assert.ThrowsAsync<HttpRequestException>(() => RunAsync(backend, operation));
+        var ex = await Assert.ThrowsAsync<HttpRequestException>(() => RunAsync(backend, operation));
 
         Assert.That(ex!.StatusCode, Is.EqualTo(HttpStatusCode.TooManyRequests));
         Assert.That(ex.Message, Does.Contain("429"));
@@ -101,20 +101,20 @@ public class WebDavRateLimitTests
     }
 
     [Test]
-    public void WithoutARetryAfterValueTheNormalDelayIsUsed()
+    public async Task WithoutARetryAfterValueTheNormalDelayIsUsed()
     {
         using var backend = CreateBackend(HttpStatusCode.TooManyRequests, null, []);
-        var ex = Assert.ThrowsAsync<HttpRequestException>(() => RunAsync(backend, "list"));
+        var ex = await Assert.ThrowsAsync<HttpRequestException>(() => RunAsync(backend, "list"));
 
         Assert.That(ExceptionExtensions.FindRateLimit(ex), Is.Not.Null);
         Assert.That(Utility.GetRetryDelay(BaseDelay, 1, false, ex!, DateTimeOffset.UtcNow), Is.EqualTo(BaseDelay));
     }
 
     [Test]
-    public void OtherErrorsAreNotRateLimits()
+    public async Task OtherErrorsAreNotRateLimits()
     {
         using var backend = CreateBackend(HttpStatusCode.Unauthorized, null, []);
-        var ex = Assert.ThrowsAsync<HttpRequestException>(() => RunAsync(backend, "list"));
+        var ex = await Assert.ThrowsAsync<HttpRequestException>(() => RunAsync(backend, "list"));
 
         Assert.That(ex!.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
         Assert.That(ExceptionExtensions.FindRateLimit(ex), Is.Null);

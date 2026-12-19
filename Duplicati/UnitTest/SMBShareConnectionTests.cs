@@ -26,6 +26,7 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Threading;
+using System.Threading.Tasks;
 using Duplicati.Library.Backend.SMB;
 using Duplicati.Library.Backend.SMB.Model;
 using Duplicati.Library.Interface;
@@ -78,7 +79,7 @@ public class SMBShareConnectionTests : BasicSetupHelper
 
     [Test]
     [Category("Utility")]
-    public void ListReportsTheQueryStatusWhenCloseFails()
+    public async Task ListReportsTheQueryStatusWhenCloseFails()
     {
         var proxy = DispatchProxy.Create<ISMBFileStore, FileStore>();
         var store = (FileStore)(object)proxy;
@@ -86,7 +87,7 @@ public class SMBShareConnectionTests : BasicSetupHelper
         var connection = new SMBShareConnection(new SMB2Client(), proxy, Parameters,
             new TimeoutOptionsHelper.Timeouts(TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30), TimeSpan.FromMinutes(10)));
 
-        var ex = Assert.ThrowsAsync<UserInformationException>(() => connection.ListAsync("folder", CancellationToken.None));
+        var ex = await Assert.ThrowsAsync<UserInformationException>(() => connection.ListAsync("folder", CancellationToken.None));
         Assert.That(ex!.Message, Does.Contain(nameof(NTStatus.STATUS_IO_TIMEOUT)));
         Assert.That(store.Closed, Is.EqualTo(1), "The directory handle must still be closed");
     }

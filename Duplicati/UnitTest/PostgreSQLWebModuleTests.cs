@@ -225,11 +225,11 @@ public class PostgreSQLWebModuleTests
     }
 
     [Test]
-    public void AConnectionThatFailsIsReportedWithWhatTheClientWrote()
+    public async Task AConnectionThatFailsIsReportedWithWhatTheClientWrote()
     {
         var (module, _) = Module([]);
 
-        var ex = Assert.ThrowsAsync<UserInformationException>(() => module.Execute(new Dictionary<string, string>
+        var ex = await Assert.ThrowsAsync<UserInformationException>(() => module.Execute(new Dictionary<string, string>
         {
             [PostgreSQLWebModule.OperationOption] = PostgreSQLWebModule.CheckPermissionsOperation,
             [PostgreSQLWebModule.UrlOption] = Url,
@@ -238,17 +238,17 @@ public class PostgreSQLWebModuleTests
     }
 
     [Test]
-    public void AnythingButADatabaseUrlAndAKnownOperationIsRefused()
+    public async Task AnythingButADatabaseUrlAndAKnownOperationIsRefused()
     {
         var (module, asked) = Module(HealthyDatabase());
 
-        Assert.ThrowsAsync<UserInformationException>(() => module.Execute(new Dictionary<string, string> { [PostgreSQLWebModule.OperationOption] = PostgreSQLWebModule.CountItemsOperation }, CancellationToken.None));
-        Assert.ThrowsAsync<UserInformationException>(() => module.Execute(new Dictionary<string, string>
+        await Assert.ThrowsAsync<UserInformationException>(() => module.Execute(new Dictionary<string, string> { [PostgreSQLWebModule.OperationOption] = PostgreSQLWebModule.CountItemsOperation }, CancellationToken.None));
+        await Assert.ThrowsAsync<UserInformationException>(() => module.Execute(new Dictionary<string, string>
         {
             [PostgreSQLWebModule.OperationOption] = PostgreSQLWebModule.CountItemsOperation,
             [PostgreSQLWebModule.UrlOption] = "office365://?postgresql-host=h&postgresql-database=d&postgresql-username=u",
         }, CancellationToken.None));
-        Assert.ThrowsAsync<UserInformationException>(() => module.Execute(new Dictionary<string, string>
+        await Assert.ThrowsAsync<UserInformationException>(() => module.Execute(new Dictionary<string, string>
         {
             [PostgreSQLWebModule.OperationOption] = "DropEverything",
             [PostgreSQLWebModule.UrlOption] = Url,

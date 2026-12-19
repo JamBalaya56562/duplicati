@@ -352,9 +352,9 @@ public class TaskQueueServiceTests
     }
 
     [Test]
-    public void StopTask_UnknownTask_IsNotFound()
+    public async Task StopTask_UnknownTask_IsNotFound()
     {
         var runner = new MockQueueRunnerService();
-        Assert.ThrowsAsync<Duplicati.WebserverCore.Exceptions.NotFoundException>(() => new TaskQueueService(runner).StopTaskAsync(42));
+        await Assert.ThrowsAsync<Duplicati.WebserverCore.Exceptions.NotFoundException>(() => new TaskQueueService(runner).StopTaskAsync(42));
     }
 }

@@ -32,7 +32,6 @@ using System.Threading.Tasks;
 using Duplicati.Library.Backend.GoogleDrive;
 using NUnit.Framework;
 using Assert = NUnit.Framework.Legacy.ClassicAssert;
-using CollectionAssert = NUnit.Framework.Legacy.CollectionAssert;
 
 #nullable enable
 
@@ -190,7 +189,7 @@ public class GoogleDriveInterruptedUploadTests
     /// </summary>
     private static async Task UploadWithRetryAsync(GoogleDrive backend)
     {
-        Assert.ThrowsAsync<TaskCanceledException>(async () =>
+        await Assert.ThrowsAsync<TaskCanceledException>(async () =>
         {
             using var first = new MemoryStream(new byte[3]);
             await backend.PutAsync(RemoteName, first, CancellationToken.None);

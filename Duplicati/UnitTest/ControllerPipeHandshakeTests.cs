@@ -127,12 +127,12 @@ public class ControllerPipeHandshakeTests
 
     [Test]
     [Category("IPC")]
-    public void TokenReadRejectsOverlongAndTruncatedLines()
+    public async Task TokenReadRejectsOverlongAndTruncatedLines()
     {
         var overlong = new MemoryStream(Encoding.ASCII.GetBytes(new string('a', 1000)));
-        Assert.ThrowsAsync<InvalidDataException>(() => ControllerPipeHandshake.ReadTokenAsync(overlong, CancellationToken.None));
+        await Assert.ThrowsAsync<InvalidDataException>(() => ControllerPipeHandshake.ReadTokenAsync(overlong, CancellationToken.None));
 
         var truncated = new MemoryStream(Encoding.ASCII.GetBytes("abc"));
-        Assert.ThrowsAsync<EndOfStreamException>(() => ControllerPipeHandshake.ReadTokenAsync(truncated, CancellationToken.None));
+        await Assert.ThrowsAsync<EndOfStreamException>(() => ControllerPipeHandshake.ReadTokenAsync(truncated, CancellationToken.None));
     }
 }

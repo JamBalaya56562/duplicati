@@ -893,14 +893,14 @@ public class ChangeTrackingSourceProviderTests : BasicSetupHelper
 
     [Test]
     [Category("ChangeTracking")]
-    public void ChangedFilesIsRefusedWithATrackedProvider()
+    public async Task ChangedFilesIsRefusedWithATrackedProvider()
     {
         var options = Prepare();
         Scenario.Current = new Scenario { Children = InitialTree, Export = { ["k"] = "v1" } };
         options["changed-files"] = P("a.txt");
 
         using var c = new Controller("file://" + TARGETFOLDER, options, null);
-        var ex = Assert.ThrowsAsync<UserInformationException>(() => c.BackupAsync([Source]));
+        var ex = await Assert.ThrowsAsync<UserInformationException>(() => c.BackupAsync([Source]));
         Assert.That(ex!.HelpID, Is.EqualTo("ChangedFilesWithChangeTrackingSource"));
         Assert.That(Scenario.Current.LoadCalls, Is.EqualTo(0), "A refused run hands the provider no state");
     }
@@ -912,14 +912,14 @@ public class ChangeTrackingSourceProviderTests : BasicSetupHelper
     /// </summary>
     [Test]
     [Category("ChangeTracking")]
-    public void AModificationTimeLimitThatMovesIsRefusedWithATrackedProvider()
+    public async Task AModificationTimeLimitThatMovesIsRefusedWithATrackedProvider()
     {
         var options = Prepare();
         Scenario.Current = new Scenario { Children = InitialTree, Export = { ["k"] = "v1" } };
         options["skip-files-modified-after"] = "1W";
 
         using var c = new Controller("file://" + TARGETFOLDER, options, null);
-        var ex = Assert.ThrowsAsync<UserInformationException>(() => c.BackupAsync([Source]));
+        var ex = await Assert.ThrowsAsync<UserInformationException>(() => c.BackupAsync([Source]));
         Assert.That(ex!.HelpID, Is.EqualTo("MovingTimeLimitWithChangeTrackingSource"));
         Assert.That(Scenario.Current.LoadCalls, Is.EqualTo(0), "A refused run hands the provider no state");
     }

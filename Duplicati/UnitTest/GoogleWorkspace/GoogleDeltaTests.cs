@@ -333,7 +333,7 @@ public class GoogleDeltaTests
             .Sequence("/history?", () => GoogleWorkspaceTestSupport.GoogleError(HttpStatusCode.Forbidden, "forbidden", "The caller does not have permission"));
         var provider = CreateProvider(handler, new Dictionary<string, string> { [GmailKey] = "100" });
 
-        Assert.ThrowsAsync<Google.GoogleApiException>(() => CollectAsync(GmailEntry(provider), true));
+        await Assert.ThrowsAsync<Google.GoogleApiException>(() => CollectAsync(GmailEntry(provider), true));
 
         Assert.That(provider.ExportChangeTrackingState(), Is.EqualTo(new Dictionary<string, string> { [GmailKey] = "100", ["failures:" + GmailKey] = "1" }), "The failed walk holds the mailbox at the previous id");
         Assert.That(provider.WasPathEnumerated(F(GmailPath, "INBOX", "m1.eml")), Is.False, "The labels were marked incremental before the history was read, so the mailbox is carried forward unchanged");
@@ -353,7 +353,7 @@ public class GoogleDeltaTests
 
         var entries = await CollectAsync(GmailEntry(provider), true);
         var message = entries.Single(x => x.Path.EndsWith("m2.eml"));
-        Assert.ThrowsAsync<Google.GoogleApiException>(() => message.OpenRead(CancellationToken.None));
+        await Assert.ThrowsAsync<Google.GoogleApiException>(() => message.OpenRead(CancellationToken.None));
 
         Assert.That(provider.ExportChangeTrackingState()[GmailKey], Is.EqualTo("100"), "A failed download holds the mailbox at the previous id");
         Assert.That(provider.ExportChangeTrackingState()["failures:" + GmailKey], Is.EqualTo("1"));
@@ -372,7 +372,7 @@ public class GoogleDeltaTests
             ["failures:" + GmailKey] = (ChangeTracker.MAX_CONSECUTIVE_FAILURES - 1).ToString(),
         });
 
-        Assert.ThrowsAsync<Google.GoogleApiException>(() => CollectAsync(GmailEntry(provider), true));
+        await Assert.ThrowsAsync<Google.GoogleApiException>(() => CollectAsync(GmailEntry(provider), true));
 
         Assert.That(provider.ExportChangeTrackingState(), Is.EqualTo(new Dictionary<string, string> { [GmailKey] = "" }), "After repeated failures the mailbox is listed in full next time");
     }
@@ -391,7 +391,7 @@ public class GoogleDeltaTests
         var provider = CreateProvider(handler, new Dictionary<string, string> { [GmailKey] = "100" });
 
         var entries = await CollectAsync(GmailEntry(provider), true);
-        Assert.ThrowsAsync<Google.GoogleApiException>(() => entries.Single(x => x.Path.EndsWith("m1.eml")).OpenRead(CancellationToken.None));
+        await Assert.ThrowsAsync<Google.GoogleApiException>(() => entries.Single(x => x.Path.EndsWith("m1.eml")).OpenRead(CancellationToken.None));
 
         Assert.That(provider.ExportChangeTrackingState()[GmailKey], Is.EqualTo(""), "The rejected id is not stored again; the next run lists in full");
     }
@@ -620,7 +620,7 @@ public class GoogleDeltaTests
         var entries = await CollectAsync(MyDrive(provider), true);
         var revision = entries.Single(x => x.Path == F(MyDrivePath, "A", "Revisions", "r1"));
 
-        var ex = Assert.ThrowsAsync<SourceEntrySkippedException>(() => revision.OpenRead(CancellationToken.None));
+        var ex = await Assert.ThrowsAsync<SourceEntrySkippedException>(() => revision.OpenRead(CancellationToken.None));
         Assert.That(ex!.InnerException, Is.InstanceOf<Google.GoogleApiException>(), "The Google error stays attached");
         Assert.That(handler.CountRequests("/files/A/revisions/r1?"), Is.EqualTo(1), "A refusal is not retried");
         var state = provider.ExportChangeTrackingState();
@@ -641,7 +641,7 @@ public class GoogleDeltaTests
         var entries = await CollectAsync(MyDrive(provider), true);
         var revision = entries.Single(x => x.Path == F(MyDrivePath, "A", "Revisions", "r1"));
 
-        var ex = Assert.ThrowsAsync<SourceEntrySkippedException>(() => revision.OpenRead(CancellationToken.None));
+        var ex = await Assert.ThrowsAsync<SourceEntrySkippedException>(() => revision.OpenRead(CancellationToken.None));
         Assert.That(ex!.InnerException, Is.InstanceOf<Google.GoogleApiException>());
         Assert.That(FolderMap.Deserialize(provider.ExportChangeTrackingState()[MyDriveKey])!.Token, Is.EqualTo("9"), "A purged revision does not hold the drive back");
     }
@@ -658,7 +658,7 @@ public class GoogleDeltaTests
         var entries = await CollectAsync(MyDrive(provider), true);
         var content = entries.Single(x => x.Path == F(MyDrivePath, "A", "content"));
 
-        var ex = Assert.ThrowsAsync<SourceEntryAccessDeniedException>(() => content.OpenRead(CancellationToken.None));
+        var ex = await Assert.ThrowsAsync<SourceEntryAccessDeniedException>(() => content.OpenRead(CancellationToken.None));
         Assert.That(ex!.InnerException, Is.InstanceOf<Google.GoogleApiException>());
         Assert.That(ex.Reason, Does.StartWith("cannotDownloadFile"), "The reason Drive gave reaches the warning");
         Assert.That(handler.CountRequests("alt=media"), Is.EqualTo(1), "A refusal is not retried");
@@ -707,7 +707,7 @@ public class GoogleDeltaTests
         var entries = await CollectAsync(MyDrive(provider), true);
         var content = entries.Single(x => x.Path == F(MyDrivePath, "D", "content"));
 
-        var ex = Assert.ThrowsAsync<Google.GoogleApiException>(() => content.OpenRead(CancellationToken.None));
+        var ex = await Assert.ThrowsAsync<Google.GoogleApiException>(() => content.OpenRead(CancellationToken.None));
         Assert.That(GoogleServiceErrors.IsExportSizeLimitExceeded(ex!), Is.True, "Without a link for the type, the original refusal is reported");
         Assert.That(handler.CountRequests("/feeds/download/"), Is.EqualTo(0));
     }
@@ -777,14 +777,14 @@ public class GoogleDeltaTests
 
     [Test]
     [Category("GoogleWorkspace")]
-    public void ChatAttachmentRefusedToTheAccountIsAPermissionDenied()
+    public async Task ChatAttachmentRefusedToTheAccountIsAPermissionDenied()
     {
         var handler = new FakeGoogleHandler()
             .Sequence("alt=media", () => GoogleWorkspaceTestSupport.GoogleError(HttpStatusCode.Forbidden, "cannotDownloadFile", "The user does not have permission to download this file."))
             .Json("/files/B?", "{\"mimeType\":\"application/pdf\",\"size\":\"6\"}");
         var provider = CreateProvider(handler, new Dictionary<string, string>());
 
-        var ex = Assert.ThrowsAsync<SourceEntryAccessDeniedException>(() => DriveChatAttachment(provider, "B").OpenRead(CancellationToken.None));
+        var ex = await Assert.ThrowsAsync<SourceEntryAccessDeniedException>(() => DriveChatAttachment(provider, "B").OpenRead(CancellationToken.None));
         Assert.That(ex!.Reason, Does.StartWith("cannotDownloadFile"), "The reason Drive gave reaches the warning");
     }
 
@@ -985,7 +985,7 @@ public class GoogleDeltaTests
             .Sequence("/changes?", () => GoogleWorkspaceTestSupport.GoogleError(HttpStatusCode.Forbidden, "forbidden", "The caller does not have permission"));
         var provider = CreateProvider(handler, new Dictionary<string, string> { [MyDriveKey] = StoredMap("5", "R", ("F1", "R")) });
 
-        Assert.ThrowsAsync<Google.GoogleApiException>(() => CollectAsync(MyDrive(provider), true));
+        await Assert.ThrowsAsync<Google.GoogleApiException>(() => CollectAsync(MyDrive(provider), true));
 
         var state = provider.ExportChangeTrackingState();
         Assert.That(state[MyDriveKey], Is.EqualTo(StoredMap("5", "R", ("F1", "R"))), "The failed read keeps the previous token and map");
@@ -1005,7 +1005,7 @@ public class GoogleDeltaTests
 
         var entries = await CollectAsync(MyDrive(provider), true);
         var permissions = entries.Single(x => x.Path.EndsWith("permissions.json"));
-        Assert.ThrowsAsync<Google.GoogleApiException>(() => permissions.OpenRead(CancellationToken.None));
+        await Assert.ThrowsAsync<Google.GoogleApiException>(() => permissions.OpenRead(CancellationToken.None));
 
         Assert.That(FolderMap.Deserialize(provider.ExportChangeTrackingState()[MyDriveKey])!.Token, Is.EqualTo("5"), "A failed request below a file holds the drive at the previous token");
     }
@@ -1027,7 +1027,7 @@ public class GoogleDeltaTests
 
             var entries = await CollectAsync(MyDrive(provider), true);
             var content = entries.Single(x => x.Path == F(MyDrivePath, "A", "content"));
-            Assert.CatchAsync<Exception>(() => content.OpenRead(CancellationToken.None), $"Run {run}: the download fails");
+            await Assert.CatchAsync<Exception>(() => content.OpenRead(CancellationToken.None), $"Run {run}: the download fails");
 
             var messages = CaptureLog(out var scope);
             using (scope)
@@ -1058,7 +1058,7 @@ public class GoogleDeltaTests
             .Sequence("'root' in parents", () => GoogleWorkspaceTestSupport.GoogleError(HttpStatusCode.Forbidden, "forbidden", "nope"));
         var provider = CreateProvider(handler, new Dictionary<string, string>());
 
-        Assert.ThrowsAsync<Google.GoogleApiException>(() => CollectAsync(MyDrive(provider), true));
+        await Assert.ThrowsAsync<Google.GoogleApiException>(() => CollectAsync(MyDrive(provider), true));
 
         Assert.That(provider.ExportChangeTrackingState(), Is.EqualTo(new Dictionary<string, string> { [MyDriveKey] = "" }), "A token taken before an incomplete listing is not stored");
     }
@@ -1211,7 +1211,7 @@ public class GoogleDeltaTests
 
         var entries = await CollectAsync(Calendar(provider), true);
         var attachment = entries.Single(x => x.Path == F(CalendarPath, "e2", "att"));
-        Assert.ThrowsAsync<Google.GoogleApiException>(() => attachment.OpenRead(CancellationToken.None));
+        await Assert.ThrowsAsync<Google.GoogleApiException>(() => attachment.OpenRead(CancellationToken.None));
 
         Assert.That(provider.ExportChangeTrackingState()[CalendarKey], Is.EqualTo("cal-tok-1"));
     }

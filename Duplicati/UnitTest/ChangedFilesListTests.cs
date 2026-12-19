@@ -298,7 +298,7 @@ public class ChangedFilesListTests : BasicSetupHelper
         TestUtils.AssertResults(await BackupAsync(Options(), null, null));
 
         WriteList("X" + Path.Combine(DATAFOLDER, "a.txt"));
-        Assert.CatchAsync<Exception>(async () =>
+        await Assert.CatchAsync<Exception>(async () =>
         {
             var r = await BackupAsync(OptionsWithList(), null, null);
             if (r.Errors.Any())
@@ -312,7 +312,7 @@ public class ChangedFilesListTests : BasicSetupHelper
     {
         CreateTree();
         var options = new Dictionary<string, string>(Options()) { ["changed-files-list"] = Path.Combine(BASEFOLDER, "does-not-exist.txt") };
-        var ex = Assert.ThrowsAsync<UserInformationException>(async () => await BackupAsync(options, null, null));
+        var ex = await Assert.ThrowsAsync<UserInformationException>(async () => await BackupAsync(options, null, null));
         Assert.That(ex!.HelpID, Is.EqualTo("ChangeListFileMissing"));
     }
 
@@ -323,7 +323,7 @@ public class ChangedFilesListTests : BasicSetupHelper
         CreateTree();
         WriteList("E" + Path.Combine(DATAFOLDER, "a.txt"));
         var options = new Dictionary<string, string>(OptionsWithList()) { ["usn-policy"] = "on" };
-        var ex = Assert.ThrowsAsync<UserInformationException>(async () => await BackupAsync(options, null, null));
+        var ex = await Assert.ThrowsAsync<UserInformationException>(async () => await BackupAsync(options, null, null));
         Assert.That(ex!.HelpID, Is.EqualTo("ChangeListWithUsn"));
     }
 
@@ -334,7 +334,7 @@ public class ChangedFilesListTests : BasicSetupHelper
         CreateTree();
         WriteList("E" + Path.Combine(DATAFOLDER, "a.txt"));
         var options = new Dictionary<string, string>(OptionsWithList()) { ["changed-files"] = Path.Combine(DATAFOLDER, "a.txt") };
-        var ex = Assert.ThrowsAsync<UserInformationException>(async () => await BackupAsync(options, null, null));
+        var ex = await Assert.ThrowsAsync<UserInformationException>(async () => await BackupAsync(options, null, null));
         Assert.That(ex!.HelpID, Is.EqualTo("ChangedFilesListWithChangedFiles"));
     }
 
@@ -419,7 +419,7 @@ public class ChangedFilesListTests : BasicSetupHelper
         CreateTree();
         WriteList("E" + Path.Combine(DATAFOLDER, "a.txt"));
         var provider = Incremental("T1", "T2", "E" + Path.Combine(DATAFOLDER, "a.txt"));
-        var ex = Assert.ThrowsAsync<UserInformationException>(async () => await BackupAsync(OptionsWithList(), provider, null));
+        var ex = await Assert.ThrowsAsync<UserInformationException>(async () => await BackupAsync(OptionsWithList(), provider, null));
         Assert.That(ex!.HelpID, Is.EqualTo("ChangeListOptionWithProvider"));
         Assert.That(provider.Calls, Is.EqualTo(0));
     }
@@ -689,7 +689,7 @@ public class ChangedFilesListTests : BasicSetupHelper
         CreateTree();
         WriteList("E" + Path.Combine(DATAFOLDER, "a.txt"));
         var options = new Dictionary<string, string>(OptionsWithList()) { ["exclude-empty-folders"] = "true" };
-        var ex = Assert.ThrowsAsync<UserInformationException>(async () => await BackupAsync(options, null, null));
+        var ex = await Assert.ThrowsAsync<UserInformationException>(async () => await BackupAsync(options, null, null));
         Assert.That(ex!.HelpID, Is.EqualTo("ChangeListNotSupported"));
     }
 
@@ -737,7 +737,7 @@ public class ChangedFilesListTests : BasicSetupHelper
         CreateTree();
         WriteList("E" + Path.Combine(DATAFOLDER, "a.txt"));
         var options = new Dictionary<string, string>(OptionsWithList()) { ["symlink-policy"] = "follow" };
-        var ex = Assert.ThrowsAsync<UserInformationException>(async () => await BackupAsync(options, null, null));
+        var ex = await Assert.ThrowsAsync<UserInformationException>(async () => await BackupAsync(options, null, null));
         Assert.That(ex!.HelpID, Is.EqualTo("ChangeListNotSupported"));
     }
 

@@ -61,7 +61,7 @@ public class RepairOutdatedDatabaseTests : BasicSetupHelper
 
         using (var c = new Controller("file://" + TARGETFOLDER, options, null))
         {
-            var ex = Assert.ThrowsAsync<UserInformationException>(() => c.RepairAsync());
+            var ex = await Assert.ThrowsAsync<UserInformationException>(() => c.RepairAsync());
             Assert.That(ex!.HelpID, Is.EqualTo("RemoteFilesNewerThanLocalDatabase"));
         }
 
@@ -94,7 +94,7 @@ public class RepairOutdatedDatabaseTests : BasicSetupHelper
         var restoreOptions = new Dictionary<string, string>(options) { ["restore-path"] = RESTOREFOLDER };
         using (var c = new Controller("file://" + TARGETFOLDER, restoreOptions, null))
         {
-            var ex = Assert.ThrowsAsync<RemoteListVerificationException>(() => c.RestoreAsync(["*"]));
+            var ex = await Assert.ThrowsAsync<RemoteListVerificationException>(() => c.RestoreAsync(["*"]));
             Assert.That(ex!.HelpID, Is.EqualTo("ExtraRemoteFiles"));
             Assert.That(ex.Message, Does.Contain("newer than the newest version in the local database"));
             Assert.That(ex.Message, Does.Contain("delete the local database and run repair to recreate it"));
@@ -119,7 +119,7 @@ public class RepairOutdatedDatabaseTests : BasicSetupHelper
 
         using (var c = new Controller("file://" + TARGETFOLDER, options, null))
         {
-            var ex = Assert.ThrowsAsync<RemoteListVerificationException>(() => c.BackupAsync([DATAFOLDER]));
+            var ex = await Assert.ThrowsAsync<RemoteListVerificationException>(() => c.BackupAsync([DATAFOLDER]));
             Assert.That(ex!.HelpID, Is.EqualTo("ExtraRemoteFiles"));
             Assert.That(ex.Message, Does.Contain("the local database is empty"));
             Assert.That(ex.Message, Does.Contain("run repair to recreate the local database"));
@@ -155,7 +155,7 @@ public class RepairOutdatedDatabaseTests : BasicSetupHelper
 
         using (var c = new Controller("file://" + TARGETFOLDER, options, null))
         {
-            var ex = Assert.ThrowsAsync<RemoteListVerificationException>(() => c.BackupAsync([DATAFOLDER]));
+            var ex = await Assert.ThrowsAsync<RemoteListVerificationException>(() => c.BackupAsync([DATAFOLDER]));
             Assert.That(ex!.HelpID, Is.EqualTo("ExtraRemoteFiles"));
             Assert.That(ex.Message, Does.Contain("use repair to delete the unknown files"));
         }

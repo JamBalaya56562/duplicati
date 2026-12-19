@@ -88,7 +88,7 @@ namespace Duplicati.UnitTest
             BackendLoader.AddBackend(new DeterministicErrorBackend());
             string file2 = Path.Combine(DATAFOLDER, "f2");
             TestUtils.WriteTestFile(file2, filesize);
-            var uploadEx = Assert.CatchAsync(async () =>
+            var uploadEx = await Assert.CatchAsync(async () =>
             {
                 using (var c = new Library.Main.Controller(target, testopts, null))
                     await c.BackupAsync(new[] { DATAFOLDER });

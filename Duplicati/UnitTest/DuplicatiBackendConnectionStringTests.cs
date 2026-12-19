@@ -142,7 +142,7 @@ public class DuplicatiBackendConnectionStringTests
 
     [Test]
     [Category("Backend")]
-    public void APointInTimeIsRefusedByABackendThatCannotReadOlderVersions()
+    public async Task APointInTimeIsRefusedByABackendThatCannotReadOlderVersions()
     {
         // The server reports object locking, but the backend it names keeps no versions to read
         var credentials = Credentials(GcsConnectionString + "&gcs-retention-policy-mode=Locked", DateTimeOffset.UtcNow.AddHours(1))
@@ -150,7 +150,7 @@ public class DuplicatiBackendConnectionStringTests
         var server = new FakeServer().On("/credentials", HttpStatusCode.OK, credentials, "application/json");
         using var backend = CreateBackend(server, new Dictionary<string, string?> { ["remote-point-in-time"] = "1D" });
 
-        var ex = NUnit.Framework.Assert.ThrowsAsync<UserInformationException>(() => backend.EnsureCredentialsAsync(CancellationToken.None));
+        var ex = await NUnit.Framework.Assert.ThrowsAsync<UserInformationException>(() => backend.EnsureCredentialsAsync(CancellationToken.None));
 
         Assert.AreEqual(DuplicatiBackend.HELP_ID_POINT_IN_TIME_NOT_AVAILABLE, ex!.HelpID);
         Assert.IsNull(backend.DirectModeBackend);
@@ -263,11 +263,11 @@ public class DuplicatiBackendConnectionStringTests
 
     [Test]
     [Category("Backend")]
-    public void ABackendThisVersionDoesNotHaveIsRefusedInsteadOfUsingTheGateway()
+    public async Task ABackendThisVersionDoesNotHaveIsRefusedInsteadOfUsingTheGateway()
     {
         using var backend = CreateBackend(ServerWith("tape://drive-1/backup"));
 
-        var ex = Assert.CatchAsync<UserInformationException>(async () => await backend.EnsureCredentialsAsync(CancellationToken.None));
+        var ex = await Assert.CatchAsync<UserInformationException>(async () => await backend.EnsureCredentialsAsync(CancellationToken.None));
 
         Assert.AreEqual(DuplicatiBackend.HELP_ID_UNSUPPORTED_BACKEND, ex!.HelpID);
         Assert.IsNull(backend.DirectModeBackend);
@@ -275,11 +275,11 @@ public class DuplicatiBackendConnectionStringTests
 
     [Test]
     [Category("Backend")]
-    public void AConnectionStringBackToTheStorageServerIsRefused()
+    public async Task AConnectionStringBackToTheStorageServerIsRefused()
     {
         using var backend = CreateBackend(ServerWith("duplicati://storage.example.com?duplicati-backup-id=x"));
 
-        var ex = Assert.CatchAsync<UserInformationException>(async () => await backend.EnsureCredentialsAsync(CancellationToken.None));
+        var ex = await Assert.CatchAsync<UserInformationException>(async () => await backend.EnsureCredentialsAsync(CancellationToken.None));
 
         Assert.AreEqual(DuplicatiBackend.HELP_ID_UNSUPPORTED_BACKEND, ex!.HelpID);
     }

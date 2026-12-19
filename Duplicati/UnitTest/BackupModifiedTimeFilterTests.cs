@@ -106,7 +106,7 @@ public class BackupModifiedTimeFilterTests : BasicSetupHelper
             ["changed-files"] = NewFile
         };
         using var c = new Controller("file://" + TARGETFOLDER, options, null);
-        var ex = Assert.ThrowsAsync<Library.Interface.UserInformationException>(() => c.BackupAsync([DATAFOLDER]));
+        var ex = await Assert.ThrowsAsync<Library.Interface.UserInformationException>(() => c.BackupAsync([DATAFOLDER]));
         Assert.That(ex!.HelpID, Is.EqualTo("MovingTimeLimitWithChangedFiles"));
     }
 

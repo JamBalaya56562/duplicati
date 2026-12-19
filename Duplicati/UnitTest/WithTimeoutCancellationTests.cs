@@ -61,84 +61,84 @@ public class WithTimeoutCancellationTests : BasicSetupHelper
 
     [Test]
     [Category("Utility")]
-    public void AsyncCallThatThrowsOperationCanceledTimesOut()
+    public async Task AsyncCallThatThrowsOperationCanceledTimesOut()
     {
-        Assert.ThrowsAsync<TimeoutException>(() => Utility.WithTimeout(Short, CancellationToken.None, PollUntilCancelled));
+        await Assert.ThrowsAsync<TimeoutException>(() => Utility.WithTimeout(Short, CancellationToken.None, PollUntilCancelled));
     }
 
     [Test]
     [Category("Utility")]
-    public void AsyncCallWithResultThatThrowsOperationCanceledTimesOut()
+    public async Task AsyncCallWithResultThatThrowsOperationCanceledTimesOut()
     {
-        Assert.ThrowsAsync<TimeoutException>(() => Utility.WithTimeout(Short, CancellationToken.None, async ct => { await PollUntilCancelled(ct); return 1; }));
+        await Assert.ThrowsAsync<TimeoutException>(() => Utility.WithTimeout(Short, CancellationToken.None, async ct => { await PollUntilCancelled(ct); return 1; }));
     }
 
     [Test]
     [Category("Utility")]
-    public void SyncCallThatThrowsOperationCanceledTimesOut()
+    public async Task SyncCallThatThrowsOperationCanceledTimesOut()
     {
-        Assert.ThrowsAsync<TimeoutException>(() => Utility.WithTimeout(Short, CancellationToken.None, PollUntilCancelledSync));
+        await Assert.ThrowsAsync<TimeoutException>(() => Utility.WithTimeout(Short, CancellationToken.None, PollUntilCancelledSync));
     }
 
     [Test]
     [Category("Utility")]
-    public void SyncCallWithResultThatThrowsOperationCanceledTimesOut()
+    public async Task SyncCallWithResultThatThrowsOperationCanceledTimesOut()
     {
-        Assert.ThrowsAsync<TimeoutException>(() => Utility.WithTimeout(Short, CancellationToken.None, ct => { PollUntilCancelledSync(ct); return 1; }));
+        await Assert.ThrowsAsync<TimeoutException>(() => Utility.WithTimeout(Short, CancellationToken.None, ct => { PollUntilCancelledSync(ct); return 1; }));
     }
 
     [Test]
     [Category("Utility")]
-    public void SyncCallThatIgnoresTheTokenTimesOut()
+    public async Task SyncCallThatIgnoresTheTokenTimesOut()
     {
         // A blocking call that never looks at the token cannot be interrupted, but the wait for it must still end
-        Assert.ThrowsAsync<TimeoutException>(() => Utility.WithTimeout(Short, CancellationToken.None, _ => Thread.Sleep(Long)));
+        await Assert.ThrowsAsync<TimeoutException>(() => Utility.WithTimeout(Short, CancellationToken.None, _ => Thread.Sleep(Long)));
     }
 
     [Test]
     [Category("Utility")]
-    public void SyncCallWithResultThatIgnoresTheTokenTimesOut()
+    public async Task SyncCallWithResultThatIgnoresTheTokenTimesOut()
     {
-        Assert.ThrowsAsync<TimeoutException>(() => Utility.WithTimeout(Short, CancellationToken.None, _ => { Thread.Sleep(Long); return 1; }));
+        await Assert.ThrowsAsync<TimeoutException>(() => Utility.WithTimeout(Short, CancellationToken.None, _ => { Thread.Sleep(Long); return 1; }));
     }
 
     [Test]
     [Category("Utility")]
-    public void CallerCancellationOfASyncCallThatIgnoresTheTokenIsNotATimeout()
-    {
-        using var caller = new CancellationTokenSource(Short);
-        Assert.CatchAsync<OperationCanceledException>(() => Utility.WithTimeout(Long, caller.Token, _ => Thread.Sleep(Long)));
-    }
-
-    [Test]
-    [Category("Utility")]
-    public void CallerCancellationOfAnAsyncCallIsNotATimeout()
+    public async Task CallerCancellationOfASyncCallThatIgnoresTheTokenIsNotATimeout()
     {
         using var caller = new CancellationTokenSource(Short);
-        Assert.CatchAsync<OperationCanceledException>(() => Utility.WithTimeout(Long, caller.Token, ct => Task.Delay(Timeout.Infinite, ct)));
+        await Assert.CatchAsync<OperationCanceledException>(() => Utility.WithTimeout(Long, caller.Token, _ => Thread.Sleep(Long)));
     }
 
     [Test]
     [Category("Utility")]
-    public void CallerCancellationOfAnAsyncCallWithResultIsNotATimeout()
+    public async Task CallerCancellationOfAnAsyncCallIsNotATimeout()
     {
         using var caller = new CancellationTokenSource(Short);
-        Assert.CatchAsync<OperationCanceledException>(() => Utility.WithTimeout(Long, caller.Token, async ct => { await Task.Delay(Timeout.Infinite, ct); return 1; }));
+        await Assert.CatchAsync<OperationCanceledException>(() => Utility.WithTimeout(Long, caller.Token, ct => Task.Delay(Timeout.Infinite, ct)));
     }
 
     [Test]
     [Category("Utility")]
-    public void CallerCancellationOfASyncCallIsNotATimeout()
+    public async Task CallerCancellationOfAnAsyncCallWithResultIsNotATimeout()
     {
         using var caller = new CancellationTokenSource(Short);
-        Assert.CatchAsync<OperationCanceledException>(() => Utility.WithTimeout(Long, caller.Token, PollUntilCancelledSync));
+        await Assert.CatchAsync<OperationCanceledException>(() => Utility.WithTimeout(Long, caller.Token, async ct => { await Task.Delay(Timeout.Infinite, ct); return 1; }));
     }
 
     [Test]
     [Category("Utility")]
-    public void CallerCancellationOfASyncCallWithResultIsNotATimeout()
+    public async Task CallerCancellationOfASyncCallIsNotATimeout()
     {
         using var caller = new CancellationTokenSource(Short);
-        Assert.CatchAsync<OperationCanceledException>(() => Utility.WithTimeout(Long, caller.Token, ct => { PollUntilCancelledSync(ct); return 1; }));
+        await Assert.CatchAsync<OperationCanceledException>(() => Utility.WithTimeout(Long, caller.Token, PollUntilCancelledSync));
+    }
+
+    [Test]
+    [Category("Utility")]
+    public async Task CallerCancellationOfASyncCallWithResultIsNotATimeout()
+    {
+        using var caller = new CancellationTokenSource(Short);
+        await Assert.CatchAsync<OperationCanceledException>(() => Utility.WithTimeout(Long, caller.Token, ct => { PollUntilCancelledSync(ct); return 1; }));
     }
 }

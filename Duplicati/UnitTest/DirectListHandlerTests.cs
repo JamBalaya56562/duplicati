@@ -1719,7 +1719,7 @@ namespace Duplicati.UnitTest
             // A time before every backup matches no version
             using (var c = new Controller("file://" + this.TARGETFOLDER, options.Expand(new { time = Library.Utility.Utility.SerializeDateTime(oldest.ToUniversalTime().AddDays(-1)) }), null))
             {
-                var error = Assert.ThrowsAsync<Duplicati.Library.Interface.UserInformationException>(async () => await c.ListFolderAsync([""], 0, 0, false));
+                var error = await Assert.ThrowsAsync<Duplicati.Library.Interface.UserInformationException>(async () => await c.ListFolderAsync([""], 0, 0, false));
                 Assert.That(error!.HelpID, Is.EqualTo("NoFilesetsFound"));
             }
 

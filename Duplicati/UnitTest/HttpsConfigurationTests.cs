@@ -708,7 +708,7 @@ public class HttpsConfigurationTests
         // Assert
         var ekuExtension = serverPair.Certificate.Extensions["2.5.29.37"] as X509EnhancedKeyUsageExtension;
         Assert.IsNotNull(ekuExtension);
-        Assert.That(ekuExtension!.EnhancedKeyUsages, Has.Some.Matches<Oid>(oid => oid.Value == "1.3.6.1.5.5.7.3.1")); // Server Authentication
+        Assert.That(ekuExtension!.EnhancedKeyUsages, Has.Some.Matches<Oid>(oid => oid is not null && oid.Value == "1.3.6.1.5.5.7.3.1")); // Server Authentication
     }
 
     [Test]

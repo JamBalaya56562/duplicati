@@ -90,7 +90,7 @@ public class PCloudUploadStatusTests
         using var backend = CreateBackend(handler);
         await using var volume = Volume();
 
-        var ex = Assert.CatchAsync<HttpRequestException>(async () =>
+        var ex = await Assert.CatchAsync<HttpRequestException>(async () =>
             await backend.PutAsync("duplicati-b0123456789.dblock.zip.aes", volume, CancellationToken.None));
 
         Assert.AreEqual(HttpStatusCode.InternalServerError, ex!.StatusCode);
@@ -106,7 +106,7 @@ public class PCloudUploadStatusTests
         using var backend = CreateBackend(handler);
         await using var volume = Volume();
 
-        var ex = Assert.CatchAsync<HttpRequestException>(async () =>
+        var ex = await Assert.CatchAsync<HttpRequestException>(async () =>
             await backend.PutAsync("duplicati-b0123456789.dblock.zip.aes", volume, CancellationToken.None));
 
         Assert.AreEqual(HttpStatusCode.BadGateway, ex!.StatusCode);

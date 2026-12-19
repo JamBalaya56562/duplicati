@@ -545,7 +545,7 @@ public class PartitionTableSparseLookupTests
         var url = $"diskimage://{imagePath}/part_gpt_2";
         using (var provider = new RestoreProvider(url, new Dictionary<string, string> { ["overwrite"] = "true" }, RestoreTargetKind.ImageFile))
         {
-            var ex = Assert.ThrowsAsync<UserInformationException>(async () => await provider.Initialize(CancellationToken.None));
+            var ex = await Assert.ThrowsAsync<UserInformationException>(async () => await provider.Initialize(CancellationToken.None));
             Assert.AreEqual("DiskRestorePartitionNotFound", ex!.HelpID);
         }
 

@@ -101,7 +101,7 @@ public class MegaClientTimeoutTests : BasicSetupHelper
 
     [Test]
     [Category("Utility")]
-    public void TimedOutClientIsReplaced()
+    public async Task TimedOutClientIsReplaced()
     {
         var stuck = Client.Create(true, out var stuckProxy);
         var working = Client.Create(false, out var workingProxy);
@@ -120,7 +120,7 @@ public class MegaClientTimeoutTests : BasicSetupHelper
         {
             var first = backend.ListAsync(CancellationToken.None).ToListAsync().AsTask();
             Assert.That(Task.WhenAny(first, Task.Delay(Limit)).Result, Is.SameAs(first), "The listing must stop at the list timeout");
-            Assert.ThrowsAsync<TimeoutException>(() => first);
+            await Assert.ThrowsAsync<TimeoutException>(() => first);
 
             var second = backend.ListAsync(CancellationToken.None).ToListAsync().AsTask();
             Assert.That(Task.WhenAny(second, Task.Delay(Limit)).Result, Is.SameAs(second), "The next listing must not wait on the client that timed out");

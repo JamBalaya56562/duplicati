@@ -192,13 +192,13 @@ public class S3ArchiveRestoreTests
     }
 
     [Test]
-    public void ARestoreAlreadyInProgressIsNotAnError()
+    public async Task ARestoreAlreadyInProgressIsNotAnError()
     {
         using var server = new FakeS3();
         server.RestoreInProgress.Add("pending.zip");
         using var backend = CreateBackend(server.Port);
 
-        Assert.DoesNotThrowAsync(() => backend.RequestArchiveRestoreAsync("pending.zip", CancellationToken.None));
+        await Assert.DoesNotThrowAsync(() => backend.RequestArchiveRestoreAsync("pending.zip", CancellationToken.None));
         Assert.That(server.Restores, Has.Count.EqualTo(1));
     }
 

@@ -114,7 +114,7 @@ namespace Duplicati.UnitTest
 
             using (var c = new Controller(failtarget, options, null))
             {
-                var ex = Assert.CatchAsync(async () => await c.BackupAsync(new[] { this.DATAFOLDER }));
+                var ex = await Assert.CatchAsync(async () => await c.BackupAsync(new[] { this.DATAFOLDER }));
                 Assert.That(ex, Is.Not.Null, "Backup should have thrown an exception");
             }
 
