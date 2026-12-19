@@ -70,7 +70,7 @@ public class PrometheusReportContainerTests : BasicSetupHelper
     {
         try
         {
-            using var client = new DockerClientConfiguration().CreateClient();
+            using var client = TestcontainersSettings.OS.DockerEndpointAuthConfig.GetDockerClientBuilder().Build();
             await client.System.PingAsync();
             return true;
         }
@@ -111,16 +111,14 @@ public class PrometheusReportContainerTests : BasicSetupHelper
         {
             network = new NetworkBuilder().Build();
 
-            pushgateway = new ContainerBuilder()
-                .WithImage(PushgatewayImage)
+            pushgateway = new ContainerBuilder(PushgatewayImage)
                 .WithNetwork(network)
                 .WithNetworkAliases("pushgateway")
                 .WithPortBinding(9091, true)
                 .WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(r => r.ForPort(9091).ForPath("/-/ready")))
                 .Build();
 
-            nodeExporter = new ContainerBuilder()
-                .WithImage(NodeExporterImage)
+            nodeExporter = new ContainerBuilder(NodeExporterImage)
                 .WithNetwork(network)
                 .WithNetworkAliases("node")
                 .WithCommand("--collector.disable-defaults", "--collector.textfile", "--collector.textfile.directory=/textfile")
@@ -128,10 +126,9 @@ public class PrometheusReportContainerTests : BasicSetupHelper
                 .WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(r => r.ForPort(9100).ForPath("/metrics")))
                 .Build();
 
-            prometheus = new ContainerBuilder()
-                .WithImage(PrometheusImage)
+            prometheus = new ContainerBuilder(PrometheusImage)
                 .WithNetwork(network)
-                .WithResourceMapping(Encoding.UTF8.GetBytes(PrometheusConfig), "/etc/prometheus/prometheus.yml", UnixFileModes.UserRead | UnixFileModes.GroupRead | UnixFileModes.OtherRead)
+                .WithResourceMapping(Encoding.UTF8.GetBytes(PrometheusConfig), FilePath.Of("/etc/prometheus/prometheus.yml"), fileMode: UnixFileModes.UserRead | UnixFileModes.GroupRead | UnixFileModes.OtherRead)
                 .WithPortBinding(9090, true)
                 .WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(r => r.ForPort(9090).ForPath("/-/ready")))
                 .Build();
@@ -168,12 +165,12 @@ public class PrometheusReportContainerTests : BasicSetupHelper
             var metrics = await File.ReadAllBytesAsync(textfile);
 
             // promtool reads the file as Prometheus does, and also lints it
-            await prometheus.CopyAsync(metrics, "/tmp/duplicati.prom", UnixFileModes.UserRead | UnixFileModes.GroupRead | UnixFileModes.OtherRead);
+            await prometheus.CopyAsync(metrics, "/tmp/duplicati.prom", fileMode: UnixFileModes.UserRead | UnixFileModes.GroupRead | UnixFileModes.OtherRead);
             var check = await prometheus.ExecAsync(["sh", "-c", "promtool check metrics < /tmp/duplicati.prom"]);
             Assert.That(check.ExitCode, Is.EqualTo(0), check.Stdout + check.Stderr);
 
             // The node exporter reads the file from its textfile folder
-            await nodeExporter.CopyAsync(metrics, "/textfile/duplicati.prom", UnixFileModes.UserRead | UnixFileModes.GroupRead | UnixFileModes.OtherRead);
+            await nodeExporter.CopyAsync(metrics, "/textfile/duplicati.prom", fileMode: UnixFileModes.UserRead | UnixFileModes.GroupRead | UnixFileModes.OtherRead);
 
             using var client = new HttpClient();
             var prometheusUrl = $"http://{prometheus.Hostname}:{prometheus.GetMappedPublicPort(9090)}";
