@@ -40,6 +40,7 @@ using Google.Apis.Auth.OAuth2;
 using Google.Cloud.SecretManager.V1;
 using Grpc.Core;
 using DotNet.Testcontainers.Builders;
+using DotNet.Testcontainers.Configurations;
 using DotNet.Testcontainers.Containers;
 using DotNet.Testcontainers.Images;
 using Duplicati.Library.Interface;
@@ -554,7 +555,7 @@ public class SecretProviderSetSecretTests
         try
         {
             // Uses default env/OS docker endpoint resolution.
-            using var client = new DockerClientConfiguration().CreateClient();
+            using var client = TestcontainersSettings.OS.DockerEndpointAuthConfig.GetDockerClientBuilder().Build();
             await client.System.PingAsync().ConfigureAwait(false);
             return true;
         }
@@ -581,12 +582,11 @@ public class SecretProviderSetSecretTests
 
         try
         {
-            container = new ContainerBuilder()
-                .WithImage("hashicorp/vault:1.17")
+            container = new ContainerBuilder("hashicorp/vault:1.17")
                 .WithImagePullPolicy(PullPolicy.Missing)
                 .WithPortBinding(8200, 8200)
                 .WithCommand("vault", "server", "-dev", $"-dev-root-token-id={rootToken}", "-dev-listen-address=0.0.0.0:8200")
-                .WithWaitStrategy(Wait.ForUnixContainer().UntilPortIsAvailable(8200))
+                .WithWaitStrategy(Wait.ForUnixContainer().UntilInternalTcpPortIsAvailable(8200))
                 .Build();
 
             try

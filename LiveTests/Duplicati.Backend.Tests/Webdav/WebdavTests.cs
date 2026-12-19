@@ -37,8 +37,7 @@ public sealed class WebDavTests : BaseSftpgoTest
 
         CreateUsersFile(temporaryKeysDir);
 
-        var container = new ContainerBuilder()
-            .WithImage("drakkan/sftpgo")
+        var container = new ContainerBuilder("drakkan/sftpgo")
             .WithEnvironment("SFTPGO_LOG_LEVEL", "debug")
             .WithEnvironment("SFTPGO_WEBDAVD__BINDINGS__0__ENABLE_HTTPS", "1")
             .WithEnvironment("SFTPGO_WEBDAVD__BINDINGS__0__PORT", "8090")
@@ -46,7 +45,7 @@ public sealed class WebDavTests : BaseSftpgoTest
             .WithEnvironment("SFTPGO_WEBDAVD__BINDINGS__0__CERTIFICATE_KEY_FILE", "privkey.pem")
             .WithEnvironment("SFTPGO_LOADDATA_FROM", "/var/lib/sftpgo/users.json")
             .WithEnvironment("SFTPGO_LOADDATA_CLEAN", "0")
-            .WithResourceMapping(temporaryKeysDir, "/var/lib/sftpgo/", filePermissions)
+            .WithResourceMapping(DirectoryPath.Of(temporaryKeysDir.FullName), DirectoryPath.Of("/var/lib/sftpgo/"), fileMode: filePermissions)
             .WithPortBinding(8090, 8090)
             .WithOutputConsumer(outputConsumer)
             .Build();
@@ -100,13 +99,12 @@ public sealed class WebDavTests : BaseSftpgoTest
 
         CreateUsersFile(temporaryKeysDir);
 
-        var container = new ContainerBuilder()
-            .WithImage("drakkan/sftpgo")
+        var container = new ContainerBuilder("drakkan/sftpgo")
             .WithEnvironment("SFTPGO_LOG_LEVEL", "debug")
             .WithEnvironment("SFTPGO_WEBDAVD__BINDINGS__0__PORT", "8090")
             .WithEnvironment("SFTPGO_LOADDATA_FROM", "/var/lib/sftpgo/users.json")
             .WithEnvironment("SFTPGO_LOADDATA_CLEAN", "0")
-            .WithResourceMapping(temporaryKeysDir, "/var/lib/sftpgo/", filePermissions)
+            .WithResourceMapping(DirectoryPath.Of(temporaryKeysDir.FullName), DirectoryPath.Of("/var/lib/sftpgo/"), fileMode: filePermissions)
             .WithPortBinding(8091, 8090)
             .WithOutputConsumer(outputConsumer)
             .Build();
