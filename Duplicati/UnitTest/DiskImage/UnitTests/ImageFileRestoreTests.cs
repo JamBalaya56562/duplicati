@@ -14,6 +14,7 @@ using Duplicati.Library.SourceProvider.DiskImage.Partition;
 using Docker.DotNet;
 using Microsoft.Win32.SafeHandles;
 using DotNet.Testcontainers.Builders;
+using DotNet.Testcontainers.Configurations;
 using DotNet.Testcontainers.Containers;
 using DotNet.Testcontainers.Images;
 using NUnit.Framework;
@@ -588,7 +589,7 @@ public class ImageFileRestoreTests
         var result = await _qemuContainer.ExecAsync(["sh", "-c", $"{tool} \"$@\" > {ToContainerPath(outputPath)} 2>&1", "sh", .. mapped]);
         try
         {
-            return (result.ExitCode, await File.ReadAllTextAsync(outputPath));
+            return (result.ExitCode ?? -1, await File.ReadAllTextAsync(outputPath));
         }
         finally
         {
@@ -626,7 +627,7 @@ public class ImageFileRestoreTests
     {
         try
         {
-            using var client = new DockerClientConfiguration().CreateClient();
+            using var client = TestcontainersSettings.OS.DockerEndpointAuthConfig.GetDockerClientBuilder().Build();
             var info = await client.System.GetSystemInfoAsync();
 
             // Docker on a Windows host may run Windows containers, which cannot run the Linux image
@@ -642,8 +643,7 @@ public class ImageFileRestoreTests
             return null;
         }
 
-        var container = new ContainerBuilder()
-            .WithImage(QemuImage)
+        var container = new ContainerBuilder(QemuImage)
             .WithImagePullPolicy(PullPolicy.Missing)
             .WithBindMount(_root, QemuMountPath)
             .WithEntrypoint("sleep", "infinity")

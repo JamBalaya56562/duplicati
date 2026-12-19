@@ -136,7 +136,7 @@ public class MySQLSourceContainerTests : BasicSetupHelper
     {
         try
         {
-            using var client = new DockerClientConfiguration().CreateClient();
+            using var client = TestcontainersSettings.OS.DockerEndpointAuthConfig.GetDockerClientBuilder().Build();
             return string.Equals((await client.System.GetSystemInfoAsync()).OSType, "linux", StringComparison.OrdinalIgnoreCase);
         }
         catch
@@ -161,7 +161,7 @@ public class MySQLSourceContainerTests : BasicSetupHelper
     private static async Task<string> RunSqlAsync(IContainer server, string client, string? database, string sql)
     {
         var script = "/tmp/" + Guid.NewGuid().ToString("N") + ".sql";
-        await server.CopyAsync(Encoding.UTF8.GetBytes(sql), script, UnixFileModes.UserRead | UnixFileModes.GroupRead | UnixFileModes.OtherRead);
+        await server.CopyAsync(Encoding.UTF8.GetBytes(sql), script, fileMode: UnixFileModes.UserRead | UnixFileModes.GroupRead | UnixFileModes.OtherRead);
         var result = await server.ExecAsync(["sh", "-c", $"MYSQL_PWD='{Password}' {client} --protocol=tcp --host=127.0.0.1 --user=root --default-character-set=utf8mb4 --batch --skip-column-names --max-allowed-packet=1G {database} < {script}"]);
         Assert.That(result.ExitCode, Is.EqualTo(0), result.Stdout + result.Stderr);
         return result.Stdout;
@@ -213,8 +213,7 @@ public class MySQLSourceContainerTests : BasicSetupHelper
             Assert.Fail(ex.Message);
         }
 
-        var server = new ContainerBuilder()
-            .WithImage(image)
+        var server = new ContainerBuilder(image)
             .WithEnvironment(isMariaDB ? "MARIADB_ROOT_PASSWORD" : "MYSQL_ROOT_PASSWORD", Password)
             .WithEnvironment(isMariaDB ? "MARIADB_DATABASE" : "MYSQL_DATABASE", Database)
             .WithPortBinding(MySQLOptions.DefaultPort, true)

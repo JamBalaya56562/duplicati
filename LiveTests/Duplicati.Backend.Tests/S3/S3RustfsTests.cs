@@ -39,8 +39,7 @@ public sealed class S3RustfsTests : BaseTest
     public async Task TestRustfs()
     {
         var outputConsumer = new OutputConsumer();
-        var container = new ContainerBuilder()
-            .WithImage(RustfsImage)
+        var container = new ContainerBuilder(RustfsImage)
             .WithEnvironment("RUSTFS_ACCESS_KEY", AccessKey)
             .WithEnvironment("RUSTFS_SECRET_KEY", SecretKey)
             .WithPortBinding(S3Port, true)

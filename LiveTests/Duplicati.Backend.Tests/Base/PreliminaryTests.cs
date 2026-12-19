@@ -31,11 +31,8 @@ public class PreliminaryTests
     [TestMethod]
     public async Task TestContainersEngineReady()
     {
-        using var dockerClientConfiguration =
-            TestcontainersSettings.OS.DockerEndpointAuthConfig.GetDockerClientConfiguration(ResourceReaper
-                .DefaultSessionId);
-
-        using var dockerClient = dockerClientConfiguration.CreateClient();
+        using var dockerClient = TestcontainersSettings.OS.DockerEndpointAuthConfig
+            .GetDockerClientBuilder(ResourceReaper.DefaultSessionId).Build();
 
         var versionResponse = await dockerClient.System.GetSystemInfoAsync()
             .ConfigureAwait(false);

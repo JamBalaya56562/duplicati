@@ -16,7 +16,7 @@
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.2"/>
     <PackageReference Include="MSTest.TestAdapter" Version="2.2.10"/>
     <PackageReference Include="MSTest.TestFramework" Version="2.2.10"/>
-    <PackageReference Include="Testcontainers" Version="3.10.0"/>
+    <PackageReference Include="Testcontainers" Version="4.17.0"/>
     <PackageReference Include="TestContainers.Container.Abstractions" Version="1.5.4" />
   </ItemGroup>
 

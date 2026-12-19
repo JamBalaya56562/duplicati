@@ -28,6 +28,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Docker.DotNet;
 using DotNet.Testcontainers.Builders;
+using DotNet.Testcontainers.Configurations;
 using DotNet.Testcontainers.Containers;
 using Duplicati.Library.Main;
 using MailKit;
@@ -68,7 +69,7 @@ public class ImapSourceContainerTests : BasicSetupHelper
     {
         try
         {
-            using var client = new DockerClientConfiguration().CreateClient();
+            using var client = TestcontainersSettings.OS.DockerEndpointAuthConfig.GetDockerClientBuilder().Build();
             return string.Equals((await client.System.GetSystemInfoAsync()).OSType, "linux", StringComparison.OrdinalIgnoreCase);
         }
         catch
@@ -166,12 +167,11 @@ public class ImapSourceContainerTests : BasicSetupHelper
         if (!await IsLinuxDockerAvailableAsync())
             Assert.Ignore("Docker with Linux containers is not available");
 
-        var dovecot = new ContainerBuilder()
-            .WithImage(DovecotImage)
+        var dovecot = new ContainerBuilder(DovecotImage)
             .WithEnvironment("USER_PASSWORD", Password)
             .WithPortBinding(ImapPort, true)
             .WithPortBinding(ImapsPort, true)
-            .WithWaitStrategy(Wait.ForUnixContainer().UntilPortIsAvailable(ImapsPort))
+            .WithWaitStrategy(Wait.ForUnixContainer().UntilInternalTcpPortIsAvailable(ImapsPort))
             .Build();
 
         try

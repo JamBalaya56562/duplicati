@@ -92,19 +92,18 @@ smbd --foreground --no-process-group --debug-stdout";
 
         await File.WriteAllTextAsync(Path.Combine(testFilePath, "entrypoint.sh"), entrypoint);
 
-        var container = new ContainerBuilder()
-            .WithImage("ubuntu:22.04")
+        var container = new ContainerBuilder("ubuntu:22.04")
             .WithImagePullPolicy(PullPolicy.Missing)
             .WithCommand("/bin/bash", "-c", "apt-get update && " +
                 "DEBIAN_FRONTEND=noninteractive apt-get install -y samba && " +
                 "bash /etc/samba/entrypoint.sh")
-            .WithResourceMapping(testFilePath, "/etc/samba", UnixFileModes.UserRead |
+            .WithResourceMapping(DirectoryPath.Of(testFilePath), DirectoryPath.Of("/etc/samba"), fileMode: UnixFileModes.UserRead |
                 UnixFileModes.UserWrite | UnixFileModes.GroupRead | UnixFileModes.OtherRead)
             .WithPortBinding(139, 139)
             .WithPortBinding(445, 445)
             .WithOutputConsumer(outputConsumer)
             // Wait until something accepts connections on the port the test uses.
-            // UntilPortIsAvailable(139) greps /proc/net/tcp for ':0*8B', which also
+            // UntilInternalTcpPortIsAvailable(139) greps /proc/net/tcp for ':0*8B', which also
             // matches the ephemeral ports 0x8B00-0x8BFF that apt-get may use while it
             // installs Samba, so it could report the port ready before smbd was even
             // installed. Connecting to the port cannot be fooled that way.

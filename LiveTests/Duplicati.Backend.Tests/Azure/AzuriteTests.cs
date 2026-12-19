@@ -43,8 +43,7 @@ public sealed class AzuriteTests : BaseTest
     public async Task TestAzurite()
     {
         var outputConsumer = new OutputConsumer();
-        var container = new ContainerBuilder()
-            .WithImage(AzuriteImage)
+        var container = new ContainerBuilder(AzuriteImage)
             .WithEnvironment("AZURITE_ACCOUNTS", $"{AccountName}:{AccountKey}")
             // A newer client library asks for an API version that this Azurite does not know yet
             .WithCommand("azurite-blob", "--blobHost", "0.0.0.0", "--skipApiVersionCheck")

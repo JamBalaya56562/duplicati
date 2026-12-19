@@ -44,16 +44,15 @@ public sealed class SshTests : BaseSftpgoTest
 
         CreateUsersFile(temporaryKeysDir);
         
-        var container = new ContainerBuilder()
-            .WithImage("drakkan/sftpgo")
+        var container = new ContainerBuilder("drakkan/sftpgo")
             .WithEnvironment("SFTPGO_LOG_LEVEL", "debug")
             .WithEnvironment("SFTPGO_LOADDATA_FROM", "/var/lib/sftpgo/users.json")
             .WithEnvironment("SFTPGO_LOADDATA_CLEAN", "0")
             .WithEnvironment("SFTPGO_SFTPD__BINDINGS__0__PORT", "3333")
             .WithPortBinding(3000, 3333)
-            .WithResourceMapping(temporaryKeysDir, "/var/lib/sftpgo/", filePermissions)
+            .WithResourceMapping(DirectoryPath.Of(temporaryKeysDir.FullName), DirectoryPath.Of("/var/lib/sftpgo/"), fileMode: filePermissions)
             .WithOutputConsumer(outputConsumer)
-            .WithWaitStrategy(Wait.ForUnixContainer().UntilPortIsAvailable(3333))
+            .WithWaitStrategy(Wait.ForUnixContainer().UntilInternalTcpPortIsAvailable(3333))
             .Build();
 
         Console.WriteLine("Starting container");
@@ -96,15 +95,14 @@ public sealed class SshTests : BaseSftpgoTest
         var temporaryKeysDir = CreateHttpsCertificates();
         CreateUsersFile(temporaryKeysDir);
 
-        var container = new ContainerBuilder()
-            .WithImage("drakkan/sftpgo")
+        var container = new ContainerBuilder("drakkan/sftpgo")
             .WithEnvironment("SFTPGO_LOADDATA_FROM", "/var/lib/sftpgo/users.json")
             .WithEnvironment("SFTPGO_LOADDATA_CLEAN", "0")
             .WithEnvironment("SFTPGO_SFTPD__BINDINGS__0__PORT", "3333")
             .WithPortBinding(3000, 3333)
-            .WithResourceMapping(temporaryKeysDir, "/var/lib/sftpgo/", filePermissions)
+            .WithResourceMapping(DirectoryPath.Of(temporaryKeysDir.FullName), DirectoryPath.Of("/var/lib/sftpgo/"), fileMode: filePermissions)
             .WithOutputConsumer(outputConsumer)
-            .WithWaitStrategy(Wait.ForUnixContainer().UntilPortIsAvailable(3333))
+            .WithWaitStrategy(Wait.ForUnixContainer().UntilInternalTcpPortIsAvailable(3333))
             .Build();
 
         await container.StartAsync();
@@ -130,8 +128,6 @@ public sealed class SshTests : BaseSftpgoTest
     {
         var outputConsumer = new OutputConsumer();
         var container = await StartSftpgoAsync(outputConsumer);
-        // Testcontainers 3.4 cannot pause a container, so the Docker client it uses does it
-        using var docker = TestcontainersSettings.OS.DockerEndpointAuthConfig.GetDockerClientConfiguration(Guid.NewGuid()).CreateClient();
         var paused = false;
         try
         {
@@ -140,7 +136,7 @@ public sealed class SshTests : BaseSftpgoTest
             // Connect while the server answers, so only the listing is left to wait on
             await backend.ListAsync(CancellationToken.None).ToListAsync();
 
-            await docker.Containers.PauseContainerAsync(container.Id);
+            await container.PauseAsync();
             paused = true;
 
             var listing = backend.ListAsync(CancellationToken.None).ToListAsync().AsTask();
@@ -167,7 +163,7 @@ public sealed class SshTests : BaseSftpgoTest
         finally
         {
             if (paused)
-                await docker.Containers.UnpauseContainerAsync(container.Id);
+                await container.UnpauseAsync();
             await container.StopAsync();
         }
     }

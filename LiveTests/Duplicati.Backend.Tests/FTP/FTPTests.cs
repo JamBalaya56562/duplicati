@@ -44,8 +44,7 @@ public sealed class FtpTests : BaseSftpgoTest
 
         CreateUsersFile(temporaryKeysDir);
 
-        var container = new ContainerBuilder()
-            .WithImage("drakkan/sftpgo")
+        var container = new ContainerBuilder("drakkan/sftpgo")
             .WithEnvironment("SFTPGO_LOG_LEVEL", "debug")
             .WithEnvironment("SFTPGO_LOADDATA_FROM", "/var/lib/sftpgo/users.json")
             .WithEnvironment("SFTPGO_LOADDATA_CLEAN", "0")
@@ -55,7 +54,7 @@ public sealed class FtpTests : BaseSftpgoTest
             .WithEnvironment("SFTPGO_FTPD__BINDINGS__0__ACTIVE_CONNECTIONS_SECURITY", "1")
             .WithEnvironment("SFTPGO_FTPD__BINDINGS__0__CERTIFICATE_FILE", CERTIFICATE_FILE)
             .WithEnvironment("SFTPGO_FTPD__BINDINGS__0__CERTIFICATE_KEY_FILE", CERTIFICATE_PRIVATE_KEY_FILE)
-            .WithResourceMapping(temporaryKeysDir, "/var/lib/sftpgo/", filePermissions)
+            .WithResourceMapping(DirectoryPath.Of(temporaryKeysDir.FullName), DirectoryPath.Of("/var/lib/sftpgo/"), fileMode: filePermissions)
             .WithPortBinding(2121, 2121)
 
             .WithOutputConsumer(outputConsumer);
@@ -108,8 +107,7 @@ public sealed class FtpTests : BaseSftpgoTest
 
         CreateUsersFile(temporaryKeysDir);
 
-        var container = new ContainerBuilder()
-            .WithImage("drakkan/sftpgo")
+        var container = new ContainerBuilder("drakkan/sftpgo")
             .WithEnvironment("SFTPGO_LOG_LEVEL", "debug")
             .WithEnvironment("SFTPGO_LOADDATA_FROM", "/var/lib/sftpgo/users.json")
             .WithEnvironment("SFTPGO_LOADDATA_CLEAN", "0")
@@ -119,7 +117,7 @@ public sealed class FtpTests : BaseSftpgoTest
             .WithEnvironment("SFTPGO_FTPD__BINDINGS__0__ACTIVE_CONNECTIONS_SECURITY", "1")
             .WithEnvironment("SFTPGO_FTPD__BINDINGS__0__CERTIFICATE_FILE", CERTIFICATE_FILE)
             .WithEnvironment("SFTPGO_FTPD__BINDINGS__0__CERTIFICATE_KEY_FILE", CERTIFICATE_PRIVATE_KEY_FILE)
-            .WithResourceMapping(temporaryKeysDir, "/var/lib/sftpgo/", filePermissions)
+            .WithResourceMapping(DirectoryPath.Of(temporaryKeysDir.FullName), DirectoryPath.Of("/var/lib/sftpgo/"), fileMode: filePermissions)
             .WithPortBinding(2122, 2121)
 
             .WithOutputConsumer(outputConsumer);
