@@ -91,28 +91,28 @@ public class WebDavCreateFolderTests
     }
 
     [Test]
-    public void ARefusedParentFailsWithTheErrorOfTheFolder()
+    public async Task ARefusedParentFailsWithTheErrorOfTheFolder()
     {
         var handler = new FolderHandler("/", "/dav/") { Refuse = HttpStatusCode.Forbidden };
-        var ex = Assert.ThrowsAsync<HttpRequestException>(() => CreateAsync("webdav://host/dav/backup/job/", handler));
+        var ex = await Assert.ThrowsAsync<HttpRequestException>(() => CreateAsync("webdav://host/dav/backup/job/", handler));
         Assert.That(ex!.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
         Assert.That(handler.Requests, Is.EqualTo(new[] { "MKCOL /dav/backup/job/", "MKCOL /dav/backup/" }));
     }
 
     [Test]
-    public void AServerThatAlwaysGivesAConflictIsNotAskedForever()
+    public async Task AServerThatAlwaysGivesAConflictIsNotAskedForever()
     {
         var handler = new FolderHandler();
-        var ex = Assert.ThrowsAsync<HttpRequestException>(() => CreateAsync("webdav://host/a/b/c/", handler));
+        var ex = await Assert.ThrowsAsync<HttpRequestException>(() => CreateAsync("webdav://host/a/b/c/", handler));
         Assert.That(ex!.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
         Assert.That(handler.Requests, Has.Count.EqualTo(3));
     }
 
     [Test]
-    public void AFolderThatExistsStillFails()
+    public async Task AFolderThatExistsStillFails()
     {
         var handler = new FolderHandler("/", "/dav/", "/dav/backup/");
-        Assert.ThrowsAsync<HttpRequestException>(() => CreateAsync("webdav://host/dav/backup/", handler));
+        await Assert.ThrowsAsync<HttpRequestException>(() => CreateAsync("webdav://host/dav/backup/", handler));
         Assert.That(handler.Requests.Single(), Is.EqualTo("MKCOL /dav/backup/"));
     }
 }

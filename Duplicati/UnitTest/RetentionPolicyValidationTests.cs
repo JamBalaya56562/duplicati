@@ -23,6 +23,7 @@
 
 using System.Collections.Generic;
 using System.IO;
+using System.Threading.Tasks;
 using Duplicati.Library.Interface;
 using Duplicati.Library.Main;
 using NUnit.Framework;
@@ -40,13 +41,13 @@ public class RetentionPolicyValidationTests : BasicSetupHelper
     [TestCase("2W:U,2M:60D,4M:16W,2Y:48M;", null)]
     [TestCase("2W:U,2M:60D,4M:16W,2Y:48M", "IntervalCannotBeBiggerThanTimeFrame")]
     [Category("Utility")]
-    public void ABackupWithAnInvalidRetentionPolicyNamesTheOptionAndTheCause(string retentionPolicy, string? causeHelpId)
+    public async Task ABackupWithAnInvalidRetentionPolicyNamesTheOptionAndTheCause(string retentionPolicy, string? causeHelpId)
     {
         Directory.CreateDirectory(TARGETFOLDER);
         var options = new Dictionary<string, string>(TestOptions) { ["retention-policy"] = retentionPolicy };
 
         using var c = new Controller("file://" + TARGETFOLDER, options, null);
-        var ex = Assert.ThrowsAsync<UserInformationException>(() => c.BackupAsync(new[] { DATAFOLDER }));
+        var ex = await Assert.ThrowsAsync<UserInformationException>(() => c.BackupAsync(new[] { DATAFOLDER }));
 
         Assert.That(ex!.HelpID, Is.EqualTo("RetentionPolicyParseError"));
         Assert.That(ex.Message, Does.Contain("--retention-policy"), "The error should name the option");

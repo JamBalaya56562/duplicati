@@ -149,7 +149,7 @@ public class DrimeDeleteRetryTests
         };
         using var backend = CreateBackend(handler);
 
-        Assert.CatchAsync<TimeoutException>(async () =>
+        await Assert.CatchAsync<TimeoutException>(async () =>
             await backend.DeleteAsync(RemoteName, CancellationToken.None));
 
         Assert.AreEqual(1, handler.DeleteBodies.Count);
@@ -172,7 +172,7 @@ public class DrimeDeleteRetryTests
     /// </summary>
     [Test]
     [Category("Backend")]
-    public void EntryIdValidationErrorIsReportedAsFileMissing()
+    public async Task EntryIdValidationErrorIsReportedAsFileMissing()
     {
         using var handler = new StubHandler
         {
@@ -183,7 +183,7 @@ public class DrimeDeleteRetryTests
         };
         using var backend = CreateBackend(handler);
 
-        Assert.CatchAsync<FileMissingException>(async () =>
+        await Assert.CatchAsync<FileMissingException>(async () =>
             await backend.DeleteAsync(RemoteName, CancellationToken.None));
     }
 
@@ -194,7 +194,7 @@ public class DrimeDeleteRetryTests
     /// </summary>
     [Test]
     [Category("Backend")]
-    public void ValidationErrorMessageIsReadable()
+    public async Task ValidationErrorMessageIsReadable()
     {
         using var handler = new StubHandler
         {
@@ -208,7 +208,7 @@ public class DrimeDeleteRetryTests
         };
         using var backend = CreateBackend(handler);
 
-        var ex = Assert.CatchAsync<InvalidOperationException>(async () =>
+        var ex = await Assert.CatchAsync<InvalidOperationException>(async () =>
             await backend.DeleteAsync(RemoteName, CancellationToken.None));
 
         Assert.AreEqual("Request failed: The given data was invalid.", ex!.Message);
@@ -251,7 +251,7 @@ public class DrimeDeleteRetryTests
         };
         using var backend = CreateBackend(handler);
 
-        Assert.CatchAsync<TimeoutException>(async () =>
+        await Assert.CatchAsync<TimeoutException>(async () =>
             await backend.DeleteAsync(RemoteName, CancellationToken.None));
 
         // The delete never landed, so the name is still taken

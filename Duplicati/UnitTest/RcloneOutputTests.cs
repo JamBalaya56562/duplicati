@@ -82,13 +82,13 @@ public class RcloneOutputTests : BasicSetupHelper
 
     [Test]
     [Category("Targeted")]
-    public void AnErrorThatArrivesAfterRcloneEndedFailsTheUpload()
+    public async Task AnErrorThatArrivesAfterRcloneEndedFailsTheUpload()
     {
         var backend = CreateBackend("Failed to copyto: access denied", toError: true);
         var file = Path.Combine(BASEFOLDER, "upload.bin");
         File.WriteAllText(file, "data");
 
-        var ex = Assert.CatchAsync(() => backend.PutAsync("a.zip", file, CancellationToken.None));
+        var ex = await Assert.CatchAsync(() => backend.PutAsync("a.zip", file, CancellationToken.None));
         Assert.That(ex?.Message, Does.Contain("access denied"));
     }
 }

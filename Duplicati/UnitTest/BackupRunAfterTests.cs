@@ -37,7 +37,6 @@ using Duplicati.Server.Serialization.Interface;
 using Duplicati.WebserverCore.Abstractions;
 using NUnit.Framework;
 using Assert = NUnit.Framework.Legacy.ClassicAssert;
-using CollectionAssert = NUnit.Framework.Legacy.CollectionAssert;
 
 namespace Duplicati.UnitTest;
 

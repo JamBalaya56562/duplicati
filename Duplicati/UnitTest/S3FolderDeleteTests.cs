@@ -263,25 +263,25 @@ public class S3FolderDeleteTests
 
     [TestCase("s3")]
     [TestCase("e2")]
-    public void APathOutsideTheBackendFolderIsRefused(string kind)
+    public async Task APathOutsideTheBackendFolderIsRefused(string kind)
     {
         var client = Bucket(false);
         using var backend = Create(kind, "bucket/backup", client);
 
         foreach (var path in RefusedPaths)
-            Assert.ThrowsAsync<ArgumentException>(() => backend.DeleteFolderRecursiveAsync(path, CancellationToken.None), $"\"{path}\"");
+            await Assert.ThrowsAsync<ArgumentException>(() => backend.DeleteFolderRecursiveAsync(path, CancellationToken.None), $"\"{path}\"");
 
         Assert.AreEqual(0, client.Listings);
         Assert.IsEmpty(client.Deletes);
     }
 
     [Test]
-    public void TheClientRefusesToDeleteTheWholeBucket()
+    public async Task TheClientRefusesToDeleteTheWholeBucket()
     {
         var client = Bucket(false);
 
         foreach (var key in new[] { "", "/", " " })
-            Assert.ThrowsAsync<ArgumentException>(() => client.DeleteFolderAsync("bucket", key, CancellationToken.None), $"\"{key}\"");
+            await Assert.ThrowsAsync<ArgumentException>(() => client.DeleteFolderAsync("bucket", key, CancellationToken.None), $"\"{key}\"");
 
         Assert.AreEqual(0, client.Listings);
         Assert.IsEmpty(client.Deletes);

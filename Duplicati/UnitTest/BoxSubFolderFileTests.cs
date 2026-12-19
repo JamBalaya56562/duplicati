@@ -33,7 +33,6 @@ using Duplicati.Library.Interface;
 using NUnit.Framework;
 using NUnit.Framework.Legacy;
 using Assert = NUnit.Framework.Legacy.ClassicAssert;
-using StringAssert = NUnit.Framework.Legacy.StringAssert;
 
 #nullable enable
 
@@ -201,13 +200,13 @@ public class BoxSubFolderFileTests
     }
 
     [Test]
-    public void AnUploadIntoAMissingFolderFailsAsAMissingFolder()
+    public async Task AnUploadIntoAMissingFolderFailsAsAMissingFolder()
     {
         // Creating the folder is the caller's to ask for, as for the backend folder itself
         var (backend, handler) = Create();
         using var _ = backend;
 
-        Assert.ThrowsAsync<FolderMissingException>(() => PutAsync(backend, "nope/new.txt"));
+        await Assert.ThrowsAsync<FolderMissingException>(() => PutAsync(backend, "nope/new.txt"));
         Assert.IsEmpty(handler.Changes);
     }
 

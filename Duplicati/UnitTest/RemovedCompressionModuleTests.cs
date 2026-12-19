@@ -63,7 +63,7 @@ public class RemovedCompressionModuleTests : BasicSetupHelper
             File.Delete(LogFile);
 
         using (var c = new Library.Main.Controller("file://" + TARGETFOLDER, Options, null))
-            Assert.CatchAsync(async () => await c.RepairAsync(), "The recreate should fail on the 7z volume");
+            await Assert.CatchAsync(async () => await c.RepairAsync(), "The recreate should fail on the 7z volume");
 
         var log = File.ReadAllText(LogFile);
         Assert.That(log, Does.Contain(Path.GetFileName(sevenZip)), log);

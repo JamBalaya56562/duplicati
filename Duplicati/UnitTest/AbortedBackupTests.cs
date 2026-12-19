@@ -170,7 +170,7 @@ namespace Duplicati.UnitTest
 
                 var stopped = await Task.WhenAny(backupTask, Task.Delay(TimeSpan.FromMinutes(2))) == backupTask;
                 Assert.IsTrue(stopped, "The abort did not make the backup return within two minutes");
-                Assert.CatchAsync<OperationCanceledException>(async () => await backupTask, "An aborted backup should end with the cancellation, not with a result");
+                await Assert.CatchAsync<OperationCanceledException>(async () => await backupTask, "An aborted backup should end with the cancellation, not with a result");
             }
             finally
             {
@@ -235,7 +235,7 @@ namespace Duplicati.UnitTest
                     await c.AbortAsync();
                     var stopped = await Task.WhenAny(backupTask, Task.Delay(TimeSpan.FromMinutes(2))) == backupTask;
                     Assert.IsTrue(stopped, "The abort did not make the backup return within two minutes");
-                    Assert.CatchAsync<OperationCanceledException>(async () => await backupTask);
+                    await Assert.CatchAsync<OperationCanceledException>(async () => await backupTask);
                 }
 
                 // The uploads of the next backup go through, while an upload that ignores the
@@ -298,7 +298,7 @@ namespace Duplicati.UnitTest
 
             var stopped = await Task.WhenAny(backupTask, Task.Delay(TimeSpan.FromSeconds(30))) == backupTask;
             Assert.IsTrue(stopped, "The abort did not make the backup return within 30 seconds");
-            Assert.CatchAsync<OperationCanceledException>(async () => await backupTask, "An aborted backup should end with the cancellation, not with a result");
+            await Assert.CatchAsync<OperationCanceledException>(async () => await backupTask, "An aborted backup should end with the cancellation, not with a result");
         }
     }
 }

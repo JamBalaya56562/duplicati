@@ -56,7 +56,7 @@ public partial class ServerApiIntegrationTests
         response.EnsureSuccessStatusCode();
         var task = await response.Content.ReadFromJsonAsync<TaskStartedDto>(JsonOptions).ConfigureAwait(false)
             ?? throw new InvalidOperationException("Task response was empty");
-        Assert.ThrowsAsync<InvalidOperationException>(() => WaitForTaskCompletionAsync(httpClient, task.ID), "the run should fail");
+        await Assert.ThrowsAsync<InvalidOperationException>(() => WaitForTaskCompletionAsync(httpClient, task.ID), "the run should fail");
     }
 
     [Test]

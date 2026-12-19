@@ -229,7 +229,7 @@ namespace Duplicati.UnitTest
             // Only version 0 exists
             var backend = new FakeLockingBackendManager();
             var handler = new SetLocksHandler(new Options(new Dictionary<string, string?>(baseOptions) { ["version"] = "99" }), new SetLockResults());
-            var ex = Assert.ThrowsAsync<UserInformationException>(async () => await handler.RunAsync(backend, db).ConfigureAwait(false), "A version that does not exist should not lock anything");
+            var ex = await Assert.ThrowsAsync<UserInformationException>(async () => await handler.RunAsync(backend, db).ConfigureAwait(false), "A version that does not exist should not lock anything");
             ClassicAssert.AreEqual("NoVersionForLockOperation", ex?.HelpID);
             ClassicAssert.IsEmpty(backend.LockedVolumes);
 
@@ -237,7 +237,7 @@ namespace Duplicati.UnitTest
             var before = Library.Utility.Utility.SerializeDateTime(filesets.Min(x => x.Value).AddDays(-1).ToUniversalTime());
             backend = new FakeLockingBackendManager();
             handler = new SetLocksHandler(new Options(new Dictionary<string, string?>(baseOptions) { ["time"] = before }), new SetLockResults());
-            ex = Assert.ThrowsAsync<UserInformationException>(async () => await handler.RunAsync(backend, db).ConfigureAwait(false), "A time before every backup should not lock anything");
+            ex = await Assert.ThrowsAsync<UserInformationException>(async () => await handler.RunAsync(backend, db).ConfigureAwait(false), "A time before every backup should not lock anything");
             ClassicAssert.AreEqual("NoVersionForLockOperation", ex?.HelpID);
             ClassicAssert.IsEmpty(backend.LockedVolumes);
         }
@@ -275,7 +275,7 @@ namespace Duplicati.UnitTest
             var backend = new FakeLockingBackendManager(failFirstLock: true);
             var handler = new SetLocksHandler(lockingOptions, new SetLockResults(), new[] { latestFileset.Value });
 
-            Assert.DoesNotThrowAsync(() => handler.RunAsync(backend, db));
+            await Assert.DoesNotThrowAsync(() => handler.RunAsync(backend, db));
             CollectionAssert.AreEquivalent(expectedVolumes, backend.LockedVolumes.Select(x => x.Name));
             ClassicAssert.True(backend.WaitedForEmpty);
         }
@@ -314,7 +314,7 @@ namespace Duplicati.UnitTest
             // A day before the only fileset there is no version to lock
             var handler = new SetLocksHandler(lockingOptions, new SetLockResults(), new[] { filesets.Last().Value.AddDays(-1) });
 
-            var error = Assert.ThrowsAsync<UserInformationException>(() => handler.RunAsync(backend, db));
+            var error = await Assert.ThrowsAsync<UserInformationException>(() => handler.RunAsync(backend, db));
             Assert.That(error!.HelpID, Is.EqualTo("NoVersionForLockOperation"));
             Assert.That(backend.LockedVolumes, Is.Empty, "A version time that matches no fileset must not lock the newest fileset's volumes.");
         }

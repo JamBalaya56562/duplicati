@@ -26,7 +26,6 @@ using System.Globalization;
 using System.Linq;
 using Duplicati.Library.Main;
 using NUnit.Framework;
-using StringAssert = NUnit.Framework.Legacy.StringAssert;
 
 #nullable enable
 

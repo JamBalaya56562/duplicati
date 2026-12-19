@@ -30,7 +30,6 @@ using Duplicati.Library.Main;
 using Duplicati.Library.SQLiteHelper;
 using NUnit.Framework;
 using Assert = NUnit.Framework.Legacy.ClassicAssert;
-using CollectionAssert = NUnit.Framework.Legacy.CollectionAssert;
 
 #nullable enable
 

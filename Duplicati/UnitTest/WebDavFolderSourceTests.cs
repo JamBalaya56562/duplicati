@@ -235,7 +235,7 @@ public class WebDavFolderSourceTests
         using var backend = new WEBDAV(BaseUrl, new Dictionary<string, string?>(), server);
 
         // The tree server refuses the upload, but the request shows where it was sent
-        Assert.CatchAsync(() => backend.PutAsync("Calendar Home/new event.ics", new MemoryStream(new byte[] { 1 }), CancellationToken.None));
+        await Assert.CatchAsync(() => backend.PutAsync("Calendar Home/new event.ics", new MemoryStream(new byte[] { 1 }), CancellationToken.None));
         Assert.That(server.Requests.Single(), Is.EqualTo(("PUT", "/dav/base/Calendar%20Home/new%20event.ics", (string?)null)));
     }
 }

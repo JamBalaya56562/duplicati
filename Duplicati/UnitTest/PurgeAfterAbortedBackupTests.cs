@@ -110,7 +110,7 @@ public class PurgeAfterAbortedBackupTests : BasicSetupHelper
             var backup = Task.Run(async () => await c.BackupAsync([DATAFOLDER, "@/endless|test-endless-listing://source"]));
             await Task.WhenAny(EndlessSourceProvider.Listing.Task, backup).WaitAsync(TimeSpan.FromMinutes(1));
             await c.AbortAsync();
-            Assert.CatchAsync(async () => await backup.WaitAsync(TimeSpan.FromMinutes(1)));
+            await Assert.CatchAsync(async () => await backup.WaitAsync(TimeSpan.FromMinutes(1)));
         }
 
         using (var c = new Controller(Url, TestOptions, null))
@@ -160,10 +160,10 @@ public class PurgeAfterAbortedBackupTests : BasicSetupHelper
 
     [Test]
     [Category("Purge")]
-    public void SelectingOnlyTheVersionThatWasNotFinishedIsExplained()
+    public async Task SelectingOnlyTheVersionThatWasNotFinishedIsExplained()
     {
         using var c = new Controller(Url, With(("version", "0")), null);
-        var ex = Assert.ThrowsAsync<UserInformationException>(async () => await c.PurgeFilesAsync([Path.Combine(DATAFOLDER, "purge.txt")], new FilterExpression()));
+        var ex = await Assert.ThrowsAsync<UserInformationException>(async () => await c.PurgeFilesAsync([Path.Combine(DATAFOLDER, "purge.txt")], new FilterExpression()));
         Assert.That(ex!.HelpID, Is.EqualTo("NoFilesetFoundForTimeOrVersion"));
     }
 

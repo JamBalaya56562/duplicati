@@ -200,12 +200,12 @@ public class S3BackendPointInTimeTests
 
     [Test]
     [Category("Backend")]
-    public void GetOfAKeyAbsentAtTheTimeIsReportedAsMissing()
+    public async Task GetOfAKeyAbsentAtTheTimeIsReportedAsMissing()
     {
         var client = new FakeS3Client();
         using var backend = Create(client, pointInTime: true);
 
-        Assert.CatchAsync<FileMissingException>(async () => await ReadAsync(backend, "a.zip"));
+        await Assert.CatchAsync<FileMissingException>(async () => await ReadAsync(backend, "a.zip"));
 
         Assert.IsEmpty(client.VersionReads);
     }
@@ -229,7 +229,7 @@ public class S3BackendPointInTimeTests
 
     [Test]
     [Category("Backend")]
-    public void WritesAreRefused()
+    public async Task WritesAreRefused()
     {
         var client = new FakeS3Client();
         using var backend = Create(client, pointInTime: true);
@@ -246,7 +246,7 @@ public class S3BackendPointInTimeTests
 
         foreach (var (name, write) in writes)
         {
-            var ex = Assert.CatchAsync<UserInformationException>(async () => await write(), name);
+            var ex = await Assert.CatchAsync<UserInformationException>(async () => await write(), name);
             Assert.AreEqual(PointInTimeOptionsHelper.HelpIdDestinationReadOnly, ex!.HelpID, name);
         }
     }

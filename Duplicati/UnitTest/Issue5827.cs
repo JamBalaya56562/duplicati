@@ -39,6 +39,6 @@ public class Issue5827
 
         await transaction.CommitAsync();
 
-        Assert.DoesNotThrowAsync(async () => await reusableTransaction.DisposeAsync().AsTask());
+        await Assert.DoesNotThrowAsync(async () => await reusableTransaction.DisposeAsync().AsTask());
     }
 }

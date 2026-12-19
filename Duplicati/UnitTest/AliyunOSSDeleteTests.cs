@@ -134,13 +134,13 @@ public class AliyunOSSDeleteTests
         });
 
     [Test]
-    public void ADeleteThatGetsNoAnswerTimesOut()
+    public async Task ADeleteThatGetsNoAnswerTimesOut()
     {
         using var server = new FakeOss(stall: true);
         var backend = CreateBackend(server.Port, "2s");
 
         var elapsed = Stopwatch.StartNew();
-        Assert.ThrowsAsync<TimeoutException>(() => backend.DeleteAsync("a.zip", CancellationToken.None));
+        await Assert.ThrowsAsync<TimeoutException>(() => backend.DeleteAsync("a.zip", CancellationToken.None));
         Assert.That(elapsed.Elapsed, Is.LessThan(TimeSpan.FromSeconds(10)));
         Assert.That(server.Deletes, Has.Count.EqualTo(1), "The delete should have reached the server");
     }

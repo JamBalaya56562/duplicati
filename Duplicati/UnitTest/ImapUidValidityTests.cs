@@ -198,7 +198,7 @@ public class ImapUidValidityTests : BasicSetupHelper
         var inbox = await session.ListMessagesAsync("INBOX", CancellationToken.None);
         await session.ListMessagesAsync("Other", CancellationToken.None);
 
-        Assert.ThrowsAsync<ImapUidValidityChangedException>(() => session.OpenMessageAsync("INBOX", inbox.UidValidity, 1, CancellationToken.None));
+        await Assert.ThrowsAsync<ImapUidValidityChangedException>(() => session.OpenMessageAsync("INBOX", inbox.UidValidity, 1, CancellationToken.None));
         Assert.That(server.Commands, Has.None.StartsWith("UID FETCH"), "The message must not be fetched");
     }
 

@@ -211,11 +211,11 @@ public class SMBShareConnectionTransferTimeoutTests : BasicSetupHelper
 
     [Test]
     [Category("Utility")]
-    public void GetFailsWhenTheServerDoesNotAnswerWithinTheTimeout()
+    public async Task GetFailsWhenTheServerDoesNotAnswerWithinTheTimeout()
     {
         var (connection, store) = Create(MakeContent(4), Timeout * 3);
 
-        Assert.ThrowsAsync<TimeoutException>(() => connection.GetAsync("file", new MemoryStream(), CancellationToken.None));
+        await Assert.ThrowsAsync<TimeoutException>(() => connection.GetAsync("file", new MemoryStream(), CancellationToken.None));
         Assert.That(store.Closed, Is.EqualTo(1), "The handle must be released on failure");
     }
 
@@ -234,11 +234,11 @@ public class SMBShareConnectionTransferTimeoutTests : BasicSetupHelper
 
     [Test]
     [Category("Utility")]
-    public void PutFailsWhenTheServerDoesNotAnswerWithinTheTimeout()
+    public async Task PutFailsWhenTheServerDoesNotAnswerWithinTheTimeout()
     {
         var (connection, store) = Create(Array.Empty<byte>(), Timeout * 3);
 
-        Assert.ThrowsAsync<TimeoutException>(() => connection.PutAsync("file", new MemoryStream(MakeContent(4)), CancellationToken.None));
+        await Assert.ThrowsAsync<TimeoutException>(() => connection.PutAsync("file", new MemoryStream(MakeContent(4)), CancellationToken.None));
         Assert.That(store.Closed, Is.EqualTo(1), "The handle must be released on failure");
     }
 }

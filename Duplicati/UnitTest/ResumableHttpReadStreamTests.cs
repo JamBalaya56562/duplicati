@@ -274,13 +274,13 @@ public class ResumableHttpReadStreamTests
 
     [Test]
     [Category("Utility")]
-    public void FailsInsteadOfEndingEarlyWhenResumesAreExhausted()
+    public async Task FailsInsteadOfEndingEarlyWhenResumesAreExhausted()
     {
         var data = Data(100);
         var server = new Server(data, new Answer(HttpStatusCode.OK, 40, FailWith: "connection reset"));
         using var stream = new ResumableHttpReadStream(server.OpenAsync, null, TimeSpan.FromSeconds(5), "the body", maxResumeAttempts: 3, resumeDelay: NoDelay);
 
-        var ex = Assert.ThrowsAsync<IOException>(async () => await ReadAllAsync(stream));
+        var ex = await Assert.ThrowsAsync<IOException>(async () => await ReadAllAsync(stream));
         Assert.IsTrue(ex!.Message.Contains("given up"), ex.Message);
         // The first request and three resumes
         Assert.AreEqual(4, server.Offsets.Count);
@@ -288,7 +288,7 @@ public class ResumableHttpReadStreamTests
 
     [Test]
     [Category("Utility")]
-    public void FailsWhenTheServerIgnoresTheRange()
+    public async Task FailsWhenTheServerIgnoresTheRange()
     {
         var data = Data(100);
         var server = new Server(data,
@@ -297,20 +297,20 @@ public class ResumableHttpReadStreamTests
         using var stream = new ResumableHttpReadStream(server.OpenAsync, null, TimeSpan.FromSeconds(5), "the body", maxResumeAttempts: 1, resumeDelay: NoDelay);
 
         // A refused resume is final: it is not retried, and it is reported as an I/O failure
-        var ex = Assert.CatchAsync<IOException>(async () => await ReadAllAsync(stream));
+        var ex = await Assert.CatchAsync<IOException>(async () => await ReadAllAsync(stream));
         Assert.IsTrue(ex!.Message.Contains("not honored"), ex.Message);
         Assert.AreEqual(2, server.Offsets.Count);
     }
 
     [Test]
     [Category("Utility")]
-    public void ReportsARefusedRequestWhenOpened()
+    public async Task ReportsARefusedRequestWhenOpened()
     {
         var data = Data(100);
         var server = new Server(data, new Answer(HttpStatusCode.NotFound, 0));
         using var stream = new ResumableHttpReadStream(server.OpenAsync, null, TimeSpan.FromSeconds(5), "the body", resumeDelay: NoDelay);
 
-        var ex = Assert.ThrowsAsync<HttpRequestException>(async () => await stream.EnsureOpenedAsync(CancellationToken.None));
+        var ex = await Assert.ThrowsAsync<HttpRequestException>(async () => await stream.EnsureOpenedAsync(CancellationToken.None));
         Assert.AreEqual(HttpStatusCode.NotFound, ex!.StatusCode);
         // A refusal is the server's answer, not a connection failure, so it is not retried
         Assert.AreEqual(1, server.Offsets.Count);
@@ -340,14 +340,14 @@ public class ResumableHttpReadStreamTests
 
     [Test]
     [Category("Utility")]
-    public void GivesUpOpeningWhenTheResumesAreExhausted()
+    public async Task GivesUpOpeningWhenTheResumesAreExhausted()
     {
         var calls = 0;
         using var stream = new ResumableHttpReadStream(
             (offset, ct) => { calls++; throw new IOException("connection reset"); },
             null, TimeSpan.FromSeconds(5), "the body", maxResumeAttempts: 2, resumeDelay: NoDelay);
 
-        var ex = Assert.ThrowsAsync<IOException>(async () => await stream.EnsureOpenedAsync(CancellationToken.None));
+        var ex = await Assert.ThrowsAsync<IOException>(async () => await stream.EnsureOpenedAsync(CancellationToken.None));
 
         Assert.IsTrue(ex!.Message.Contains("given up"), ex.Message);
         Assert.AreEqual(3, calls, "The first open and both resumes");
@@ -355,7 +355,7 @@ public class ResumableHttpReadStreamTests
 
     [Test]
     [Category("Utility")]
-    public void FailsWhenAResumeIsRefused()
+    public async Task FailsWhenAResumeIsRefused()
     {
         var data = Data(100);
         var server = new Server(data,
@@ -363,20 +363,20 @@ public class ResumableHttpReadStreamTests
             new Answer(HttpStatusCode.NotFound, 0));
         using var stream = new ResumableHttpReadStream(server.OpenAsync, null, TimeSpan.FromSeconds(5), "the body", resumeDelay: NoDelay);
 
-        var ex = Assert.ThrowsAsync<HttpRequestException>(async () => await ReadAllAsync(stream));
+        var ex = await Assert.ThrowsAsync<HttpRequestException>(async () => await ReadAllAsync(stream));
         Assert.AreEqual(HttpStatusCode.NotFound, ex!.StatusCode);
     }
 
     [Test]
     [Category("Utility")]
-    public void DoesNotResumeWhenTheCallerCancels()
+    public async Task DoesNotResumeWhenTheCallerCancels()
     {
         var data = Data(100);
         var server = new Server(data, new Answer(HttpStatusCode.OK, 30, Stall: true));
         using var stream = new ResumableHttpReadStream(server.OpenAsync, null, Timeout.InfiniteTimeSpan, "the body", resumeDelay: NoDelay);
         using var cts = new CancellationTokenSource(TimeSpan.FromMilliseconds(300));
 
-        Assert.ThrowsAsync<TaskCanceledException>(async () =>
+        await Assert.ThrowsAsync<TaskCanceledException>(async () =>
         {
             var buffer = new byte[64];
             while (await stream.ReadAsync(buffer, cts.Token) > 0) { }

@@ -100,7 +100,7 @@ public class Issue3594 : BasicSetupHelper
             await db.AddBlockAsync("B", 10, volume, CancellationToken.None);
 
             // One block of the file is not in the database, and the blocklist hash is added before it is found missing
-            Assert.ThrowsAsync<Exception>(async () =>
+            await Assert.ThrowsAsync<Exception>(async () =>
                 await db.AddBlocksetAsync("F1", 1034, 1024, [firstHash, secondHash], ["BL"], CancellationToken.None));
 
             // The next file commits the transaction that the files share
@@ -133,7 +133,7 @@ public class Issue3594 : BasicSetupHelper
         File.WriteAllText(path, "other data");
         using (var c = new Controller("file://" + TARGETFOLDER, options, null))
         {
-            Assert.ThrowsAsync<DatabaseInconsistencyException>(async () => await c.BackupAsync([DATAFOLDER]),
+            await Assert.ThrowsAsync<DatabaseInconsistencyException>(async () => await c.BackupAsync([DATAFOLDER]),
                 "The blockset should stop the backup, as in the issue");
 
             TestUtils.AssertResults(await c.RepairAsync());

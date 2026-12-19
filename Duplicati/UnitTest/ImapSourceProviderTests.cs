@@ -184,9 +184,9 @@ public class ImapSourceProviderTests
     }
 
     [Test]
-    public void AMissingFolderIsReported()
+    public async Task AMissingFolderIsReportedAsync()
     {
-        var ex = Assert.ThrowsAsync<UserInformationException>(() => CreateAsync(new FakeSession(), "imap://mail.example.com/Nope?auth-username=user&auth-password=secret"));
+        var ex = await Assert.ThrowsAsync<UserInformationException>(() => CreateAsync(new FakeSession(), "imap://mail.example.com/Nope?auth-username=user&auth-password=secret"));
         Assert.That(ex!.HelpID, Is.EqualTo("ImapRootFolderNotFound"));
     }
 

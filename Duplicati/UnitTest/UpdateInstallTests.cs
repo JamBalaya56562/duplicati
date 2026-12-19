@@ -43,8 +43,6 @@ using Helper::Duplicati.UpdateHelper;
 using Helper::Duplicati.UpdateHelper.Installers;
 using NUnit.Framework;
 using Assert = NUnit.Framework.Legacy.ClassicAssert;
-using CollectionAssert = NUnit.Framework.Legacy.CollectionAssert;
-using StringAssert = NUnit.Framework.Legacy.StringAssert;
 using HelperJob = Helper::Duplicati.Library.AutoUpdater.UpdateJob;
 using HelperMessageDto = Helper::Duplicati.Library.AutoUpdater.HelperMessage;
 using HelperProtocol = Helper::Duplicati.Library.AutoUpdater.UpdateHelperProtocol;

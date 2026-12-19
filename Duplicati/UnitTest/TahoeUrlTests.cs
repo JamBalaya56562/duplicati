@@ -158,12 +158,12 @@ namespace Duplicati.UnitTest
         }
 
         [Test]
-        public void TheRequestGoesToTheUrlTheParserBuilt()
+        public async Task TheRequestGoesToTheUrlTheParserBuilt()
         {
             var handler = new CapturingHandler();
             using var backend = new TahoeBackend("tahoe://example.invalid/uri/URI:DIR2:aaa:bbb/", new Dictionary<string, string?>(), handler);
 
-            Assert.DoesNotThrowAsync(async () =>
+            await Assert.DoesNotThrowAsync(async () =>
             {
                 await foreach (var _ in backend.ListAsync(CancellationToken.None))
                     break;

@@ -74,7 +74,7 @@ namespace Duplicati.UnitTest
             File.Delete(DBFILE);
 
             // Repair the database, expect an error
-            Assert.CatchAsync<CryptographicException>(async () =>
+            await Assert.CatchAsync<CryptographicException>(async () =>
             {
                 using (var c = new Library.Main.Controller("file://" + TARGETFOLDER, testopts, null))
                 {
@@ -86,7 +86,7 @@ namespace Duplicati.UnitTest
 
             // Make a backup, this should fail
             File.WriteAllBytes(Path.Combine(DATAFOLDER, "c"), data);
-            var uix = Assert.CatchAsync<UserInformationException>(async () =>
+            var uix = await Assert.CatchAsync<UserInformationException>(async () =>
             {
                 using (var c = new Library.Main.Controller("file://" + TARGETFOLDER, testopts, null))
                 {

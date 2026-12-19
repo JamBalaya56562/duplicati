@@ -300,26 +300,26 @@ public class S3AssumeRoleTests
 
     [Test]
     [Category("Backend")]
-    public void AnEmptyTokenFileIsReported()
+    public async Task AnEmptyTokenFileIsReported()
     {
         using var server = new FakeAws();
         using var tempFolder = new Duplicati.Library.Utility.TempFolder();
         var tokenFile = Path.Combine(tempFolder, "token");
         System.IO.File.WriteAllText(tokenFile, "  \n");
 
-        var ex = Assert.CatchAsync(() => ListAsync(CreateWebIdentityOptions(server, tokenFile)));
+        var ex = await Assert.CatchAsync(() => ListAsync(CreateWebIdentityOptions(server, tokenFile)));
         Assert.That(FindUserInformation(ex)?.HelpID, Is.EqualTo("S3WebIdentityTokenFileEmpty"));
         Assert.That(server.StsBodies, Is.Empty);
     }
 
     [Test]
     [Category("Backend")]
-    public void AMissingTokenFileIsReported()
+    public async Task AMissingTokenFileIsReported()
     {
         using var server = new FakeAws();
         using var tempFolder = new Duplicati.Library.Utility.TempFolder();
 
-        var ex = Assert.CatchAsync(() => ListAsync(CreateWebIdentityOptions(server, Path.Combine(tempFolder, "missing"))));
+        var ex = await Assert.CatchAsync(() => ListAsync(CreateWebIdentityOptions(server, Path.Combine(tempFolder, "missing"))));
         Assert.That(FindUserInformation(ex)?.HelpID, Is.EqualTo("S3WebIdentityTokenFileRead"));
     }
 

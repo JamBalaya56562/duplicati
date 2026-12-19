@@ -248,7 +248,7 @@ public class UnfreezeTests : BasicSetupHelper
         await BackupAndArchiveEverythingAsync();
 
         using var c = new Controller("file://" + TARGETFOLDER, Options, null);
-        var ex = Assert.ThrowsAsync<UserInformationException>(() => c.UnfreezeAsync([FirstFolder]));
+        var ex = await Assert.ThrowsAsync<UserInformationException>(() => c.UnfreezeAsync([FirstFolder]));
         Assert.That(ex!.HelpID, Is.EqualTo("ArchiveRestoreNotSupported"));
     }
 

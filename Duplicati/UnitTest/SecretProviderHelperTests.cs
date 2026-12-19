@@ -35,7 +35,6 @@ using Duplicati.Library.Main.Operation;
 using Duplicati.Library.Utility;
 using NUnit.Framework;
 using Assert = NUnit.Framework.Legacy.ClassicAssert;
-using StringAssert = NUnit.Framework.Legacy.StringAssert;
 
 namespace Duplicati.UnitTest;
 
@@ -461,7 +460,7 @@ public class SecretProviderHelperTests : BasicSetupHelper
 
     [Test]
     [Category("SecretHelper")]
-    public void ReplaceFailsIfKeyIsMissing()
+    public async Task ReplaceFailsIfKeyIsMissing()
     {
         var secretProvider = new MockedSecretProvider();
         secretProvider.Secrets["key1"] = "secret1";
@@ -480,12 +479,12 @@ public class SecretProviderHelperTests : BasicSetupHelper
             new Library.Utility.RelaxedUri("test://host?pass=$key2&user=$key1&other=123"),
         };
 
-        Assert.ThrowsAsync<UserInformationException>(() => SecretProviderHelper.ApplySecretProviderAsync(argsSys, argsInternal, settings, secretProvider, CancellationToken.None));
+        await Assert.ThrowsAsync<UserInformationException>(() => SecretProviderHelper.ApplySecretProviderAsync(argsSys, argsInternal, settings, secretProvider, CancellationToken.None));
     }
 
     [Test]
     [Category("SecretHelper")]
-    public void ReplaceFailsIfValueIsEmpty()
+    public async Task ReplaceFailsIfValueIsEmpty()
     {
         var secretProvider = new MockedSecretProvider();
         secretProvider.Secrets["key1"] = "secret1";
@@ -505,7 +504,7 @@ public class SecretProviderHelperTests : BasicSetupHelper
             new Library.Utility.RelaxedUri("test://host?pass=$key2&user=$key1&other=123"),
         };
 
-        Assert.ThrowsAsync<InvalidOperationException>(() => SecretProviderHelper.ApplySecretProviderAsync(argsSys, argsInternal, settings, secretProvider, CancellationToken.None));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => SecretProviderHelper.ApplySecretProviderAsync(argsSys, argsInternal, settings, secretProvider, CancellationToken.None));
     }
 
     [Test]

@@ -211,14 +211,14 @@ public class CommandLineBackendTests : BasicSetupHelper
     {
         using var backend = CreateBackend("cmdline://", ToolOptions(WriteFakeTool()));
 
-        Assert.ThrowsAsync<FolderMissingException>(async () => await backend.ListAsync(CancellationToken.None).ToListAsync());
+        await Assert.ThrowsAsync<FolderMissingException>(async () => await backend.ListAsync(CancellationToken.None).ToListAsync());
 
         await backend.CreateFolderAsync(CancellationToken.None);
         Assert.That(await backend.ListAsync(CancellationToken.None).ToListAsync(), Is.Empty);
 
         var target = Path.Combine(BASEFOLDER, "downloaded");
-        Assert.ThrowsAsync<FileMissingException>(() => backend.GetAsync("duplicati-missing.dblock.zip", target, CancellationToken.None));
-        Assert.ThrowsAsync<FileMissingException>(() => backend.DeleteAsync("duplicati-missing.dblock.zip", CancellationToken.None));
+        await Assert.ThrowsAsync<FileMissingException>(() => backend.GetAsync("duplicati-missing.dblock.zip", target, CancellationToken.None));
+        await Assert.ThrowsAsync<FileMissingException>(() => backend.DeleteAsync("duplicati-missing.dblock.zip", CancellationToken.None));
     }
 
     [Test]
@@ -243,19 +243,19 @@ public class CommandLineBackendTests : BasicSetupHelper
     }
 
     [Test]
-    public void AnotherExitCodeFailsWithTheErrorOutputOfTheTool()
+    public async Task AnotherExitCodeFailsWithTheErrorOutputOfTheTool()
     {
         var tool = WriteFakeTool();
         var options = ToolOptions(tool);
         options[CommandLineBackend.OPTION_DELETE] = $"\"{tool}\" fail";
         using var backend = CreateBackend("cmdline://", options);
 
-        var ex = Assert.ThrowsAsync<UserInformationException>(() => backend.DeleteAsync("duplicati-1.dblock.zip", CancellationToken.None));
+        var ex = await Assert.ThrowsAsync<UserInformationException>(() => backend.DeleteAsync("duplicati-1.dblock.zip", CancellationToken.None));
         Assert.That(ex!.Message, Does.Contain("exit code 7").And.Contain("the storage said no"));
     }
 
     [Test]
-    public void AnExitCodeOfSuccessCanBeSet()
+    public async Task AnExitCodeOfSuccessCanBeSet()
     {
         var tool = WriteFakeTool();
         var options = ToolOptions(tool);
@@ -263,7 +263,7 @@ public class CommandLineBackendTests : BasicSetupHelper
         options[CommandLineBackend.OPTION_SUCCESS_EXIT_CODES] = "0, 7";
         using var backend = CreateBackend("cmdline://", options);
 
-        Assert.DoesNotThrowAsync(() => backend.DeleteAsync("duplicati-1.dblock.zip", CancellationToken.None));
+        await Assert.DoesNotThrowAsync(() => backend.DeleteAsync("duplicati-1.dblock.zip", CancellationToken.None));
     }
 
     [Test]
@@ -277,7 +277,7 @@ public class CommandLineBackendTests : BasicSetupHelper
         options["list-timeout"] = "1s";
         using var backend = CreateBackend("cmdline://", options);
 
-        Assert.ThrowsAsync<TimeoutException>(async () => await backend.ListAsync(CancellationToken.None).ToListAsync());
+        await Assert.ThrowsAsync<TimeoutException>(async () => await backend.ListAsync(CancellationToken.None).ToListAsync());
 
         // The tool and what it started are stopped, so nothing writes the file when the sleep is over
         await Task.Delay(TimeSpan.FromSeconds(10));

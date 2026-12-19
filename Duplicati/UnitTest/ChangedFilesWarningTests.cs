@@ -184,10 +184,10 @@ public class ChangedFilesWarningTests : BasicSetupHelper
 
     [Test]
     [Category("Backup")]
-    public void ValuesThatAreNotAPercentageAreRefused([Values("-1", "101")] string threshold)
+    public async Task ValuesThatAreNotAPercentageAreRefused([Values("-1", "101")] string threshold)
     {
         File.WriteAllText(FilePath(0), "content");
-        var ex = Assert.ThrowsAsync<UserInformationException>(async () =>
+        var ex = await Assert.ThrowsAsync<UserInformationException>(async () =>
         {
             using var c = new Controller("file://" + TARGETFOLDER, GetOptions(threshold), null);
             await c.BackupAsync([DATAFOLDER]);

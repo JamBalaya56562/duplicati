@@ -33,7 +33,6 @@ using Duplicati.Library.Main.IPC;
 using Duplicati.Library.Utility;
 using NUnit.Framework;
 using Assert = NUnit.Framework.Legacy.ClassicAssert;
-using CollectionAssert = NUnit.Framework.Legacy.CollectionAssert;
 
 namespace Duplicati.UnitTest;
 
@@ -267,7 +266,7 @@ public class IPCTests : BasicSetupHelper
         IController controller = await ControllerRpcProxy.CreateProxyAsync("file://" + missing, options, new RecordingMessageSink());
         try
         {
-            var ex = Assert.CatchAsync(async () => await controller.ListFilesetsAsync());
+            var ex = await Assert.CatchAsync(async () => await controller.ListFilesetsAsync());
             Assert.That(ex, NUnit.Framework.Is.InstanceOf<Duplicati.Library.Interface.FolderMissingException>(), $"Expected a missing folder, got {ex?.GetType().FullName}: {ex?.Message}");
             Assert.AreEqual("FolderMissing", ((Duplicati.Library.Interface.UserInformationException)ex!).HelpID);
         }
@@ -311,7 +310,7 @@ public class IPCTests : BasicSetupHelper
             IController controller = await ControllerRpcProxy.CreateProxyAsync("webdav://destination.invalid/backups", options, new RecordingMessageSink());
             try
             {
-                Assert.CatchAsync(async () => await controller.ListFilesetsAsync());
+                await Assert.CatchAsync(async () => await controller.ListFilesetsAsync());
             }
             finally
             {

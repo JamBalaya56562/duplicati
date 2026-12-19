@@ -144,7 +144,7 @@ public class Raid0BackendTests : BasicSetupHelper
         await backend.DeleteAsync("file3", CancellationToken.None);
         Assert.That(await Names(backend), Does.Not.Contain("file3"));
         Assert.That(File.Exists(Path.Combine(First, "file3")) || File.Exists(Path.Combine(Second, "file3")), Is.False);
-        Assert.ThrowsAsync<FileMissingException>(() => backend.GetAsync("file3", target, CancellationToken.None));
+        await Assert.ThrowsAsync<FileMissingException>(() => backend.GetAsync("file3", target, CancellationToken.None));
     }
 
     [Test]
@@ -252,13 +252,13 @@ public class Raid0BackendTests : BasicSetupHelper
     }
 
     [Test]
-    public void AMissingDestinationFolderFailsTheListing()
+    public async Task AMissingDestinationFolderFailsTheListing()
     {
         Directory.CreateDirectory(First);
         using var backend = CreateBackend();
 
         // The files on the missing destination would otherwise look deleted
-        Assert.ThrowsAsync<FolderMissingException>(() => Names(backend));
+        await Assert.ThrowsAsync<FolderMissingException>(() => Names(backend));
     }
 
     [Test]

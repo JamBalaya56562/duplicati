@@ -116,10 +116,10 @@ namespace Duplicati.UnitTest
         /// </summary>
         [Test]
         [Category("RepairHandler")]
-        public void ARepairOfAnEmptyDestinationStillFails()
+        public async Task ARepairOfAnEmptyDestinationStillFails()
         {
             using var c = new Controller(Target, TestOptions, null);
-            Assert.ThrowsAsync<UserInformationException>(async () => await c.RepairAsync());
+            await Assert.ThrowsAsync<UserInformationException>(async () => await c.RepairAsync());
         }
     }
 }

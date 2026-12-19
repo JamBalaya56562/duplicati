@@ -145,7 +145,7 @@ public class FilejumpDeleteRetryTests
         };
         using var backend = CreateBackend(handler);
 
-        Assert.CatchAsync<TimeoutException>(async () =>
+        await Assert.CatchAsync<TimeoutException>(async () =>
             await backend.DeleteAsync(RemoteName, CancellationToken.None));
 
         Assert.AreEqual(1, handler.DeleteBodies.Count);
@@ -168,7 +168,7 @@ public class FilejumpDeleteRetryTests
     /// </summary>
     [Test]
     [Category("Backend")]
-    public void EntryIdValidationErrorIsReportedAsFileMissing()
+    public async Task EntryIdValidationErrorIsReportedAsFileMissing()
     {
         using var handler = new StubHandler
         {
@@ -179,7 +179,7 @@ public class FilejumpDeleteRetryTests
         };
         using var backend = CreateBackend(handler);
 
-        Assert.CatchAsync<FileMissingException>(async () =>
+        await Assert.CatchAsync<FileMissingException>(async () =>
             await backend.DeleteAsync(RemoteName, CancellationToken.None));
     }
 

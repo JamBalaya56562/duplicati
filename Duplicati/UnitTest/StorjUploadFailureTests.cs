@@ -96,18 +96,18 @@ public class StorjUploadFailureTests
     }
 
     [Test]
-    public void AnUploadThatFailsIsAnErrorWithTheReason()
+    public async Task AnUploadThatFailsIsAnErrorWithTheReason()
     {
         using var backend = CreateBackend(CreateUpload(true));
         using var source = new MemoryStream(new byte[100]);
 
-        var ex = Assert.CatchAsync(() => backend.PutAsync("file", source, CancellationToken.None));
+        var ex = await Assert.CatchAsync(() => backend.PutAsync("file", source, CancellationToken.None));
 
         Assert.That(ex?.Message, Does.Contain(Error));
     }
 
     [Test]
-    public void AnUploadThatFailedBeforeItStartedIsAnErrorWithTheReason()
+    public async Task AnUploadThatFailedBeforeItStartedIsAnErrorWithTheReason()
     {
         // uplink.NET marks the upload as failed, and starts nothing, when it could not be opened
         var upload = (UploadOperation)RuntimeHelpers.GetUninitializedObject(typeof(UploadOperation));
@@ -118,17 +118,17 @@ public class StorjUploadFailureTests
         using var backend = CreateBackend(upload);
         using var source = new MemoryStream(new byte[100]);
 
-        var ex = Assert.CatchAsync(() => backend.PutAsync("file", source, CancellationToken.None));
+        var ex = await Assert.CatchAsync(() => backend.PutAsync("file", source, CancellationToken.None));
 
         Assert.That(ex?.Message, Does.Contain(Error));
     }
 
     [Test]
-    public void AnUploadThatCompletesIsASuccess()
+    public async Task AnUploadThatCompletesIsASuccess()
     {
         using var backend = CreateBackend(CreateUpload(false));
         using var source = new MemoryStream(new byte[100]);
 
-        Assert.DoesNotThrowAsync(() => backend.PutAsync("file", source, CancellationToken.None));
+        await Assert.DoesNotThrowAsync(() => backend.PutAsync("file", source, CancellationToken.None));
     }
 }

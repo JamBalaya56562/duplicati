@@ -61,7 +61,7 @@ public class NoRemoteFilesFoundMessageTests : BasicSetupHelper
         RemoveRemoteFiles("*");
 
         using var c = new Controller(Target, TestOptions, null);
-        var error = Assert.CatchAsync<RemoteListVerificationException>(async () => await c.BackupAsync([DATAFOLDER]));
+        var error = await Assert.CatchAsync<RemoteListVerificationException>(async () => await c.BackupAsync([DATAFOLDER]));
         Assert.That(error!.HelpID, Is.EqualTo("MissingRemoteFiles"));
         Assert.That(error.Message, Does.Contain("Check that the destination"));
         // The user interface shows a repair button for this text
@@ -76,7 +76,7 @@ public class NoRemoteFilesFoundMessageTests : BasicSetupHelper
         RemoveRemoteFiles("*.dindex.*");
 
         using var c = new Controller(Target, TestOptions, null);
-        var error = Assert.CatchAsync<RemoteListVerificationException>(async () => await c.BackupAsync([DATAFOLDER]));
+        var error = await Assert.CatchAsync<RemoteListVerificationException>(async () => await c.BackupAsync([DATAFOLDER]));
         Assert.That(error!.Message, Does.Contain("please run repair"));
     }
 
@@ -89,7 +89,7 @@ public class NoRemoteFilesFoundMessageTests : BasicSetupHelper
         RemoveRemoteFiles(removed);
 
         using var c = new Controller(Target, TestOptions, null);
-        var error = Assert.CatchAsync<UserInformationException>(async () => await c.RepairAsync());
+        var error = await Assert.CatchAsync<UserInformationException>(async () => await c.RepairAsync());
         Assert.That(error!.HelpID, Is.EqualTo("MissingDblockFiles"));
         Assert.That(error.Message, Does.Contain("Check that the destination"));
         Assert.That(error.Message, Does.Not.Contain("purge-broken-files"));
@@ -107,7 +107,7 @@ public class NoRemoteFilesFoundMessageTests : BasicSetupHelper
         File.Delete(Directory.GetFiles(TARGETFOLDER, "*.dblock.*").First());
 
         using var c2 = new Controller(Target, TestOptions, null);
-        var error = Assert.CatchAsync<UserInformationException>(async () => await c2.RepairAsync());
+        var error = await Assert.CatchAsync<UserInformationException>(async () => await c2.RepairAsync());
         Assert.That(error!.Message, Does.Contain("purge-broken-files"));
     }
 }

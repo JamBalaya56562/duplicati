@@ -216,10 +216,10 @@ public class NtfsImageBrowserTests
     public async Task Test_NtfsImageBrowser_RefusesCompressedFileAndFolder_Async()
     {
         var browser = await LoadAsync();
-        NUnit.Framework.Assert.ThrowsAsync<NotSupportedException>(() => ReadFileAsync(browser, CompressedFile));
-        NUnit.Framework.Assert.ThrowsAsync<NotSupportedException>(() => ReadFileAsync(browser, SystemCompressedFile));
-        NUnit.Framework.Assert.ThrowsAsync<InvalidOperationException>(() => ReadFileAsync(browser, DocsFolder));
-        NUnit.Framework.Assert.ThrowsAsync<FileNotFoundException>(() => ReadFileAsync(browser, DeletedFile));
+        await NUnit.Framework.Assert.ThrowsAsync<NotSupportedException>(() => ReadFileAsync(browser, CompressedFile));
+        await NUnit.Framework.Assert.ThrowsAsync<NotSupportedException>(() => ReadFileAsync(browser, SystemCompressedFile));
+        await NUnit.Framework.Assert.ThrowsAsync<InvalidOperationException>(() => ReadFileAsync(browser, DocsFolder));
+        await NUnit.Framework.Assert.ThrowsAsync<FileNotFoundException>(() => ReadFileAsync(browser, DeletedFile));
     }
 
     [Test]
@@ -241,7 +241,7 @@ public class NtfsImageBrowserTests
         Assert.AreEqual(0, calls, "An uncataloged block does not trigger restore");
         Assert.IsNull(await source.ReadBlockAsync(BlockSize, CancellationToken.None));
 
-        Assert.ThrowsAsync<InvalidDataException>(() => source.FetchAsync(new long[] { 0 }, CancellationToken.None));
+        await Assert.ThrowsAsync<InvalidDataException>(() => source.FetchAsync(new long[] { 0 }, CancellationToken.None));
         Assert.AreEqual(1, calls);
     }
 

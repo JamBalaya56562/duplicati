@@ -278,7 +278,7 @@ namespace Duplicati.UnitTest
 
             using (var c = new Controller(failtarget, options, null))
             {
-                Assert.ThrowsAsync<DeterministicErrorBackend.DeterministicErrorBackendException>(() =>
+                await Assert.ThrowsAsync<DeterministicErrorBackend.DeterministicErrorBackendException>(() =>
                     c.BackupAsync(new[] { this.DATAFOLDER }));
             }
 
@@ -378,7 +378,7 @@ namespace Duplicati.UnitTest
 
             using (var c = new Controller(failtarget, options, null))
             {
-                Assert.ThrowsAsync<DeterministicErrorBackend.DeterministicErrorBackendException>(() =>
+                await Assert.ThrowsAsync<DeterministicErrorBackend.DeterministicErrorBackendException>(() =>
                     c.BackupAsync(new[] { this.DATAFOLDER }));
             }
 
@@ -472,7 +472,7 @@ namespace Duplicati.UnitTest
 
             using (var c = new Controller(failtarget, options, null))
             {
-                Assert.ThrowsAsync<DeterministicErrorBackend.DeterministicErrorBackendException>(() =>
+                await Assert.ThrowsAsync<DeterministicErrorBackend.DeterministicErrorBackendException>(() =>
                     c.BackupAsync(new[] { this.DATAFOLDER }),
                     "Interrupted backup should fail at the dlist upload");
             }
@@ -656,7 +656,7 @@ namespace Duplicati.UnitTest
 
             using (var c = new Controller(failtarget, options, null))
             {
-                Assert.ThrowsAsync<DeterministicErrorBackend.DeterministicErrorBackendException>(() =>
+                await Assert.ThrowsAsync<DeterministicErrorBackend.DeterministicErrorBackendException>(() =>
                     c.BackupAsync(new[] { this.DATAFOLDER }));
             }
             Assert.IsTrue(failed, "Expected dlist upload to fail");

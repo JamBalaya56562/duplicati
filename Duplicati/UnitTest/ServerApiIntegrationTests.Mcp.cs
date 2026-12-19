@@ -714,11 +714,10 @@ public partial class ServerApiIntegrationTests
             }).ConfigureAwait(false);
 
             // A refused token gives the client an error to show, not a request that never completes
-            await RunWithMcpBridgeAsync(endpoint, created.AccessToken + "x", transport =>
+            await RunWithMcpBridgeAsync(endpoint, created.AccessToken + "x", async transport =>
             {
-                var ex = Assert.CatchAsync(async () => await (await McpClient.CreateAsync(transport).ConfigureAwait(false)).DisposeAsync().ConfigureAwait(false));
+                var ex = await Assert.CatchAsync(async () => await (await McpClient.CreateAsync(transport).ConfigureAwait(false)).DisposeAsync().ConfigureAwait(false));
                 Assert.That(ex!.ToString(), Does.Contain("refused the credentials"));
-                return Task.CompletedTask;
             }).ConfigureAwait(false);
         }, null, "127.0.0.1", EnableMcpArgs).ConfigureAwait(false);
     }

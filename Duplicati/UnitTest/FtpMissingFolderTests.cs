@@ -44,22 +44,22 @@ namespace Duplicati.UnitTest
     public class FtpMissingFolderTests
     {
         [Test]
-        public void MissingFolderRefusedWith501IsReportedAsMissing()
+        public async Task MissingFolderRefusedWith501IsReportedAsMissing()
         {
             using var server = new ScriptedFtpServer(existingFolders: ["/"], listRefusal: "501 No such directory.");
             using var backend = new FTP($"ftp://127.0.0.1:{server.Port}/missing", Options());
 
-            var ex = Assert.ThrowsAsync<FolderMissingException>(() => backend.TestAsync(false, CancellationToken.None));
+            var ex = await Assert.ThrowsAsync<FolderMissingException>(() => backend.TestAsync(false, CancellationToken.None));
             Assert.That(ex!.Message, Does.Contain("No such directory"));
         }
 
         [Test]
-        public void ExistingFolderRefusedWith501KeepsTheServerError()
+        public async Task ExistingFolderRefusedWith501KeepsTheServerError()
         {
             using var server = new ScriptedFtpServer(existingFolders: ["/", "/backup"], listRefusal: "501 Listing refused.");
             using var backend = new FTP($"ftp://127.0.0.1:{server.Port}/backup", Options());
 
-            var ex = Assert.ThrowsAsync<FtpCommandException>(() => backend.TestAsync(false, CancellationToken.None));
+            var ex = await Assert.ThrowsAsync<FtpCommandException>(() => backend.TestAsync(false, CancellationToken.None));
             Assert.That(ex!.CompletionCode, Is.EqualTo("501"));
         }
 
@@ -77,7 +77,7 @@ namespace Duplicati.UnitTest
         /// used to keep the backup waiting forever (#3509). The listing now has a timeout.
         /// </summary>
         [Test]
-        public void AListingThatGetsNoAnswerTimesOut()
+        public async Task AListingThatGetsNoAnswerTimesOut()
         {
             using var server = new ScriptedFtpServer(existingFolders: ["/", "/backup"], listRefusal: null, stallListing: true);
             var options = Options();
@@ -86,7 +86,7 @@ namespace Duplicati.UnitTest
 
             // Shorter than the read timeouts of the FTP client itself, which are 15 seconds
             var elapsed = System.Diagnostics.Stopwatch.StartNew();
-            Assert.ThrowsAsync<TimeoutException>(async () =>
+            await Assert.ThrowsAsync<TimeoutException>(async () =>
             {
                 await foreach (var _ in backend.ListAsync(CancellationToken.None)) { }
             });

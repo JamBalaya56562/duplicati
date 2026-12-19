@@ -71,17 +71,17 @@ public class WithPerItemTimeoutTests : BasicSetupHelper
 
     [Test]
     [Category("Utility")]
-    public void SlowSourceTimesOut()
+    public async Task SlowSourceTimesOut()
     {
-        Assert.ThrowsAsync<TimeoutException>(() => ReadAsync(Items(3, TimeSpan.FromSeconds(30)), Timeout, TimeSpan.Zero, CancellationToken.None));
+        await Assert.ThrowsAsync<TimeoutException>(() => ReadAsync(Items(3, TimeSpan.FromSeconds(30)), Timeout, TimeSpan.Zero, CancellationToken.None));
     }
 
     [Test]
     [Category("Utility")]
-    public void CallerCancellationIsNotATimeout()
+    public async Task CallerCancellationIsNotATimeout()
     {
         // The timeout is far away, so a stalled machine cannot let it pass before the cancellation is seen
         using var caller = new CancellationTokenSource(TimeSpan.FromMilliseconds(200));
-        Assert.CatchAsync<OperationCanceledException>(() => ReadAsync(Items(3, TimeSpan.FromSeconds(120)), TimeSpan.FromSeconds(60), TimeSpan.Zero, caller.Token));
+        await Assert.CatchAsync<OperationCanceledException>(() => ReadAsync(Items(3, TimeSpan.FromSeconds(120)), TimeSpan.FromSeconds(60), TimeSpan.Zero, caller.Token));
     }
 }

@@ -95,12 +95,12 @@ namespace Duplicati.UnitTest
         }
 
         [Test]
-        public void FailingDeleteIsStillReported_Async()
+        public async Task FailingDeleteIsStillReported_Async()
         {
             // Anything other than the file being gone is a real failure
             using var backend = new DeletingBackend(_ => new IOException("connection reset"));
 
-            Assert.ThrowsAsync<IOException>(() => Program.DeleteListedFileAsync(backend, "locked.tmp", 2));
+            await Assert.ThrowsAsync<IOException>(() => Program.DeleteListedFileAsync(backend, "locked.tmp", 2));
 
             Assert.AreEqual(2, backend.Deletes.Count, "A failing delete should be retried");
         }

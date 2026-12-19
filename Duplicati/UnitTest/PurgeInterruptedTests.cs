@@ -109,7 +109,7 @@ public class PurgeInterruptedTests : BasicSetupHelper
             return true;
         };
         using (var c = CreateController())
-            Assert.That(Assert.CatchAsync<Exception>(() => c.PurgeFilesAsync(null, new FilterExpression("*secret.txt")))!.Message, Is.EqualTo("Backend error"));
+            Assert.That((await Assert.CatchAsync<Exception>(() => c.PurgeFilesAsync(null, new FilterExpression("*secret.txt"))))!.Message, Is.EqualTo("Backend error"));
         DeterministicErrorBackend.ErrorGenerator = null;
     }
 

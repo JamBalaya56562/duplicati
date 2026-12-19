@@ -32,7 +32,6 @@ using Duplicati.Library.Interface;
 using NUnit.Framework;
 using Assert = NUnit.Framework.Legacy.ClassicAssert;
 using static Duplicati.UnitTest.DuplicatiBackendTestServer;
-using StringAssert = NUnit.Framework.Legacy.StringAssert;
 
 #nullable enable
 
@@ -54,11 +53,11 @@ public class DuplicatiBackendErrorReportingTests
 
     [Test]
     [Category("Backend")]
-    public void PlainTextErrorMessageFromTheServerIsReported()
+    public async Task PlainTextErrorMessageFromTheServerIsReported()
     {
         using var response = Respond(HttpStatusCode.Forbidden, "API key is read-only");
 
-        var ex = Assert.CatchAsync<HttpRequestException>(async () => await DuplicatiBackend.EnsureSuccessAsync(response, CancellationToken.None));
+        var ex = await Assert.CatchAsync<HttpRequestException>(async () => await DuplicatiBackend.EnsureSuccessAsync(response, CancellationToken.None));
 
         Assert.AreEqual(HttpStatusCode.Forbidden, ex!.StatusCode);
         StringAssert.Contains("API key is read-only", ex.Message);
@@ -67,11 +66,11 @@ public class DuplicatiBackendErrorReportingTests
 
     [Test]
     [Category("Backend")]
-    public void JsonErrorMessageFromTheServerIsReported()
+    public async Task JsonErrorMessageFromTheServerIsReported()
     {
         using var response = Respond(HttpStatusCode.InternalServerError, "{\"error\":\"Internal server error\"}", "application/json");
 
-        var ex = Assert.CatchAsync<HttpRequestException>(async () => await DuplicatiBackend.EnsureSuccessAsync(response, CancellationToken.None));
+        var ex = await Assert.CatchAsync<HttpRequestException>(async () => await DuplicatiBackend.EnsureSuccessAsync(response, CancellationToken.None));
 
         Assert.AreEqual(HttpStatusCode.InternalServerError, ex!.StatusCode);
         StringAssert.Contains("Internal server error", ex.Message);
@@ -80,13 +79,13 @@ public class DuplicatiBackendErrorReportingTests
 
     [Test]
     [Category("Backend")]
-    public void HtmlErrorBodyIsNotReported()
+    public async Task HtmlErrorBodyIsNotReported()
     {
         // A proxy in front of the server answers with html, which says nothing to the user
         using var response = Respond(HttpStatusCode.BadGateway,
             "<html><head><title>502 Bad Gateway</title></head><body>502 Bad Gateway</body></html>", "text/html");
 
-        var ex = Assert.CatchAsync<HttpRequestException>(async () => await DuplicatiBackend.EnsureSuccessAsync(response, CancellationToken.None));
+        var ex = await Assert.CatchAsync<HttpRequestException>(async () => await DuplicatiBackend.EnsureSuccessAsync(response, CancellationToken.None));
 
         Assert.AreEqual(HttpStatusCode.BadGateway, ex!.StatusCode);
         StringAssert.DoesNotContain("<html>", ex.Message);
@@ -94,11 +93,11 @@ public class DuplicatiBackendErrorReportingTests
 
     [Test]
     [Category("Backend")]
-    public void LongErrorBodyIsTruncated()
+    public async Task LongErrorBodyIsTruncated()
     {
         using var response = Respond(HttpStatusCode.InternalServerError, new string('x', 5000));
 
-        var ex = Assert.CatchAsync<HttpRequestException>(async () => await DuplicatiBackend.EnsureSuccessAsync(response, CancellationToken.None));
+        var ex = await Assert.CatchAsync<HttpRequestException>(async () => await DuplicatiBackend.EnsureSuccessAsync(response, CancellationToken.None));
 
         // The message wraps the truncated body with the status code and reason
         StringAssert.EndsWith("...", ex!.Message);
@@ -116,26 +115,26 @@ public class DuplicatiBackendErrorReportingTests
 
     [Test]
     [Category("Backend")]
-    public void MissingFileIsReportedAsMissing()
+    public async Task MissingFileIsReportedAsMissing()
     {
         var server = new FakeServer()
             .On("/credentials", HttpStatusCode.OK, GatewayCredentials, "application/json")
             .On("/get/", HttpStatusCode.NotFound, "Not found");
         using var backend = CreateBackend(server);
 
-        Assert.CatchAsync<FileMissingException>(async () => await backend.GetAsync("file.zip", new MemoryStream(), CancellationToken.None));
+        await Assert.CatchAsync<FileMissingException>(async () => await backend.GetAsync("file.zip", new MemoryStream(), CancellationToken.None));
     }
 
     [Test]
     [Category("Backend")]
-    public void FailureWithoutAccountStateReportsTheServerMessage()
+    public async Task FailureWithoutAccountStateReportsTheServerMessage()
     {
         var server = new FakeServer()
             .On("/credentials", HttpStatusCode.OK, GatewayCredentials, "application/json")
             .On("/put/", HttpStatusCode.InternalServerError, "Internal server error");
         using var backend = CreateBackend(server);
 
-        var ex = Assert.CatchAsync<HttpRequestException>(async () => await PutAsync(backend));
+        var ex = await Assert.CatchAsync<HttpRequestException>(async () => await PutAsync(backend));
 
         Assert.AreEqual(HttpStatusCode.InternalServerError, ex!.StatusCode);
         StringAssert.Contains("Internal server error", ex.Message);
@@ -143,14 +142,14 @@ public class DuplicatiBackendErrorReportingTests
 
     [Test]
     [Category("Backend")]
-    public void FailedUploadIsExplainedWhenQuotaIsExceeded()
+    public async Task FailedUploadIsExplainedWhenQuotaIsExceeded()
     {
         var server = new FakeServer()
             .On("/credentials", HttpStatusCode.OK, QuotaExceededCredentials, "application/json")
             .On("/put/", HttpStatusCode.Forbidden, "Quota exceeded");
         using var backend = CreateBackend(server);
 
-        var ex = Assert.CatchAsync<UserInformationException>(async () => await PutAsync(backend));
+        var ex = await Assert.CatchAsync<UserInformationException>(async () => await PutAsync(backend));
 
         Assert.AreEqual(DuplicatiBackend.HELP_ID_UPLOADS_DISABLED, ex!.HelpID);
         StringAssert.Contains("quota is exceeded", ex.Message);
@@ -160,7 +159,7 @@ public class DuplicatiBackendErrorReportingTests
 
     [Test]
     [Category("Backend")]
-    public void FailedDownloadIsNotBlamedOnTheQuota()
+    public async Task FailedDownloadIsNotBlamedOnTheQuota()
     {
         // Only uploads are disabled when the quota is exceeded, so other failures stand as they are
         var server = new FakeServer()
@@ -168,21 +167,21 @@ public class DuplicatiBackendErrorReportingTests
             .On("/get/", HttpStatusCode.InternalServerError, "Internal server error");
         using var backend = CreateBackend(server);
 
-        var ex = Assert.CatchAsync<HttpRequestException>(async () => await backend.GetAsync("file.zip", new MemoryStream(), CancellationToken.None));
+        var ex = await Assert.CatchAsync<HttpRequestException>(async () => await backend.GetAsync("file.zip", new MemoryStream(), CancellationToken.None));
 
         StringAssert.Contains("Internal server error", ex!.Message);
     }
 
     [Test]
     [Category("Backend")]
-    public void FailedUploadIsExplainedWhenTheKeyIsReadOnly()
+    public async Task FailedUploadIsExplainedWhenTheKeyIsReadOnly()
     {
         var server = new FakeServer()
             .On("/credentials", HttpStatusCode.OK, ReadOnlyCredentials, "application/json")
             .On("/put/", HttpStatusCode.Forbidden, "API key is read-only");
         using var backend = CreateBackend(server);
 
-        var ex = Assert.CatchAsync<UserInformationException>(async () => await PutAsync(backend));
+        var ex = await Assert.CatchAsync<UserInformationException>(async () => await PutAsync(backend));
 
         Assert.AreEqual(DuplicatiBackend.HELP_ID_READ_ONLY_KEY, ex!.HelpID);
         StringAssert.Contains("read-only", ex.Message);
@@ -192,7 +191,7 @@ public class DuplicatiBackendErrorReportingTests
 
     [Test]
     [Category("Backend")]
-    public void FailedDeleteIsExplainedWhenTheKeyIsReadOnly()
+    public async Task FailedDeleteIsExplainedWhenTheKeyIsReadOnly()
     {
         // A read-only key blocks every change, not only uploads
         var server = new FakeServer()
@@ -200,7 +199,7 @@ public class DuplicatiBackendErrorReportingTests
             .On("/delete/", HttpStatusCode.Forbidden, "API key is read-only");
         using var backend = CreateBackend(server);
 
-        var ex = Assert.CatchAsync<UserInformationException>(async () => await backend.DeleteAsync("file.zip", CancellationToken.None));
+        var ex = await Assert.CatchAsync<UserInformationException>(async () => await backend.DeleteAsync("file.zip", CancellationToken.None));
 
         Assert.AreEqual(DuplicatiBackend.HELP_ID_READ_ONLY_KEY, ex!.HelpID);
         StringAssert.Contains("read-only", ex.Message);
@@ -208,21 +207,21 @@ public class DuplicatiBackendErrorReportingTests
 
     [Test]
     [Category("Backend")]
-    public void FailedDownloadIsNotBlamedOnTheReadOnlyKey()
+    public async Task FailedDownloadIsNotBlamedOnTheReadOnlyKey()
     {
         var server = new FakeServer()
             .On("/credentials", HttpStatusCode.OK, ReadOnlyCredentials, "application/json")
             .On("/get/", HttpStatusCode.InternalServerError, "Internal server error");
         using var backend = CreateBackend(server);
 
-        var ex = Assert.CatchAsync<HttpRequestException>(async () => await backend.GetAsync("file.zip", new MemoryStream(), CancellationToken.None));
+        var ex = await Assert.CatchAsync<HttpRequestException>(async () => await backend.GetAsync("file.zip", new MemoryStream(), CancellationToken.None));
 
         StringAssert.Contains("Internal server error", ex!.Message);
     }
 
     [Test]
     [Category("Backend")]
-    public void RejectedDeleteAsksTheServerForTheAccountStateAgain()
+    public async Task RejectedDeleteAsksTheServerForTheAccountStateAgain()
     {
         // The key became read-only after authenticating, so the first state does not explain the failure
         var server = new FakeServer()
@@ -232,7 +231,7 @@ public class DuplicatiBackendErrorReportingTests
         using var backend = CreateBackend(server);
         backend.AccountStateRefreshInterval = TimeSpan.Zero;
 
-        var ex = Assert.CatchAsync<UserInformationException>(async () => await backend.DeleteAsync("file.zip", CancellationToken.None));
+        var ex = await Assert.CatchAsync<UserInformationException>(async () => await backend.DeleteAsync("file.zip", CancellationToken.None));
 
         Assert.AreEqual(DuplicatiBackend.HELP_ID_READ_ONLY_KEY, ex!.HelpID);
         Assert.AreEqual(2, server.Requests.FindAll(x => x == "/credentials").Count);
@@ -240,7 +239,7 @@ public class DuplicatiBackendErrorReportingTests
 
     [Test]
     [Category("Backend")]
-    public void RejectedUploadAsksTheServerForTheAccountStateAgain()
+    public async Task RejectedUploadAsksTheServerForTheAccountStateAgain()
     {
         // The quota ran out after authenticating, so the first state does not explain the failure
         var server = new FakeServer()
@@ -250,7 +249,7 @@ public class DuplicatiBackendErrorReportingTests
         using var backend = CreateBackend(server);
         backend.AccountStateRefreshInterval = TimeSpan.Zero;
 
-        var ex = Assert.CatchAsync<UserInformationException>(async () => await PutAsync(backend));
+        var ex = await Assert.CatchAsync<UserInformationException>(async () => await PutAsync(backend));
 
         Assert.AreEqual(DuplicatiBackend.HELP_ID_UPLOADS_DISABLED, ex!.HelpID);
         Assert.AreEqual(2, server.Requests.FindAll(x => x == "/credentials").Count);
@@ -258,14 +257,14 @@ public class DuplicatiBackendErrorReportingTests
 
     [Test]
     [Category("Backend")]
-    public void RejectedUploadDoesNotAskAgainWithinTheRefreshInterval()
+    public async Task RejectedUploadDoesNotAskAgainWithinTheRefreshInterval()
     {
         var server = new FakeServer()
             .On("/credentials", HttpStatusCode.OK, GatewayCredentials, "application/json")
             .On("/put/", HttpStatusCode.Forbidden, "Quota exceeded");
         using var backend = CreateBackend(server);
 
-        var ex = Assert.CatchAsync<HttpRequestException>(async () => await PutAsync(backend));
+        var ex = await Assert.CatchAsync<HttpRequestException>(async () => await PutAsync(backend));
 
         StringAssert.Contains("Quota exceeded", ex!.Message);
         Assert.AreEqual(1, server.Requests.FindAll(x => x == "/credentials").Count);
@@ -273,14 +272,14 @@ public class DuplicatiBackendErrorReportingTests
 
     [Test]
     [Category("Backend")]
-    public void RefusedCredentialsForDisabledAccountAreExplained()
+    public async Task RefusedCredentialsForDisabledAccountAreExplained()
     {
         // In direct mode the server refuses credentials for a disabled account with a 403 that carries the state
         var server = new FakeServer()
             .On("/credentials", HttpStatusCode.Forbidden, DisabledDirectCredentials, "application/json");
         using var backend = CreateBackend(server);
 
-        var ex = Assert.CatchAsync<UserInformationException>(async () => await PutAsync(backend));
+        var ex = await Assert.CatchAsync<UserInformationException>(async () => await PutAsync(backend));
 
         Assert.AreEqual(DuplicatiBackend.HELP_ID_ACCOUNT_DISABLED, ex!.HelpID);
         StringAssert.Contains("account is disabled", ex.Message);
@@ -290,13 +289,13 @@ public class DuplicatiBackendErrorReportingTests
 
     [Test]
     [Category("Backend")]
-    public void RefusedCredentialsWithoutAccountStateReportTheServerMessage()
+    public async Task RefusedCredentialsWithoutAccountStateReportTheServerMessage()
     {
         var server = new FakeServer()
             .On("/credentials", HttpStatusCode.Unauthorized, "Invalid API key");
         using var backend = CreateBackend(server);
 
-        var ex = Assert.CatchAsync<HttpRequestException>(async () => await PutAsync(backend));
+        var ex = await Assert.CatchAsync<HttpRequestException>(async () => await PutAsync(backend));
 
         Assert.AreEqual(HttpStatusCode.Unauthorized, ex!.StatusCode);
         StringAssert.Contains("Invalid API key", ex.Message);
@@ -304,14 +303,14 @@ public class DuplicatiBackendErrorReportingTests
 
     [Test]
     [Category("Backend")]
-    public void FailedOperationIsExplainedWhenAccountIsDisabled()
+    public async Task FailedOperationIsExplainedWhenAccountIsDisabled()
     {
         var server = new FakeServer()
             .On("/credentials", HttpStatusCode.OK, DisabledGatewayCredentials, "application/json")
             .On("/list", HttpStatusCode.Forbidden, "Gateway mode is disabled");
         using var backend = CreateBackend(server);
 
-        var ex = Assert.CatchAsync<UserInformationException>(async () =>
+        var ex = await Assert.CatchAsync<UserInformationException>(async () =>
         {
             await foreach (var _ in backend.ListAsync(CancellationToken.None))
             { }

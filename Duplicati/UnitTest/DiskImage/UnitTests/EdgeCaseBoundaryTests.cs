@@ -3,7 +3,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using NUnit.Framework;
 using Assert = NUnit.Framework.Legacy.ClassicAssert;
-using StringAssert = NUnit.Framework.Legacy.StringAssert;
 
 namespace Duplicati.UnitTest.DiskImage.UnitTests;
 
@@ -304,13 +303,13 @@ public partial class DiskImageUnitTests : BasicSetupHelper
     /// Tests boundary condition: reading at exactly the disk size boundary should fail gracefully.
     /// </summary>
     [Test]
-    public void Test_RawDisk_ReadAtDiskSizeBoundary_ThrowsInvalidOperationException()
+    public async Task Test_RawDisk_ReadAtDiskSizeBoundary_ThrowsInvalidOperationException()
     {
         var sectorSize = _writableRawDisk.SectorSize;
         var diskSize = _writableRawDisk.Size;
 
         // Attempting to read at or beyond disk size should throw InvalidOperationException
-        var ex = Assert.ThrowsAsync<InvalidOperationException>(async () =>
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
         {
             using var stream = await _writableRawDisk.ReadBytesAsync(diskSize, sectorSize, CancellationToken.None);
             var buffer = new byte[sectorSize];
@@ -324,13 +323,13 @@ public partial class DiskImageUnitTests : BasicSetupHelper
     /// Tests boundary condition: writing at exactly the disk size boundary should fail gracefully.
     /// </summary>
     [Test]
-    public void Test_RawDisk_WriteAtDiskSizeBoundary_ThrowsInvalidOperationException()
+    public async Task Test_RawDisk_WriteAtDiskSizeBoundary_ThrowsInvalidOperationException()
     {
         var sectorSize = _writableRawDisk.SectorSize;
         var diskSize = _writableRawDisk.Size;
 
         // Attempting to write at or beyond disk size should throw InvalidOperationException
-        var ex = Assert.ThrowsAsync<InvalidOperationException>(async () =>
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
         {
             var writeData = new byte[sectorSize];
             await _writableRawDisk.WriteBytesAsync(diskSize, writeData, CancellationToken.None);

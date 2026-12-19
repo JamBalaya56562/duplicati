@@ -342,7 +342,7 @@ public class RestoreToBackendTests : BasicSetupHelper
 
         foreach (var _ in Enumerable.Range(0, 3))
             RecordingBackend.ListFailures.Enqueue(new HttpRequestException("Wrong password", null, HttpStatusCode.Unauthorized));
-        var ex = Assert.CatchAsync<HttpRequestException>(() => RestoreAsync(RecorderUrl(), ("number-of-retries", "2")));
+        var ex = await Assert.CatchAsync<HttpRequestException>(() => RestoreAsync(RecorderUrl(), ("number-of-retries", "2")));
         Assert.That(ex!.Message, Is.EqualTo("Wrong password"));
         Assert.That(RecordingBackend.Calls, Is.EqualTo(new[] { "failed list" }));
     }
@@ -435,7 +435,7 @@ public class RestoreToBackendTests : BasicSetupHelper
         await BackUpAsync();
 
         var before = FilesBelow(TARGETFOLDER);
-        var ex = Assert.ThrowsAsync<UserInformationException>(() => RestoreAsync("@file://" + TARGETFOLDER + "/"));
+        var ex = await Assert.ThrowsAsync<UserInformationException>(() => RestoreAsync("@file://" + TARGETFOLDER + "/"));
         Assert.That(ex!.HelpID, Is.EqualTo("RestoreDestinationIsBackupDestination"));
         Assert.That(FilesBelow(TARGETFOLDER), Is.EqualTo(before));
     }
@@ -446,7 +446,7 @@ public class RestoreToBackendTests : BasicSetupHelper
         WriteSource("a.bin", 10, 1);
         await BackUpAsync();
 
-        var ex = Assert.ThrowsAsync<UserInformationException>(() => RestoreAsync(RecorderUrl(), ("restore-legacy", "true")));
+        var ex = await Assert.ThrowsAsync<UserInformationException>(() => RestoreAsync(RecorderUrl(), ("restore-legacy", "true")));
         Assert.That(ex!.HelpID, Is.EqualTo("RestoreLegacyNotSupportedByDestination"));
     }
 
@@ -470,7 +470,7 @@ public class RestoreToBackendTests : BasicSetupHelper
 
         foreach (var path in new[] { root + sep + ".." + sep + "a", root + sep + "a" + sep + ".." + sep + "b", root + "x" + sep + "a", root + sep + @"a\..\b", DATAFOLDER })
         {
-            var ex = Assert.ThrowsAsync<UserInformationException>(() => destination.OpenWrite(path, CancellationToken.None), path);
+            var ex = await Assert.ThrowsAsync<UserInformationException>(() => destination.OpenWrite(path, CancellationToken.None), path);
             Assert.That(ex!.HelpID, Is.EqualTo("RestorePathTraversal"));
             Assert.DoesNotThrow(() => ((IRestoreFileCommitter)destination).DiscardFile(path));
         }

@@ -39,7 +39,6 @@ using Duplicati.WebserverCore.Abstractions;
 using Duplicati.WebserverCore.Services;
 using NUnit.Framework;
 using Assert = NUnit.Framework.Legacy.ClassicAssert;
-using CollectionAssert = NUnit.Framework.Legacy.CollectionAssert;
 
 namespace Duplicati.UnitTest;
 
@@ -168,7 +167,7 @@ public class RemoteControlRestoreTestCommandTests
         else
         {
             // The handler has no http client factory here, so it fails once it starts forwarding
-            Assert.CatchAsync(() => _handler.OnMessageAsync(command));
+            await Assert.CatchAsync(() => _handler.OnMessageAsync(command));
             Assert.IsNull(response, "The command must not be rejected");
         }
     }

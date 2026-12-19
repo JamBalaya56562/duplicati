@@ -504,7 +504,7 @@ namespace Duplicati.UnitTest
 
             // Should catch this in validation
             using (var c = new Controller("file://" + this.TARGETFOLDER, options, null))
-                Assert.ThrowsAsync<DatabaseInconsistencyException>(async () => await c.BackupAsync(new[] { this.DATAFOLDER }));
+                await Assert.ThrowsAsync<DatabaseInconsistencyException>(async () => await c.BackupAsync(new[] { this.DATAFOLDER }));
 
             using (var c = new Controller("file://" + this.TARGETFOLDER, options, null))
             {
@@ -568,7 +568,7 @@ namespace Duplicati.UnitTest
 
             // Should catch this in validation
             using (var c = new Controller("file://" + this.TARGETFOLDER, options, null))
-                Assert.ThrowsAsync<DatabaseInconsistencyException>(() => c.BackupAsync(new[] { this.DATAFOLDER }));
+                await Assert.ThrowsAsync<DatabaseInconsistencyException>(() => c.BackupAsync(new[] { this.DATAFOLDER }));
 
             // Since we have removed the entry that is being checked here, we need to disable the check
             var repairOptions = new Dictionary<string, string>(options) { ["repair-ignore-outdated-database"] = "true" };
@@ -617,7 +617,7 @@ namespace Duplicati.UnitTest
 
             // Should catch this in validation
             using (var c = new Controller("file://" + this.TARGETFOLDER, options, null))
-                Assert.ThrowsAsync<DatabaseInconsistencyException>(() => c.BackupAsync(new[] { this.DATAFOLDER }));
+                await Assert.ThrowsAsync<DatabaseInconsistencyException>(() => c.BackupAsync(new[] { this.DATAFOLDER }));
 
             using (var c = new Controller("file://" + this.TARGETFOLDER, options, null))
             {

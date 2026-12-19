@@ -261,7 +261,7 @@ public class TrayLoginTests
             var loginsBefore = server.Logins;
 
             server.OldestAccepted = int.MaxValue;
-            var ex = Assert.ThrowsAsync<HttpRequestException>(() => connection.UpdateStatusAsync().WaitAsync(TimeSpan.FromSeconds(30)));
+            var ex = await Assert.ThrowsAsync<HttpRequestException>(() => connection.UpdateStatusAsync().WaitAsync(TimeSpan.FromSeconds(30)));
 
             Assert.That(ex!.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
             Assert.That(server.Logins - loginsBefore, Is.EqualTo(1), "the token should be renewed once");
@@ -285,7 +285,7 @@ public class TrayLoginTests
         var connection = await ConnectAsync(server);
         try
         {
-            var ex = Assert.ThrowsAsync<HttpRequestException>(() => connection.UpdateStatusAsync().WaitAsync(TimeSpan.FromSeconds(30)));
+            var ex = await Assert.ThrowsAsync<HttpRequestException>(() => connection.UpdateStatusAsync().WaitAsync(TimeSpan.FromSeconds(30)));
 
             Assert.That(ex!.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
             Assert.That(server.Logins, Is.EqualTo(0));

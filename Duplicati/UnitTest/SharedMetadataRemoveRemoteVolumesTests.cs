@@ -128,7 +128,7 @@ namespace Duplicati.UnitTest
 
             using (var c = new Controller(failtarget, testopts, null))
             {
-                var ex = Assert.CatchAsync(async () => await c.BackupAsync(new[] { DATAFOLDER }));
+                var ex = await Assert.CatchAsync(async () => await c.BackupAsync(new[] { DATAFOLDER }));
                 UnwrapAggregateException(ref ex);
                 Assert.That(ex, Is.TypeOf<DeterministicErrorBackend.DeterministicErrorBackendException>(),
                     $"Expected DeterministicErrorBackendException, got: {ex?.GetType().Name}: {ex?.Message}");
@@ -277,7 +277,7 @@ namespace Duplicati.UnitTest
 
             using (var c = new Controller(failtarget, testopts, null))
             {
-                var ex = Assert.CatchAsync(async () => await c.BackupAsync(new[] { DATAFOLDER }));
+                var ex = await Assert.CatchAsync(async () => await c.BackupAsync(new[] { DATAFOLDER }));
                 UnwrapAggregateException(ref ex);
                 Assert.That(ex, Is.TypeOf<DeterministicErrorBackend.DeterministicErrorBackendException>());
             }

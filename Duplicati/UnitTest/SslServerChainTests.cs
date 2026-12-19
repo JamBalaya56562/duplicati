@@ -307,8 +307,8 @@ public class SslServerChainTests
         => ConnectWithTrustedIntermediateHash("localhost");
 
     [Test]
-    public void ATrustedIntermediateHashIsNotAcceptedOverTlsForAnotherHost()
-        => Assert.ThrowsAsync<SslCertificateValidator.InvalidCertificateException>(() => ConnectWithTrustedIntermediateHash("other.example"));
+    public async Task ATrustedIntermediateHashIsNotAcceptedOverTlsForAnotherHost()
+        => await Assert.ThrowsAsync<SslCertificateValidator.InvalidCertificateException>(() => ConnectWithTrustedIntermediateHash("other.example"));
 
     [TestCase(null)]
     [TestCase("00FF00FF")]

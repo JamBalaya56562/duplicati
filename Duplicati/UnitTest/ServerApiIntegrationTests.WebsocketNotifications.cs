@@ -63,7 +63,7 @@ public partial class ServerApiIntegrationTests
                 badOriginWs.Options.CollectHttpResponseDetails = true;
                 badOriginWs.Options.SetRequestHeader("Authorization", httpClient.DefaultRequestHeaders.Authorization!.ToString());
                 badOriginWs.Options.SetRequestHeader("Origin", "https://evil.example.com");
-                Assert.ThrowsAsync<WebSocketException>(() => badOriginWs.ConnectAsync(wsUri, cts.Token));
+                await Assert.ThrowsAsync<WebSocketException>(() => badOriginWs.ConnectAsync(wsUri, cts.Token));
                 Assert.That(badOriginWs.HttpStatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
             }
 
@@ -72,7 +72,7 @@ public partial class ServerApiIntegrationTests
             {
                 badHostWs.Options.CollectHttpResponseDetails = true;
                 badHostWs.Options.SetRequestHeader("Host", "evil.example.com");
-                Assert.ThrowsAsync<WebSocketException>(() => badHostWs.ConnectAsync(wsUri, cts.Token));
+                await Assert.ThrowsAsync<WebSocketException>(() => badHostWs.ConnectAsync(wsUri, cts.Token));
                 Assert.That(badHostWs.HttpStatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
             }
 

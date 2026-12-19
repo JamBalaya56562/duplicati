@@ -38,7 +38,6 @@ using Duplicati.Library.SourceProvider.DiskImage.General;
 using Duplicati.Library.SourceProvider.DiskImage.Partition;
 using NUnit.Framework;
 using Assert = NUnit.Framework.Legacy.ClassicAssert;
-using CollectionAssert = NUnit.Framework.Legacy.CollectionAssert;
 
 namespace Duplicati.UnitTest.DiskImage.UnitTests;
 
@@ -735,8 +734,8 @@ public class NbdExportTests
         Assert.IsTrue(backup.Cancelled, "The running restore is cancelled.");
         Assert.AreEqual(1, backup.Calls.Count, "The queued restore does not start.");
         Assert.AreEqual(0, device.RestoredChunks);
-        Assert.CatchAsync(async () => await read, "The read of the stopped restore fails.");
-        Assert.CatchAsync<OperationCanceledException>(async () => await background);
+        await Assert.CatchAsync(async () => await read, "The read of the stopped restore fails.");
+        await Assert.CatchAsync<OperationCanceledException>(async () => await background);
         Assert.IsTrue(File.Exists(Path.Combine(_folder, "disk.img")), "The image file stays.");
     }
 
@@ -784,7 +783,7 @@ public class NbdExportTests
         await using (device)
         {
             backup.FailNext = 1;
-            Assert.ThrowsAsync<IOException>(() => ReadAsync(device, 2 * MiB, 512));
+            await Assert.ThrowsAsync<IOException>(() => ReadAsync(device, 2 * MiB, 512));
             CollectionAssert.AreEqual(backup.Expected.AsSpan((int)(2 * MiB), 512).ToArray(), await ReadAsync(device, 2 * MiB, 512));
             Assert.AreEqual(2, backup.Calls.Count);
         }
@@ -822,7 +821,7 @@ public class NbdExportTests
 
             // Other blocks can still be read; the bad one gives a read error, and can be read once the volume is back
             CollectionAssert.AreEqual(backup.Expected.AsSpan((int)(9 * MiB + 6 * MiB), 512).ToArray(), await ReadAsync(device, 9 * MiB + 6 * MiB, 512));
-            Assert.ThrowsAsync<IOException>(() => ReadAsync(device, 9 * MiB + 5 * MiB, 512));
+            await Assert.ThrowsAsync<IOException>(() => ReadAsync(device, 9 * MiB + 5 * MiB, 512));
             backup.FailingItems[bad] = 0;
             CollectionAssert.AreEqual(backup.Expected.AsSpan((int)(9 * MiB + 5 * MiB), 512).ToArray(), await ReadAsync(device, 9 * MiB + 5 * MiB, 512));
             Assert.AreEqual(device.ChunkCount, device.RestoredChunks);
@@ -878,7 +877,7 @@ public class NbdExportTests
         var path = Path.Combine(_folder, "disk.img");
         await File.WriteAllTextAsync(path, "keep");
         var backup = new FakeBackup();
-        var ex = Assert.ThrowsAsync<UserInformationException>(() => BackupDiskDevice.CreateAsync(path, backup.Geometry,
+        var ex = await Assert.ThrowsAsync<UserInformationException>(() => BackupDiskDevice.CreateAsync(path, backup.Geometry,
             BackupDiskDevice.MapChunks(DiskRoot, backup.List(), backup.Geometry), backup.RestoreAsync, Path.Combine(_folder, "blocks"), false, CancellationToken.None));
         Assert.AreEqual("DiskImageExportImageExists", ex!.HelpID);
         Assert.AreEqual("keep", await File.ReadAllTextAsync(path));

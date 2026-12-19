@@ -84,7 +84,7 @@ public class DuplicatiBackendGetFileTests
 
         using var backend = CreateBackend(errorServer);
         var errorPath = Path.Combine(_tempDir, "error.bin");
-        Assert.ThrowsAsync<Duplicati.Library.Interface.FileMissingException>(
+        await Assert.ThrowsAsync<Duplicati.Library.Interface.FileMissingException>(
             async () => await backend.GetAsync("missing.bin", errorPath, CancellationToken.None));
 
         // File must not remain locked after failed download
@@ -93,7 +93,7 @@ public class DuplicatiBackendGetFileTests
         var cancelPath = Path.Combine(_tempDir, "cancel.bin");
         using var cts = new CancellationTokenSource();
         cts.Cancel();
-        Assert.CatchAsync<OperationCanceledException>(
+        await Assert.CatchAsync<OperationCanceledException>(
             async () => await backend.GetAsync("cancel.bin", cancelPath, cts.Token));
 
         using (new FileStream(cancelPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { }

@@ -187,12 +187,12 @@ public class JottacloudAllocateUploadTests
     }
 
     [Test]
-    public void AnUploadTheServerStoredDifferentlyFails()
+    public async Task AnUploadTheServerStoredDifferentlyFails()
     {
         var handler = new UploadHandler { ReportedMd5 = new string('0', 32) };
         using var backend = CreateBackend(handler, false);
 
-        Assert.ThrowsAsync<HttpRequestException>(() => Upload(backend));
+        await Assert.ThrowsAsync<HttpRequestException>(() => Upload(backend));
     }
 
     /// <summary>
@@ -230,7 +230,7 @@ public class JottacloudAllocateUploadTests
             {
                 var allocation = Interlocked.Increment(ref m_allocations);
                 if (allocation == 1 && OtherTransfer != null)
-                    Assert.CatchAsync<HttpRequestException>(() => OtherTransfer());
+                    await Assert.CatchAsync<HttpRequestException>(() => OtherTransfer());
 
                 return Json(HttpStatusCode.OK, new JObject
                 {

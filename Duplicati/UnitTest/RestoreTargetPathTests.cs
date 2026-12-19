@@ -106,7 +106,7 @@ public class RestoreTargetPathTests : BasicSetupHelper
 
         await using (var db = await LocalRestoreDatabase.CreateAsync(DBFILE, null, CancellationToken.None))
         {
-            var ex = Assert.ThrowsAsync<Library.Interface.UserInformationException>(() =>
+            var ex = await Assert.ThrowsAsync<Library.Interface.UserInformationException>(() =>
                 db.PrepareRestoreFilelistAsync(snapshot.AddSeconds(1), [0], null, false, CancellationToken.None, exactTime: true));
             Assert.That(ex!.HelpID, Is.EqualTo("NoBackupAtDate"));
         }
@@ -119,7 +119,7 @@ public class RestoreTargetPathTests : BasicSetupHelper
         };
         using (var controller = new Controller("file://" + TARGETFOLDER, options, null))
         {
-            var ex = Assert.ThrowsAsync<Library.Interface.UserInformationException>(() => controller.RestoreAsync([file]));
+            var ex = await Assert.ThrowsAsync<Library.Interface.UserInformationException>(() => controller.RestoreAsync([file]));
             Assert.That(ex!.HelpID, Is.EqualTo("NoBackupAtDate"));
         }
         Assert.That(Directory.EnumerateFiles(RESTOREFOLDER, "*", SearchOption.AllDirectories), Is.Empty);
@@ -133,7 +133,7 @@ public class RestoreTargetPathTests : BasicSetupHelper
         options["version"] = "0";
         using (var controller = new Controller("file://" + TARGETFOLDER, options, null))
         {
-            var ex = Assert.ThrowsAsync<Library.Interface.UserInformationException>(() => controller.RestoreAsync([file]));
+            var ex = await Assert.ThrowsAsync<Library.Interface.UserInformationException>(() => controller.RestoreAsync([file]));
             Assert.That(ex!.HelpID, Is.EqualTo("ExactRestoreModeNotSupported"));
         }
     }

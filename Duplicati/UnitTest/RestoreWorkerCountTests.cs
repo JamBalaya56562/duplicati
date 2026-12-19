@@ -59,7 +59,7 @@ public class RestoreWorkerCountTests : BasicSetupHelper
             using var c = new Controller("file://" + TARGETFOLDER, options, null);
             var restore = Task.Run(async () => await c.RestoreAsync(["*"]));
             Assert.That(await Task.WhenAny(restore, Task.Delay(TimeSpan.FromSeconds(30))), Is.SameAs(restore), $"The restore did not end with {value}");
-            Assert.CatchAsync<UserInformationException>(async () => await restore);
+            await Assert.CatchAsync<UserInformationException>(async () => await restore);
         }
 
         using (var c = new Controller("file://" + TARGETFOLDER, new Dictionary<string, string>(TestOptions) { ["restore-path"] = RESTOREFOLDER, [option] = minimum.ToString() }, null))

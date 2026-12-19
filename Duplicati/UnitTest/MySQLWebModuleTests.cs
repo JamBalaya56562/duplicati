@@ -198,20 +198,20 @@ public class MySQLWebModuleTests
     }
 
     [Test]
-    public void AConnectionThatFailsIsReportedWithWhatTheClientWrote()
+    public async Task AConnectionThatFailsIsReportedWithWhatTheClientWrote()
     {
         var database = new Database { ConnectionError = "Access denied for user 'backup'" };
-        var ex = Assert.ThrowsAsync<UserInformationException>(() => RunAsync(database, ("operation", "CheckPermissions"), ("url", Url)));
+        var ex = await Assert.ThrowsAsync<UserInformationException>(() => RunAsync(database, ("operation", "CheckPermissions"), ("url", Url)));
         Assert.That(ex!.Message, Does.Contain("Access denied"));
     }
 
     [Test]
-    public void AnythingButADatabaseUrlAndAKnownOperationIsRefused()
+    public async Task AnythingButADatabaseUrlAndAKnownOperationIsRefused()
     {
         var database = new Database();
-        Assert.ThrowsAsync<UserInformationException>(() => RunAsync(database, ("operation", "CountItems")));
-        Assert.ThrowsAsync<UserInformationException>(() => RunAsync(database, ("operation", "CountItems"), ("url", "postgresql://?mysql-host=h&mysql-database=d&mysql-username=u")));
-        Assert.ThrowsAsync<UserInformationException>(() => RunAsync(database, ("operation", "DropEverything"), ("url", Url)));
+        await Assert.ThrowsAsync<UserInformationException>(() => RunAsync(database, ("operation", "CountItems")));
+        await Assert.ThrowsAsync<UserInformationException>(() => RunAsync(database, ("operation", "CountItems"), ("url", "postgresql://?mysql-host=h&mysql-database=d&mysql-username=u")));
+        await Assert.ThrowsAsync<UserInformationException>(() => RunAsync(database, ("operation", "DropEverything"), ("url", Url)));
         Assert.That(database.Asked, Is.Empty);
     }
 }

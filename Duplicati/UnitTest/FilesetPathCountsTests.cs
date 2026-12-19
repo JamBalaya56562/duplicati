@@ -305,7 +305,7 @@ public class FilesetPathCountsTests : BasicSetupHelper
         Assert.That(await ListFailedPathsAsync(1), Is.EqualTo((true, Array.Empty<(string, string, bool)>())));
 
         using var c = new Library.Main.Controller(Target, new Dictionary<string, string>(Options) { ["version"] = "2" }, null);
-        Assert.ThrowsAsync<Library.Interface.UserInformationException>(() => c.ListFailedPathsAsync());
+        await Assert.ThrowsAsync<Library.Interface.UserInformationException>(() => c.ListFailedPathsAsync());
     }
 
     [Test]

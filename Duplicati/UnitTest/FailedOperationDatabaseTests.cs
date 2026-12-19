@@ -93,7 +93,7 @@ namespace Duplicati.UnitTest
             };
 
             using (var c = new Controller("file://" + TARGETFOLDER, options, null))
-                Assert.ThrowsAsync<FolderMissingException>(async () => await c.BackupAsync([DATAFOLDER]));
+                await Assert.ThrowsAsync<FolderMissingException>(async () => await c.BackupAsync([DATAFOLDER]));
 
             Assert.IsTrue(File.Exists(DBFILE), "The backup did not create the database, so the test proves nothing");
             Assert.IsFalse(IsOpenInThisProcess(DBFILE), "The database is still open after the failed backup");
@@ -126,7 +126,7 @@ namespace Duplicati.UnitTest
             await BackupAndDropTableAsync("BlocklistHash");
 
             using (var c = new Controller("file://" + TARGETFOLDER, TestOptions, null))
-                Assert.CatchAsync(async () => await c.BackupAsync([DATAFOLDER]), "The backup did not fail, so the test proves nothing");
+                await Assert.CatchAsync(async () => await c.BackupAsync([DATAFOLDER]), "The backup did not fail, so the test proves nothing");
 
             Assert.IsFalse(IsOpenInThisProcess(DBFILE), "The database is still open after the failed backup");
         }
@@ -139,7 +139,7 @@ namespace Duplicati.UnitTest
             await BackupAndDropTableAsync("DuplicateBlock");
 
             using (var c = new Controller("file://" + TARGETFOLDER, TestOptions, null))
-                Assert.CatchAsync(async () => await c.CompactAsync(), "The compact did not fail, so the test proves nothing");
+                await Assert.CatchAsync(async () => await c.CompactAsync(), "The compact did not fail, so the test proves nothing");
 
             Assert.IsFalse(IsOpenInThisProcess(DBFILE), "The database is still open after the failed compact");
         }

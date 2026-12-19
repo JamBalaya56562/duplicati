@@ -113,7 +113,7 @@ public class VanishingDestinationTests : BasicSetupHelper
         try
         {
             using (var c = new Controller(VanishingFileBackend.Key + "://" + TARGETFOLDER, Options, null))
-                Assert.CatchAsync<Exception>(async () => await c.BackupAsync([DATAFOLDER]));
+                await Assert.CatchAsync<Exception>(async () => await c.BackupAsync([DATAFOLDER]));
 
             Assert.That(VanishingFileBackend.MoveTo, Is.Null, "The backup did not upload anything");
             Assert.That(Directory.Exists(TARGETFOLDER), Is.False, "The destination was created again after it disappeared");

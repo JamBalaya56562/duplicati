@@ -288,7 +288,7 @@ namespace Duplicati.UnitTest
 
             using (var c = new Controller("file://" + this.TARGETFOLDER, restoreOptions, null))
             {
-                Assert.ThrowsAsync<Duplicati.Library.Interface.UserInformationException>(
+                await Assert.ThrowsAsync<Duplicati.Library.Interface.UserInformationException>(
                     async () => await c.RestoreAsync(new[] { "*" }),
                     "Expected --restore-all-files without --restore-path to throw");
             }

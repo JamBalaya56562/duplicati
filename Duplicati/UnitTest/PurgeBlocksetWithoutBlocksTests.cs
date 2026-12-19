@@ -83,7 +83,7 @@ public class PurgeBlocksetWithoutBlocksTests : BasicSetupHelper
 
         using (var c = new Controller("file://" + TARGETFOLDER, options, null))
         {
-            Assert.ThrowsAsync<DatabaseInconsistencyException>(async () => await c.BackupAsync([DATAFOLDER]),
+            await Assert.ThrowsAsync<DatabaseInconsistencyException>(async () => await c.BackupAsync([DATAFOLDER]),
                 "The damage should stop the backup, as in the issue");
 
             var broken = await c.ListBrokenFilesAsync(null);

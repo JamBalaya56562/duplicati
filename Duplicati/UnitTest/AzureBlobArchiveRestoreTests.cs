@@ -120,13 +120,13 @@ public class AzureBlobArchiveRestoreTests
     }
 
     [Test]
-    public void ARehydrationAlreadyInProgressIsNotAnError()
+    public async Task ARehydrationAlreadyInProgressIsNotAnError()
     {
         var handler = new ArchiveHandler();
         handler.Blobs["pending.zip"] = ("Archive", "rehydrate-pending-to-hot");
         var wrapper = CreateWrapper(handler);
 
-        Assert.DoesNotThrowAsync(() => wrapper.RequestArchiveRestoreAsync("pending.zip", AccessTier.Hot, RehydratePriority.Standard, CancellationToken.None));
+        await Assert.DoesNotThrowAsync(() => wrapper.RequestArchiveRestoreAsync("pending.zip", AccessTier.Hot, RehydratePriority.Standard, CancellationToken.None));
         Assert.That(handler.TierChanges, Has.Count.EqualTo(1));
     }
 }
