@@ -28,8 +28,6 @@
     <PackageReference Include="Tmds.DBus.Protocol" Version="0.94.2" />
 
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.1" />
-    <!--Condition below is needed to remove Avalonia.Diagnostics package from build output in Release configuration.-->
-    <PackageReference Condition="'$(Configuration)' == 'Debug'" Include="Avalonia.Diagnostics" Version="11.3.13" />
 
     <PackageReference Include="RumpSharp" Version="1.0.1" />
   </ItemGroup>
