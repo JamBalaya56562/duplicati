@@ -28,6 +28,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Duplicati.Library.Interface;
 using Duplicati.Library.ResultSerialization;
+using MailKit;
 using MailKit.Net.Smtp;
 using MimeKit;
 using DnsClient;
