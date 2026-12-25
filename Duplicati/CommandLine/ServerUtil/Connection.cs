@@ -748,8 +748,9 @@ public class Connection
     /// <param name="importMetadata">Whether to import metadata</param>
     /// <param name="extraSettings">Extra settings to apply to the imported backup</param>
     /// <param name="expandEnvironmentVariables">Whether the server expands %VAR% environment variables in the configuration</param>
+    /// <param name="keepDatabasePath">Whether the backup keeps using the local database named in the configuration or in the extra settings</param>
     /// <returns>The backup</returns>
-    public async Task<BackupEntry> ImportBackupAsync(string file, string? password, bool importMetadata, Dictionary<string, string> extraSettings, bool expandEnvironmentVariables = false)
+    public async Task<BackupEntry> ImportBackupAsync(string file, string? password, bool importMetadata, Dictionary<string, string> extraSettings, bool expandEnvironmentVariables = false, bool keepDatabasePath = false)
     {
         var payload = JsonContent.Create(new
         {
@@ -758,7 +759,8 @@ public class Connection
             passphrase = password,
             direct = true,
             replace_settings = extraSettings,
-            expand_env_vars = expandEnvironmentVariables
+            expand_env_vars = expandEnvironmentVariables,
+            keep_database_path = keepDatabasePath
         });
         var response = await client.PostAsync("backups/import", payload);
         await EnsureSuccessStatusCodeWithParsingAsync(response);

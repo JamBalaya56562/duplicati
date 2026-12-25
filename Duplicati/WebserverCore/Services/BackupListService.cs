@@ -114,9 +114,15 @@ public class BackupListService(Connection connection) : IBackupListService
             {
                 if (existingDb)
                 {
-                    backup.SetDBPath(Library.Main.CLIDatabaseLocator.GetDatabasePathForCLI(backup.TargetURL, null, false, false, false));
                     if (string.IsNullOrWhiteSpace(data.Backup.DBPath))
                         throw new Exception("Unable to find remote db path?");
+
+                    // The path is the database the commandline uses for the destination, which can be
+                    // shared, or the database an imported configuration names, which must be free
+                    var cliPath = Library.Main.CLIDatabaseLocator.GetDatabasePathForCLI(backup.TargetURL, null, false, false, false);
+                    backup.SetDBPath(string.Equals(cliPath, data.Backup.DBPath, Library.Utility.Utility.ClientFilenameStringComparison)
+                        ? cliPath
+                        : GetFreeDatabasePath(data.Backup.DBPath));
                 }
 
                 lock (connection.m_lock)
@@ -148,18 +154,21 @@ public class BackupListService(Connection connection) : IBackupListService
     }
 
     /// <inheritdoc/>
-    public ImportBackupOutputDto Import(bool cmdline, bool import_metadata, bool direct, bool temporary, string passphrase, string tempfile, Dictionary<string, string>? replace_settings, bool expand_env_vars = false, string? global_options = null)
+    public ImportBackupOutputDto Import(bool cmdline, bool import_metadata, bool direct, bool temporary, string passphrase, string tempfile, Dictionary<string, string>? replace_settings, bool expand_env_vars = false, string? global_options = null, bool keep_database_path = false)
     {
         var globalOptions = ParseGlobalOptionsImport(global_options);
         if (globalOptions == GlobalOptionsImport.Apply && !direct)
             throw new BadRequestException("Global options can only be applied when the backup is imported directly");
+        // The database of a temporary backup is deleted with it
+        if (keep_database_path && temporary)
+            throw new BadRequestException("A temporary backup cannot use an existing database");
 
         try
         {
             if (cmdline)
                 throw new BadRequestException("Import from commandline not yet implemented");
 
-            var ipx = BackupImportExportHandler.LoadConfiguration(tempfile, import_metadata, () => passphrase);
+            var ipx = BackupImportExportHandler.LoadConfiguration(tempfile, import_metadata, () => passphrase, keep_database_path);
 
             // The variables are in the configuration file; values given to replace are used as they are
             if (expand_env_vars)
@@ -198,6 +207,10 @@ public class BackupListService(Connection connection) : IBackupListService
                 if (replace_settings.TryGetValue("sources", out var sources) && !string.IsNullOrWhiteSpace(sources))
                     ipx.Backup.Sources = sources.Split([Path.PathSeparator], StringSplitOptions.RemoveEmptyEntries);
             }
+
+            if (keep_database_path)
+                ipx.Backup.SetDBPath(GetFreeDatabasePath(ipx.Backup.DBPath));
+
             if (direct)
             {
                 string? assignedId;
@@ -239,6 +252,30 @@ public class BackupListService(Connection connection) : IBackupListService
             connection.LogError("", "Failed to import backup", ex);
             throw new ServerErrorException($"Failed to import backup: {ex.Message}");
         }
+    }
+
+    /// <summary>
+    /// Checks that a new backup can use an existing local database
+    /// </summary>
+    /// <param name="path">The path to the database; a relative path is relative to the data folder</param>
+    /// <returns>The full path to the database</returns>
+    private string GetFreeDatabasePath(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+            throw new BadRequestException("The configuration does not name a local database");
+
+        var fullPath = Path.GetFullPath(connection.ResolveDbPath(path));
+        if (!File.Exists(fullPath))
+            throw new BadRequestException($"The local database does not exist, or the server has no access to it: {fullPath}");
+
+        // Two backups that write to the same database would break each other
+        var user = connection.Backups.Select(x => connection.GetBackup(x.ID!) ?? x).FirstOrDefault(x =>
+            new[] { x.DBPath, Runner.GetEffectiveDBPath(x) }.Any(p => !string.IsNullOrWhiteSpace(p)
+                && string.Equals(Path.GetFullPath(p), fullPath, Library.Utility.Utility.ClientFilenameStringComparison)));
+        if (user != null)
+            throw new BadRequestException($"The local database is already used by the backup \"{user.Name}\": {fullPath}");
+
+        return fullPath;
     }
 
     /// <summary>
