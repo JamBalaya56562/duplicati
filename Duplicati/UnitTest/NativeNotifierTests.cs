@@ -22,6 +22,11 @@
 #nullable enable
 
 using System;
+using System.Linq;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Threading;
+using System.Xml.Linq;
 using Duplicati.GUI.TrayIcon;
 using Duplicati.Library.Snapshots.Windows;
 using NUnit.Framework;
@@ -54,6 +59,60 @@ namespace Duplicati.UnitTest
 
             notifier.NotificationClicked.Invoke();
             Assert.IsTrue(clicked, "The stored callback must be invocable");
+        }
+
+        /// <summary>
+        /// The interface that Windows calls when a toast is clicked
+        /// </summary>
+        [ComImport, Guid("53E31837-6600-4A81-9395-75CFFE746F94"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        private interface INotificationActivationCallback
+        {
+            void Activate([MarshalAs(UnmanagedType.LPWStr)] string appUserModelId, [MarshalAs(UnmanagedType.LPWStr)] string? invokedArgs, IntPtr data, uint count);
+        }
+
+        /// <summary>
+        /// Clicking a toast makes Windows create the registered COM class and call it.
+        /// The same is done here, without showing a toast.
+        /// </summary>
+        [Test]
+        public void ActivatingAToastRaisesTheClick()
+        {
+            if (!OperatingSystem.IsWindows())
+            {
+                Assert.Ignore("Toast notifications are only supported on Windows");
+                return;
+            }
+
+            var notifier = WindowsShimLoader.NewNativeNotifier();
+            using var clicked = new ManualResetEventSlim();
+            notifier.NotificationClicked = clicked.Set;
+
+            var classId = (Guid)notifier.GetType().GetProperty("ActivatorClassId")!.GetValue(null)!;
+            var appId = (string)notifier.GetType().GetProperty("AppUserModelId")!.GetValue(null)!;
+            var activator = (INotificationActivationCallback)Activator.CreateInstance(Type.GetTypeFromCLSID(classId, throwOnError: true)!)!;
+            activator.Activate(appId, null, IntPtr.Zero, 0);
+
+            Assert.IsTrue(clicked.Wait(TimeSpan.FromSeconds(10)), "Activating a toast should raise the callback");
+        }
+
+        /// <summary>
+        /// A message can have any text, such as markup characters or a file name with characters
+        /// that XML does not allow; Windows does not show a toast with invalid XML
+        /// </summary>
+        [Test]
+        public void ToastXmlAcceptsAnyText()
+        {
+            if (!OperatingSystem.IsWindows())
+            {
+                Assert.Ignore("Toast notifications are only supported on Windows");
+                return;
+            }
+
+            var method = WindowsShimLoader.NewNativeNotifier().GetType().GetMethod("CreateToastXml", BindingFlags.Public | BindingFlags.Static)!;
+            var xml = (string)method.Invoke(null, ["A <b> & \"c\"", "bad\u0001 lone\ud800 pair\U0001F600\nline 2"])!;
+
+            var texts = XDocument.Parse(xml).Descendants("text").Select(x => x.Value).ToArray();
+            Assert.AreEqual(new[] { "A <b> & \"c\"", "bad lone pair\U0001F600\nline 2" }, texts);
         }
 
         /// <summary>
