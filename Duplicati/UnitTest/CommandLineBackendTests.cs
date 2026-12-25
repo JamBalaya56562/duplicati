@@ -416,6 +416,24 @@ public class CommandLineBackendTests : BasicSetupHelper
         Assert.That(ex!.Message, Does.Contain(output));
     }
 
+    [Test]
+    public void TextAfterTheListIsIgnored()
+        => Assert.That(CommandLineBackend.ParseListOutput("[{\"Name\":\"a\"}]\nTransferred: 0 B\n").Select(x => x.Name), Is.EqualTo(new[] { "a" }));
+
+    [Test]
+    public void AListFromAScriptIsRead()
+    {
+        // A simple script may quote the numbers, or leave a comma after the last file
+        var entries = CommandLineBackend.ParseListOutput("""
+            [
+            {"Name":"a","Size":"12","ModTime":null,"IsDir":null},
+            {"Name":"b","Size":null},
+            ]
+            """);
+
+        Assert.That(entries.Select(x => (x.Name, x.Size, x.IsFolder)), Is.EqualTo(new[] { ("a", 12L, false), ("b", -1L, false) }));
+    }
+
     [TestCase("[{\"Size\":1}]")]
     [TestCase("[\"a\"]")]
     [TestCase("[{\"Name\":1}]")]
