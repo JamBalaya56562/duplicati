@@ -24,7 +24,6 @@ using Duplicati.Library.Common.IO;
 using Duplicati.Library.Interface;
 using Duplicati.Library.Utility;
 using Duplicati.Library.Utility.Options;
-using OtpNet;
 using System.Runtime.CompilerServices;
 using Duplicati.StreamUtil;
 
@@ -72,7 +71,7 @@ namespace Duplicati.Library.Backend.Mega
                         await cl.LoginAsync(m_username, m_password).ConfigureAwait(false);
                     else
                     {
-                        var totp = new Totp(Base32Encoding.ToBytes(m_twoFactorKey)).ComputeTotp();
+                        var totp = TwoFactorCode.Compute(m_twoFactorKey, DateTimeOffset.UtcNow);
                         await cl.LoginAsync(m_username, m_password, totp).ConfigureAwait(false);
                     }
                     return cl;
