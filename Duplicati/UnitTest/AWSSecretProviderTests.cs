@@ -77,7 +77,7 @@ public class AWSSecretProviderTests
                 {
                     context = await _listener.GetContextAsync().ConfigureAwait(false);
                 }
-                catch (Exception) when (!_listener.IsListening)
+                catch (Exception ex) when (ex is HttpListenerException || !_listener.IsListening)
                 {
                     return;
                 }
