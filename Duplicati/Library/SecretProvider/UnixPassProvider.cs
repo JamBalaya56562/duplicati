@@ -215,12 +215,11 @@ public class UnixPassProvider : ISecretProvider
         var output = await stdoutTask.ConfigureAwait(false);
         var error = await stderrTask.ConfigureAwait(false);
 
-        if (!string.IsNullOrWhiteSpace(error))
-            throw new UserInformationException($"Error running pass: {error}", "PassError");
+        // The error output can also hold warnings from gpg when the secret is read
         if (process.ExitCode != 0)
-            throw new UserInformationException($"pass failed with exit code {process.ExitCode}", "PassFailed");
+            throw new UserInformationException($"pass failed with exit code {process.ExitCode}: {error}", "PassFailed");
         if (string.IsNullOrWhiteSpace(output))
-            throw new UserInformationException("pass returned no output", "PassNoOutput");
+            throw new UserInformationException($"pass returned no output: {error}", "PassNoOutput");
 
         return output.Trim();
     }
