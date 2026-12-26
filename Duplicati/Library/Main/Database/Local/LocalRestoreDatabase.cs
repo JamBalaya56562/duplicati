@@ -1713,6 +1713,10 @@ namespace Duplicati.Library.Main.Database.Local
         public interface IFileToRestore
         {
             /// <summary>
+            /// Gets the ID of the file in the prepared restore file list.
+            /// </summary>
+            long ID { get; }
+            /// <summary>
             /// Gets the target path of the file.
             /// </summary>
             string Path { get; }
@@ -2460,6 +2464,7 @@ namespace Duplicati.Library.Main.Database.Local
         /// </summary>
         private class FileToRestore : IFileToRestore
         {
+            public long ID { get; private set; }
             public string Path { get; private set; }
             public string Hash { get; private set; }
             public long Length { get; private set; }
@@ -2473,6 +2478,7 @@ namespace Duplicati.Library.Main.Database.Local
             /// <param name="length">The length of the file to restore in bytes.</param>
             public FileToRestore(long id, string path, string hash, long length)
             {
+                ID = id;
                 Path = path;
                 Hash = hash;
                 Length = length;
@@ -2507,6 +2513,30 @@ namespace Duplicati.Library.Main.Database.Local
             while (await rd.ReadAsync(token).ConfigureAwait(false))
                 yield return new FileToRestore(
                     rd.ConvertValueToInt64(0), rd.ConvertValueToString(1) ?? "", rd.ConvertValueToString(2) ?? "", rd.ConvertValueToInt64(3));
+        }
+
+        /// <summary>
+        /// Returns the files in the prepared restore file list that do not have all of their data.
+        /// Requires the list of blocks to restore, which only the legacy restore builds.
+        /// </summary>
+        /// <param name="token">A cancellation token to monitor for cancellation requests.</param>
+        /// <returns>The IDs of the files.</returns>
+        public async Task<HashSet<long>> GetFilesWithMissingDataAsync(CancellationToken token)
+        {
+            await using var cmd = m_connection.CreateCommand($@"
+                SELECT DISTINCT ""FileID""
+                FROM ""{m_tempblocktable}""
+                WHERE
+                    ""Restored"" = 0
+                    AND ""Metadata"" = 0
+            ")
+                .SetTransaction(m_rtr);
+
+            var result = new HashSet<long>();
+            await using var rd = await cmd.ExecuteReaderAsync(writeLog: false, token).ConfigureAwait(false);
+            while (await rd.ReadAsync(token).ConfigureAwait(false))
+                result.Add(rd.ConvertValueToInt64(0));
+            return result;
         }
 
         /// <summary>
@@ -2553,8 +2583,8 @@ namespace Duplicati.Library.Main.Database.Local
         /// (<c>Restore.FileProcessor</c>) after a file's content has been successfully
         /// restored and its hash verified, so that <see cref="AddCurrentFilesToRestoredHashesAsync"/>
         /// can record only successfully restored files for de-duplication. The legacy restore
-        /// path sets this flag via the block marker; this method exposes the same update for
-        /// callers that do not have a block marker.
+        /// path sets this flag via the block marker for files that were already in the target,
+        /// and uses this method for the files it has written.
         /// </summary>
         /// <param name="targetfileid">The ID of the file in the prepared restore file list.</param>
         /// <param name="token">A cancellation token to monitor for cancellation requests.</param>
