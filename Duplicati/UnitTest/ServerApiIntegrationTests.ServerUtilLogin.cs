@@ -72,6 +72,32 @@ public partial class ServerApiIntegrationTests
     }
 
     /// <summary>
+    /// ServerUtil logs in to a server with two-factor authentication when it is given the code, and the saved login needs no code
+    /// </summary>
+    [Test]
+    [Category("Integration")]
+    public async Task ServerUtilLogsInWithATwoFactorCode_Async()
+    {
+        await WithAuthenticatedServerAsync(async httpClient =>
+        {
+            var secret = await EnableTotpAsync(httpClient).ConfigureAwait(false);
+            using var settingsFile = new Library.Utility.TempFile();
+            File.WriteAllText(settingsFile, "[]");
+            string[] options = ["--hosturl", httpClient.BaseAddress!.ToString(), "--settings-file", settingsFile];
+
+            // The tests have no terminal to ask for the code on, so the login fails and says what to pass
+            Assert.That(await ServerUtilProgram.MainAsync(["login", "--password", TotpTestPassword, .. options]).ConfigureAwait(false), Is.Not.EqualTo(0));
+            Assert.That(File.ReadAllText(settingsFile), Is.EqualTo("[]"));
+            Assert.That(await ServerUtilProgram.MainAsync(["login", "--password", TotpTestPassword, "--totp-code", "12345", .. options]).ConfigureAwait(false), Is.Not.EqualTo(0));
+            Assert.That(File.ReadAllText(settingsFile), Is.EqualTo("[]"));
+
+            Assert.That(await ServerUtilProgram.MainAsync(["login", "--password", TotpTestPassword, "--totp-code", TotpCodeAt(secret, 1), .. options]).ConfigureAwait(false), Is.EqualTo(0));
+            Assert.That(ReadSavedLogin(settingsFile).Token, Is.Not.Null.And.Not.Empty);
+            Assert.That(await ServerUtilProgram.MainAsync(["list-backups", .. options]).ConfigureAwait(false), Is.EqualTo(0));
+        }).ConfigureAwait(false);
+    }
+
+    /// <summary>
     /// Reads the login that ServerUtil saved
     /// </summary>
     /// <param name="settingsFile">The settings file of ServerUtil</param>

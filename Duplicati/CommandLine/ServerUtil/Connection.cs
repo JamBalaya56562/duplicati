@@ -24,6 +24,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Duplicati.Library.AutoUpdater;
+using Duplicati.WebserverCore.Exceptions;
 using Duplicati.WebserverCore.Middlewares;
 using Duplicati.WebserverCore.Services;
 
@@ -382,7 +383,7 @@ public class Connection
             if (string.IsNullOrWhiteSpace(settings.Password))
                 throw new UserReportedException("Password is required");
 
-            var (accessToken, refreshToken, refreshNonce) = await LoginWithPasswordAsync(client, settings.Password, obtainRefreshToken);
+            var (accessToken, refreshToken, refreshNonce) = await LoginWithPasswordAsync(client, settings.Password, settings.TotpCode, obtainRefreshToken);
             if (string.IsNullOrWhiteSpace(accessToken))
                 throw new InvalidOperationException("Failed to get access token");
 
@@ -415,12 +416,52 @@ public class Connection
     /// </summary>
     /// <param name="client">The HTTP client</param>
     /// <param name="password">The password to use</param>
+    /// <param name="totpCode">The two-factor code to use, if one was given</param>
     /// <param name="obtainRefreshToken">Whether to obtain a refresh token</param>
     /// <returns>The access and refresh tokens</returns>
-    private static Task<(string AccessToken, string? RefreshToken, string? RefreshNonce)> LoginWithPasswordAsync(HttpClient client, string password, bool obtainRefreshToken)
-        => ParseAuthResponseAsync(
-            client.PostAsync("auth/login", JsonContent.Create(new { Password = password, RememberMe = obtainRefreshToken }))
-        );
+    private static async Task<(string AccessToken, string? RefreshToken, string? RefreshNonce)> LoginWithPasswordAsync(HttpClient client, string password, string? totpCode, bool obtainRefreshToken)
+    {
+        Task<HttpResponseMessage> PostAsync(string? code)
+            => client.PostAsync("auth/login", JsonContent.Create(new { Password = password, RememberMe = obtainRefreshToken, TotpCode = code }));
+
+        var response = await PostAsync(totpCode);
+        if (string.IsNullOrWhiteSpace(totpCode) && await IsTotpRequiredAsync(response))
+        {
+            // The server only says that it needs a code when the request has none, so it is asked for here
+            if (Console.IsInputRedirected)
+                throw new UserReportedException("The server needs a two-factor code, and it cannot be asked for, as the input is not a terminal. Pass it with --totp-code, or run the login command first.");
+
+            Console.Write("Enter two-factor code: ");
+            var code = Console.ReadLine();
+            if (string.IsNullOrWhiteSpace(code))
+                throw new UserReportedException("A two-factor code is required");
+
+            response.Dispose();
+            response = await PostAsync(code);
+        }
+
+        return await ParseAuthResponseAsync(Task.FromResult(response));
+    }
+
+    /// <summary>
+    /// Checks if the server refused a login because it has no two-factor code
+    /// </summary>
+    /// <param name="response">The response to the login</param>
+    /// <returns><c>true</c> if the server asks for a code</returns>
+    private static async Task<bool> IsTotpRequiredAsync(HttpResponseMessage response)
+    {
+        if (response.StatusCode != HttpStatusCode.Unauthorized)
+            return false;
+
+        try
+        {
+            return JsonSerializer.Deserialize<ServerError>(await response.Content.ReadAsStringAsync())?.Error == TotpRequiredException.MESSAGE;
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+    }
 
     /// <summary>
     /// Logs in with a refresh token

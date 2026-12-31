@@ -41,6 +41,14 @@ public static class SettingsBinder
         DefaultValueFactory = _ => null
     };
     /// <summary>
+    /// The two-factor code option.
+    /// </summary>
+    public static readonly Option<string?> totpCodeOption = new Option<string?>("--totp-code")
+    {
+        Description = "The code from the authenticator app, which a login with the password needs when the server has two-factor authentication on",
+        DefaultValueFactory = _ => null
+    };
+    /// <summary>
     /// The host URL option.
     /// </summary>
     public static readonly Option<Uri> hostUrlOption = new Option<Uri>("--hosturl")
@@ -177,6 +185,7 @@ public static class SettingsBinder
         Option[] globalOptions =
         [
             passwordOption,
+            totpCodeOption,
             hostUrlOption,
             serverDatafolderOption,
             portableModeOption,
@@ -209,6 +218,7 @@ public static class SettingsBinder
     public static Settings GetSettings(ParseResult parseResult) =>
         Settings.Load(
             parseResult.GetValue(passwordOption),
+            parseResult.GetValue(totpCodeOption),
             parseResult.GetValue(hostUrlOption)!,
             parseResult.GetValue(settingsFileOption)?.FullName ?? "settings.json",
             parseResult.GetValue(insecureOption),

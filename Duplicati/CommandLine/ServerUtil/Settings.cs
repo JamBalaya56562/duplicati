@@ -33,6 +33,7 @@ namespace Duplicati.CommandLine.ServerUtil;
 /// Settings instance for the server utility.
 /// </summary>
 /// <param name="Password">The commandline password</param>
+/// <param name="TotpCode">The commandline two-factor code</param>
 /// <param name="RefreshToken">The saved refresh token</param>
 /// <param name="RefreshNonce">The saved refresh nonce</param>
 /// <param name="HostUrl">The host url to connect to</param>
@@ -45,6 +46,7 @@ namespace Duplicati.CommandLine.ServerUtil;
 /// <param name="IgnoreRevocationFailure">Whether to ignore certificate revocation check failures</param>
 public sealed record Settings(
     string? Password,
+    string? TotpCode,
     string? RefreshToken,
     string? RefreshNonce,
     Uri HostUrl,
@@ -83,6 +85,7 @@ public sealed record Settings(
     /// Loads the settings from the settings file
     /// </summary>
     /// <param name="password">The password to use</param>
+    /// <param name="totpCode">The two-factor code to use with the password</param>
     /// <param name="hostUrl">The host URL to use</param>
     /// <param name="settingsFile">The settings file to use</param>
     /// <param name="insecure">Whether to disable TLS/SSL certificate trust check</param>
@@ -93,7 +96,7 @@ public sealed record Settings(
     /// <param name="acceptedHostCertificate">The SHA1 hash of the host certificate to accept</param>
     /// <param name="ignoreRevocationFailure">Whether to ignore certificate revocation check failures</param>
     /// <returns>The loaded settings</returns>
-    public static Settings Load(string? password, Uri? hostUrl, string settingsFile, bool insecure, string? settingsPassphrase, string? secretProvider, SecretProviderHelper.CachingLevel secretProviderCache, string secretProviderPattern, string? acceptedHostCertificate, bool ignoreRevocationFailure)
+    public static Settings Load(string? password, string? totpCode, Uri? hostUrl, string settingsFile, bool insecure, string? settingsPassphrase, string? secretProvider, SecretProviderHelper.CachingLevel secretProviderCache, string secretProviderPattern, string? acceptedHostCertificate, bool ignoreRevocationFailure)
     {
         hostUrl ??= new Uri($"http://{Utility.IpVersionCompatibleLoopback}:8200");
 
@@ -128,6 +131,7 @@ public sealed record Settings(
 
         return new Settings(
             password,
+            totpCode,
             persistedSettings?.RefreshToken,
             persistedSettings?.RefreshNonce,
             hostUrl,
