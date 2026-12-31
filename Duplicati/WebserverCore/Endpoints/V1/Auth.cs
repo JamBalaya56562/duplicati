@@ -100,7 +100,7 @@ public partial class Auth : IEndpointV1
             var cookieName = GetCookieName(httpContextAccessor);
             try
             {
-                var result = await loginProvider.PerformLoginWithPasswordAsync(input.Password, !(input.RememberMe ?? false), ct);
+                var result = await loginProvider.PerformLoginWithPasswordAsync(input.Password, input.TotpCode, !(input.RememberMe ?? false), ct);
                 if (!string.IsNullOrWhiteSpace(result.RefreshToken))
                     AddCookie(httpContextAccessor.HttpContext!, cookieName, result.RefreshToken, DateTimeOffset.UtcNow.AddMinutes(jWTConfig.RefreshTokenDurationInMinutes));
                 return new Dto.AccessTokenOutputDto(result.AccessToken, result.Nonce);
@@ -108,6 +108,11 @@ public partial class Auth : IEndpointV1
             catch (TooManyRequestsException)
             {
                 // Let the client know it is being throttled
+                throw;
+            }
+            catch (TotpRequiredException)
+            {
+                // Let the client know it has to ask for the code
                 throw;
             }
             catch (Exception ex)
@@ -118,17 +123,51 @@ public partial class Auth : IEndpointV1
             }
         });
 
-        group.MapPost("auth/issuesignintoken", async ([FromServices] Connection connection, [FromServices] IJWTTokenProvider tokenProvider, [FromServices] ILoginAttemptThrottle loginThrottle, [FromBody] Dto.IssueSigninTokenInputDto input, CancellationToken ct) =>
+        group.MapPost("auth/issuesignintoken", async ([FromServices] Connection connection, [FromServices] IJWTTokenProvider tokenProvider, [FromServices] ILoginProvider loginProvider, [FromBody] Dto.IssueSigninTokenInputDto input, CancellationToken ct) =>
         {
             if (connection.ApplicationSettings.DisableSigninTokens)
                 throw new UnauthorizedException("Signin tokens are disabled");
 
-            if (!await loginThrottle.VerifyAsync(() => connection.ApplicationSettings.VerifyWebserverPassword(input.Password), ct))
+            // A signin token logs in, so it is given out for what a login needs
+            if (!await loginProvider.VerifyPasswordAndCodeAsync(input.Password, input.TotpCode, ct))
                 throw new UnauthorizedException("Incorrect password");
 
             var signinToken = tokenProvider.CreateSigninToken("web-api", true);
             return new Dto.SigninTokenOutputDto(signinToken);
         });
+
+        group.MapGet("auth/totp", ([FromServices] ITotpService totpService)
+            => new Dto.TotpStatusDto(totpService.IsEnabled)).RequireAuthorization();
+
+        group.MapPost("auth/totp/setup", ([FromServices] ITotpService totpService) =>
+        {
+            // The secret in use is not replaced by a login that never showed a code for it
+            if (totpService.IsEnabled)
+                throw new ConflictException("Two-factor authentication is already on. Turn it off before setting it up again.");
+
+            var setup = totpService.BeginSetup();
+            return new Dto.TotpSetupOutputDto(setup.Secret, setup.Uri);
+        }).RequireAuthorization();
+
+        group.MapPost("auth/totp/enable", ([FromServices] ITotpService totpService, [FromBody] Dto.TotpCodeInputDto input) =>
+        {
+            if (totpService.IsEnabled)
+                throw new ConflictException("Two-factor authentication is already on. Turn it off before setting it up again.");
+            if (!totpService.CompleteSetup(input.Code))
+                throw new BadRequestException("The code is not correct, or the setup was started too long ago");
+
+            return new Dto.TotpStatusDto(true);
+        }).RequireAuthorization();
+
+        group.MapPost("auth/totp/disable", async ([FromServices] ITotpService totpService, [FromServices] ILoginAttemptThrottle loginThrottle, [FromBody] Dto.TotpCodeInputDto input, CancellationToken ct) =>
+        {
+            // A login alone does not turn the second factor off, as that is what a stolen login would do first
+            if (totpService.IsEnabled && !await loginThrottle.VerifyAsync(() => totpService.VerifyCode(input.Code), ct))
+                throw new BadRequestException("The code is not correct");
+
+            totpService.Disable();
+            return new Dto.TotpStatusDto(false);
+        }).RequireAuthorization();
 
         group.MapPost("auth/refresh/logout", ([FromServices] ILoginProvider loginProvider, [FromServices] IHttpContextAccessor httpContextAccessor, [FromBody] Dto.RefreshTokenInputDto? input) =>
             PerformLogout(loginProvider, httpContextAccessor, input));
@@ -168,7 +207,7 @@ public partial class Auth : IEndpointV1
             return new Dto.AccessTokenOutputDto(tokenProvider.CreateForeverToken(), null);
         }).RequireAuthorization();
 
-        group.MapPost("auth/status", ([FromServices] IHttpContextAccessor httpContextAccessor, [FromServices] IJWTTokenProvider tokenProvider) =>
+        group.MapPost("auth/status", ([FromServices] IHttpContextAccessor httpContextAccessor, [FromServices] IJWTTokenProvider tokenProvider, [FromServices] ITotpService totpService) =>
         {
             var httpContext = httpContextAccessor.HttpContext;
             var user = httpContext?.User;
@@ -180,6 +219,8 @@ public partial class Auth : IEndpointV1
                 {
                     authorized = false,
                     message = "Not authorized",
+                    // Lets the login page ask for the code up front
+                    totpRequired = totpService.IsEnabled,
                 });
 
 

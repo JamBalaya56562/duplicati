@@ -19,4 +19,4 @@
 // FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER 
 // DEALINGS IN THE SOFTWARE.
 namespace Duplicati.WebserverCore.Dto;
-public sealed record IssueSigninTokenInputDto(string Password);
+public sealed record IssueSigninTokenInputDto(string Password, string? TotpCode);

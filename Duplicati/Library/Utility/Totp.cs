@@ -69,6 +69,41 @@ public static class Totp
     }
 
     /// <summary>
+    /// Makes a new random secret of 160 bits, the size RFC 4226 recommends
+    /// </summary>
+    /// <returns>The secret, in base32</returns>
+    public static string CreateSecret()
+        => EncodeSecret(RandomNumberGenerator.GetBytes(20));
+
+    /// <summary>
+    /// Encodes a key in base32, without padding
+    /// </summary>
+    /// <param name="key">The raw key</param>
+    /// <returns>The secret, as authenticator apps take it</returns>
+    public static string EncodeSecret(ReadOnlySpan<byte> key)
+    {
+        var result = new System.Text.StringBuilder((key.Length * 8 + 4) / 5);
+        var buffer = 0;
+        var bits = 0;
+        foreach (var b in key)
+        {
+            buffer = (buffer << 8) | b;
+            bits += 8;
+            while (bits >= 5)
+            {
+                bits -= 5;
+                result.Append(Base32Alphabet[(buffer >> bits) & 31]);
+                buffer &= (1 << bits) - 1;
+            }
+        }
+
+        if (bits > 0)
+            result.Append(Base32Alphabet[(buffer << (5 - bits)) & 31]);
+
+        return result.ToString();
+    }
+
+    /// <summary>
     /// Decodes a base32 secret as authenticator apps present it:
     /// in upper or lower case, with spaces, dashes and padding ignored
     /// </summary>

@@ -183,6 +183,11 @@ public static class WebServerLoader
     public const string OPTION_WEBSERVICE_ENABLE_FOLDER_STATUS_SERVICE = "webservice-enable-folder-status-service";
 
     /// <summary>
+    /// Option for removing the two-factor secret, for a login whose authenticator app is lost
+    /// </summary>
+    public const string OPTION_WEBSERVICE_DISABLE_TOTP = "webservice-disable-totp";
+
+    /// <summary>
     /// Option for enabling the MCP server endpoint
     /// </summary>
     public const string OPTION_WEBSERVICE_ENABLE_MCP_SERVER = "webservice-enable-mcp-server";

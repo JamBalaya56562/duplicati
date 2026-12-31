@@ -89,7 +89,8 @@ public class DuplicatiServerClient : IDisposable
     /// <param name="cancellationToken">The cancellation token.</param>
     private async Task AcquireBearerViaPasswordAuthAsync(string password, CancellationToken cancellationToken)
     {
-        var loginResult = await LoginV1Async(new LoginInputDto(password, true), cancellationToken).ConfigureAwait(false);
+        // This client has no code to give, so it cannot log in with the password where two-factor authentication is on
+        var loginResult = await LoginV1Async(new LoginInputDto(password, true, null), cancellationToken).ConfigureAwait(false);
         SetTokenAuthentication(loginResult.AccessToken);
     }
 

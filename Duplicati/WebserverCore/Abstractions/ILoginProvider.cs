@@ -46,10 +46,21 @@ public interface ILoginProvider
     /// Performs a login with a password.
     /// </summary>
     /// <param name="password">The password.</param>
+    /// <param name="totpCode">The time-based one-time code, which is needed when two-factor authentication is on.</param>
     /// <param name="shortLived">Whether to issue a short-lived refresh token.</param>
     /// <param name="ct">The cancellation token.</param>
     /// <returns>The access token, refresh token, and nonce.</returns>
-    Task<(string AccessToken, string RefreshToken, string? Nonce)> PerformLoginWithPasswordAsync(string password, bool shortLived, CancellationToken ct);
+    Task<(string AccessToken, string RefreshToken, string? Nonce)> PerformLoginWithPasswordAsync(string password, string? totpCode, bool shortLived, CancellationToken ct);
+
+    /// <summary>
+    /// Verifies the password, and the time-based one-time code when two-factor authentication is on.
+    /// </summary>
+    /// <param name="password">The password.</param>
+    /// <param name="totpCode">The time-based one-time code.</param>
+    /// <param name="ct">The cancellation token.</param>
+    /// <returns><c>true</c> if the password and the code are accepted.</returns>
+    /// <exception cref="Exceptions.TotpRequiredException">Thrown if a code is needed and none is given.</exception>
+    Task<bool> VerifyPasswordAndCodeAsync(string password, string? totpCode, CancellationToken ct);
 
     /// <summary>
     /// Performs a logout with a refresh token.

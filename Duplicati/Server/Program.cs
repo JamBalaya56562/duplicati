@@ -832,6 +832,10 @@ namespace Duplicati.Server
             if (commandlineOptions.ContainsKey(WebServerLoader.OPTION_WEBSERVICE_ENABLE_MCP_SERVER))
                 connection.ApplicationSettings.EnableMcpServer = Library.Utility.Utility.ParseBoolOption(commandlineOptions, WebServerLoader.OPTION_WEBSERVICE_ENABLE_MCP_SERVER);
 
+            // The way back in when the authenticator app is lost: whoever can start the server can turn the second factor off
+            if (Library.Utility.Utility.ParseBoolOption(commandlineOptions, WebServerLoader.OPTION_WEBSERVICE_DISABLE_TOTP))
+                connection.ApplicationSettings.TotpSecret = null;
+
             if (commandlineOptions.ContainsKey(WebServerLoader.OPTION_WEBSERVICE_PASSWORD))
             {
                 // Without a value, the password does not match and cannot be set, as with an empty one
@@ -2055,6 +2059,7 @@ namespace Duplicati.Server
             new CommandLineArgument(WebServerLoader.OPTION_WEBSERVICE_TOKENDURATION, CommandLineArgument.ArgumentType.Timespan, Strings.Program.WebserverTokenDurationDescription, Strings.Program.WebserverTokenDurationDescription, WebServerLoader.DEFAULT_OPTION_TOKENDURATION),
             new CommandLineArgument(WebServerLoader.OPTION_WEBSERVICE_ENABLE_FOLDER_STATUS_SERVICE, CommandLineArgument.ArgumentType.Boolean, Strings.Program.WebserverEnableFolderStatusServiceDescription, Strings.Program.WebserverEnableFolderStatusServiceDescription),
             new CommandLineArgument(WebServerLoader.OPTION_WEBSERVICE_ENABLE_MCP_SERVER, CommandLineArgument.ArgumentType.Boolean, Strings.Program.WebserverEnableMcpServerDescription, Strings.Program.WebserverEnableMcpServerDescription),
+            new CommandLineArgument(WebServerLoader.OPTION_WEBSERVICE_DISABLE_TOTP, CommandLineArgument.ArgumentType.Boolean, Strings.Program.WebserverDisableTotpShort, Strings.Program.WebserverDisableTotpLong),
             new CommandLineArgument(WebServerLoader.OPTION_CONFIGURE_HTTPS, CommandLineArgument.ArgumentType.Boolean, Strings.Program.ConfigureHttpsShort, Strings.Program.ConfigureHttpsLong),
             new CommandLineArgument(WebServerLoader.OPTION_CONFIGURE_HTTPS_HOSTNAMES, CommandLineArgument.ArgumentType.String, Strings.Program.ConfigureHttpsHostnamesShort, Strings.Program.ConfigureHttpsHostnamesLong),
             new CommandLineArgument(WebServerLoader.OPTION_SUPPRESS_WELCOME_PAGE, CommandLineArgument.ArgumentType.Boolean, Strings.Program.SuppressWelcomePageShort, Strings.Program.SuppressWelcomePageLong),

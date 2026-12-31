@@ -27,7 +27,7 @@ using Duplicati.WebserverCore.Middlewares;
 
 namespace Duplicati.WebserverCore.Services;
 
-public class LoginProvider(ITokenFamilyStore repo, IJWTTokenProvider tokenProvider, JWTConfig jwtConfig, Connection connection, ILoginAttemptThrottle loginThrottle, ISigninTokenUseTracker signinTokenUseTracker, IWebsocketAccessor websocketAccessor) : ILoginProvider
+public class LoginProvider(ITokenFamilyStore repo, IJWTTokenProvider tokenProvider, JWTConfig jwtConfig, Connection connection, ILoginAttemptThrottle loginThrottle, ISigninTokenUseTracker signinTokenUseTracker, IWebsocketAccessor websocketAccessor, ITotpService totpService) : ILoginProvider
 {
     private static readonly string LOGTAG = Log.LogTagFromType<LoginProvider>();
 
@@ -84,9 +84,21 @@ public class LoginProvider(ITokenFamilyStore repo, IJWTTokenProvider tokenProvid
         );
     }
 
-    public async Task<(string AccessToken, string RefreshToken, string? Nonce)> PerformLoginWithPasswordAsync(string password, bool shortLived, CancellationToken ct)
+    public async Task<bool> VerifyPasswordAndCodeAsync(string password, string? totpCode, CancellationToken ct)
     {
-        if (!await loginThrottle.VerifyAsync(() => connection.ApplicationSettings.VerifyWebserverPassword(password), ct))
+        // Asked for before anything is checked, so the answer does not tell whether the password is right
+        if (totpService.IsEnabled && string.IsNullOrWhiteSpace(totpCode))
+            throw new TotpRequiredException();
+
+        // The code is only looked at with the right password, and a wrong code counts as a failed attempt
+        return await loginThrottle.VerifyAsync(() =>
+            connection.ApplicationSettings.VerifyWebserverPassword(password)
+            && (!totpService.IsEnabled || totpService.VerifyCode(totpCode)), ct);
+    }
+
+    public async Task<(string AccessToken, string RefreshToken, string? Nonce)> PerformLoginWithPasswordAsync(string password, string? totpCode, bool shortLived, CancellationToken ct)
+    {
+        if (!await VerifyPasswordAndCodeAsync(password, totpCode, ct))
             throw new UnauthorizedException("Invalid password");
 
         var userId = "webserver";

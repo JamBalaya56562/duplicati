@@ -71,7 +71,7 @@ class Program
         {
             // Issue a signin token
             var signinTokenResult = await client.IssueSigninTokenV1Async(
-                new IssueSigninTokenInputDto(Environment.GetEnvironmentVariable("TEST_PASSWORD")!) { }, CancellationToken.None);
+                new IssueSigninTokenInputDto(Environment.GetEnvironmentVariable("TEST_PASSWORD")!, null) { }, CancellationToken.None);
             Console.WriteLine($"✓ Signin token issued: {signinTokenResult.Token[..10]}...");
 
             // Issue a single operation token

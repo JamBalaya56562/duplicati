@@ -25,4 +25,5 @@ namespace Duplicati.WebserverCore.Dto;
 /// </summary>
 /// <param name="Password">The password.</param>
 /// <param name="RememberMe">Whether to stay signed in.</param>
-public sealed record LoginInputDto(string Password, bool? RememberMe);
+/// <param name="TotpCode">The time-based one-time code, which is needed when two-factor authentication is on.</param>
+public sealed record LoginInputDto(string Password, bool? RememberMe, string? TotpCode);
