@@ -31,6 +31,38 @@
             <div class="sublabel" translate>By default, the tray icon will open the user interface with a token that unlocks the user interface. This ensures that you can access the user interface from the tray icon, while requiring others to enter a password. If you prefer having to type in the password, even when accessing the user interface from the tray icon, enable this option.</div>
         </div>
 
+        <div ng-show="totpState != 'unknown'">
+            <h2 translate>Two-factor authentication</h2>
+            <div class="input mixed multiple">
+                <label id="totpStatus">{{getTotpStatusText()}}</label>
+                <div class="sublabel" translate>With two-factor authentication, signing in with the password also needs a code from an authenticator app. The tray icon on this machine opens the user interface as before. If the app is lost, start the server once with --webservice-disable-totp.</div>
+            </div>
+
+            <div class="input mixed multiple" ng-show="totpState == 'off'">
+                <input type="button" id="beginTotpSetup" class="submit" value="{{'Set up two-factor authentication' | translate}}" ng-click="beginTotpSetup()" />
+            </div>
+
+            <div class="input mixed multiple" ng-show="totpState == 'setup'">
+                <label translate>Add this key to your authenticator app:</label>
+                <code id="totpSecret">{{totp.secret}}</code>
+            </div>
+
+            <div class="input mixed multiple" ng-show="totpState == 'setup' || totpState == 'on'">
+                <label for="totpCode" ng-show="totpState == 'setup'" translate>Enter the code the app shows to turn two-factor authentication on</label>
+                <label for="totpCode" ng-show="totpState == 'on'" translate>Enter a code from the app to turn two-factor authentication off</label>
+                <input type="text" id="totpCode" name="totpCode" inputmode="numeric" autocomplete="one-time-code" ng-model="totp.code" />
+            </div>
+
+            <div class="input mixed multiple" ng-show="totpState == 'setup'">
+                <input type="button" id="enableTotp" class="submit" value="{{'Turn on two-factor authentication' | translate}}" ng-click="enableTotp()" />
+                <input type="button" id="cancelTotpSetup" class="submit" value="{{'Cancel' | translate}}" ng-click="cancelTotpSetup()" />
+            </div>
+
+            <div class="input mixed multiple" ng-show="totpState == 'on'">
+                <input type="button" id="disableTotp" class="submit" value="{{'Turn off two-factor authentication' | translate}}" ng-click="disableTotp()" />
+            </div>
+        </div>
+
         <h2 translate>Remote access control</h2>
         <div class="input mixed multiple">
             <label translate>Status: {{getRemoteControlStatusText()}}</label>

@@ -53,6 +53,47 @@ backupApp.controller('SystemSettingsController', function($rootScope, $scope, $r
         $rootScope.$broadcast('ui_language_changed');
     };
 
+    // Two-factor authentication is changed right away with its own requests, not with the save button
+    $scope.totpState = 'unknown';
+    $scope.totp = { secret: '', code: '' };
+
+    function mapTotpStatus(data) {
+        $scope.totp = { secret: '', code: '' };
+        $scope.totpState = data.data.Enabled ? 'on' : 'off';
+    }
+
+    // The section stays hidden if the server does not answer
+    AppService.get('/auth/totp').then(mapTotpStatus, function() { });
+
+    $scope.getTotpStatusText = function() {
+        if ($scope.totpState == 'on')
+            return gettextCatalog.getString('Two-factor authentication is on');
+        if ($scope.totpState == 'setup')
+            return gettextCatalog.getString('Two-factor authentication is being set up');
+        return gettextCatalog.getString('Two-factor authentication is off');
+    };
+
+    $scope.beginTotpSetup = function() {
+        AppService.post('/auth/totp/setup').then(function(data) {
+            $scope.totp = { secret: data.data.Secret, code: '' };
+            $scope.totpState = 'setup';
+        }, AppUtils.connectionError);
+    };
+
+    $scope.cancelTotpSetup = function() {
+        // The server stores nothing until the setup is completed
+        $scope.totp = { secret: '', code: '' };
+        $scope.totpState = 'off';
+    };
+
+    $scope.enableTotp = function() {
+        AppService.post('/auth/totp/enable', { Code: $scope.totp.code }).then(mapTotpStatus, AppUtils.connectionError);
+    };
+
+    $scope.disableTotp = function() {
+        AppService.post('/auth/totp/disable', { Code: $scope.totp.code }).then(mapTotpStatus, AppUtils.connectionError);
+    };
+
     AppService.get('/serversettings').then(function(data) {
 
         $scope.rawdata = data.data;

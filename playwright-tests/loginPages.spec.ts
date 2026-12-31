@@ -103,3 +103,68 @@ test("signin.html continues when the refresh succeeds", async ({ page }) => {
   await page.waitForURL(`${SERVER_URL}/`);
   expect(await page.evaluate(() => localStorage.getItem("v1:persist:duplicati:refreshNonce"))).toBe("nonce-from-refresh");
 });
+
+// The server only knows the real code, so the answers of a server with two-factor authentication are given here
+const TOTP_REQUIRED = { status: 401, contentType: "application/json", body: JSON.stringify({ Error: "A two-factor code is required", Code: 401 }) };
+
+test("login.html has no code field when the server does not ask for one", async ({ page }) => {
+  await page.goto(`${SERVER_URL}/login.html`);
+  await expect(page.locator("#no-js-warning")).toBeHidden();
+  await expect(page.locator("#login-totp")).toBeHidden();
+});
+
+test("login.html shows the code field when the server says a code is needed", async ({ page }) => {
+  await stubRoot(page);
+  await page.route("**/api/v1/auth/status", (route) =>
+    route.fulfill({ contentType: "application/json", body: JSON.stringify({ authorized: false, totpRequired: true }) }),
+  );
+  const logins: any[] = [];
+  await page.route("**/api/v1/auth/login", (route) => {
+    logins.push(route.request().postDataJSON());
+    return route.fulfill({ contentType: "application/json", body: JSON.stringify({ AccessToken: "token", RefreshNonce: "nonce" }) });
+  });
+
+  await page.goto(`${SERVER_URL}/login.html`);
+  await expect(page.locator("#login-totp")).toBeVisible();
+  await page.fill("#login-password", "the-password");
+  await page.fill("#login-totp", " 123456 ");
+  await page.click("#login-button");
+
+  await page.waitForURL(`${SERVER_URL}/`);
+  expect(logins).toEqual([{ Password: "the-password", RememberMe: true, TotpCode: "123456" }]);
+});
+
+test("login.html asks for the code when the login is refused for having none", async ({ page }) => {
+  await stubRoot(page);
+  const alerts: string[] = [];
+  page.on("dialog", async (dialog) => {
+    alerts.push(dialog.message());
+    await dialog.dismiss();
+  });
+  const logins: any[] = [];
+  await page.route("**/api/v1/auth/login", (route) => {
+    const login = route.request().postDataJSON();
+    logins.push(login);
+    return login.TotpCode
+      ? route.fulfill({ contentType: "application/json", body: JSON.stringify({ AccessToken: "token", RefreshNonce: "nonce" }) })
+      : route.fulfill(TOTP_REQUIRED);
+  });
+
+  await page.goto(`${SERVER_URL}/login.html`);
+  await expect(page.locator("#login-totp")).toBeHidden();
+  await page.fill("#login-password", "the-password");
+  await page.click("#login-button");
+
+  // The password stays, and the code is asked for without an error
+  await expect(page.locator("#login-totp")).toBeFocused();
+  await expect(page.locator("#login-password")).toHaveValue("the-password");
+  expect(alerts).toEqual([]);
+
+  await page.fill("#login-totp", "654321");
+  await page.press("#login-totp", "Enter");
+  await page.waitForURL(`${SERVER_URL}/`);
+  expect(logins).toEqual([
+    { Password: "the-password", RememberMe: true },
+    { Password: "the-password", RememberMe: true, TotpCode: "654321" },
+  ]);
+});
