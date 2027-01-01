@@ -324,6 +324,50 @@ namespace Duplicati.UnitTest
                 }).CPUIntensity;
         }
 
+        [Test]
+        [Category("Options")]
+        public void TheCpuIntensityLabelsItsLowestMiddleAndHighestValue()
+        {
+            var labels = CreateOptions().SupportedCommands.Single(x => x.Name == "cpu-intensity").ValueLabels;
+            Assert.That(labels, Is.Not.Null);
+            Assert.That(labels!.Select(x => x.Value), Is.EqualTo(new[] { "1", "5", "10" }));
+            Assert.That(labels!.Select(x => x.Label), Is.Unique.And.All.Not.Empty);
+        }
+
+        [Test]
+        [Category("Options")]
+        public void EveryLabelBelongsToAValidValueOfItsOption()
+        {
+            // A label for a value the option does not list is never shown
+            foreach (var option in CreateOptions().SupportedCommands.Where(x => x.ValueLabels != null))
+                Assert.That(option.ValueLabels!.Select(x => x.Value), Is.Unique.And.SubsetOf(option.ValidValues ?? []), option.Name);
+        }
+
+        [Test]
+        [Category("Options")]
+        public void TheHelpShowsTheLabelsNextToTheirValues()
+        {
+            var lines = new List<string>();
+            CommandLineArgument.PrintArgument(lines, new CommandLineArgument("level", CommandLineArgument.ArgumentType.Integer, "short", "long", "3", null, ["1", "2", "3"])
+            {
+                ValueLabels = [new CommandLineArgumentValueLabel("1", "Lowest"), new CommandLineArgumentValueLabel("3", "Highest")]
+            });
+
+            Assert.That(lines, Has.One.EndsWith(": 1 (Lowest), 2, 3 (Highest)"));
+            // The default is what to write on the command line, so it stays the bare value
+            Assert.That(lines, Has.One.EndsWith(": 3"));
+        }
+
+        [Test]
+        [Category("Options")]
+        public void TheHelpOfAnOptionWithoutLabelsListsTheBareValues()
+        {
+            var lines = new List<string>();
+            CommandLineArgument.PrintArgument(lines, new CommandLineArgument("level", CommandLineArgument.ArgumentType.Integer, "short", "long", "3", null, ["1", "2", "3"]));
+
+            Assert.That(lines, Has.One.EndsWith(": 1, 2, 3"));
+        }
+
         /// <summary>
         /// The options whose accessor moves a value below a smallest one up to it, and how to read each
         /// </summary>

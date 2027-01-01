@@ -85,5 +85,14 @@ namespace Duplicati.Library.Interface
         /// </summary>
         [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
         CommandLineArgumentRange? ValueRange { get; }
+
+        /// <summary>
+        /// Labels for the entries in <see cref="ValidValues"/> that do not explain themselves, or null if
+        /// there are none. A value without a label is shown as it is, and the labels are only for display:
+        /// the option is still given the value.
+        /// It is left out of the serialized form when null, like <see cref="ValueRange"/>.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        CommandLineArgumentValueLabel[]? ValueLabels { get; }
     }
 }

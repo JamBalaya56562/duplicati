@@ -477,6 +477,9 @@ namespace Duplicati.Library.Main.Strings
 
         public static string CPUIntensityShort { get { return LC.L("CPU intensity level"); } }
         public static string CPUIntensityLong { get { return LC.L("Set the CPU intensity level to limit CPU resource utilization. A higher number translates into a higher utilization budget. E.g. 10 would mean no restrictions. Must be an integer between 1-10."); } }
+        public static string CPUIntensityLowestLabel { get { return LC.L("Lowest"); } }
+        public static string CPUIntensityMediumLabel { get { return LC.L("Medium"); } }
+        public static string CPUIntensityHighestLabel { get { return LC.L("Highest"); } }
 
         public static string RemoteSyncJsonConfigShort { get { return LC.L("Remote synchronization configuration"); } }
         public static string RemoteSyncJsonConfigLong { get { return LC.L("JSON string or file path containing remote synchronization configuration. The configuration is an object with a \"destinations\" array, and optionally \"sync-on-warnings\". Each destination has a \"url\", and optionally: \"mode\" (inline, interval or counting), \"interval\", \"count\", \"sync-database-path\", \"dry-run\", \"force\", \"auto-create-folders\", \"backend-retries\", \"backend-retry-delay\" (milliseconds), \"backend-retry-with-exponential-backoff\", and \"dst-options\" and \"global-options\" (lists of key=value options for the destination)."); } }

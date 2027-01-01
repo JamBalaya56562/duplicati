@@ -21,6 +21,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 
 namespace Duplicati.Library.Interface
@@ -178,6 +179,11 @@ namespace Duplicati.Library.Interface
         /// The range of values the option accepts, or null if no range is published for it
         /// </summary>
         public CommandLineArgumentRange? ValueRange { get; init; }
+
+        /// <summary>
+        /// Labels for the valid values that do not explain themselves, or null if there are none
+        /// </summary>
+        public CommandLineArgumentValueLabel[]? ValueLabels { get; init; }
 
         /// <summary>
         /// Creates a new CommandLineArgument instance
@@ -338,12 +344,24 @@ namespace Duplicati.Library.Interface
                 lines.Add(indent + "  * " + Strings.CommandLineArgument.AliasesHeader + ": --" + string.Join(", --", arg.Aliases));
 
             if (arg.ValidValues != null && arg.ValidValues.Length > 0)
-                lines.Add(indent + "  * " + Strings.CommandLineArgument.ValuesHeader + ": " + string.Join(", ", arg.ValidValues));
+                lines.Add(indent + "  * " + Strings.CommandLineArgument.ValuesHeader + ": " + string.Join(", ", arg.ValidValues.Select(x => FormatValue(arg, x))));
 
             if (!string.IsNullOrEmpty(arg.DefaultValue))
                 lines.Add(indent + "  * " + Strings.CommandLineArgument.DefaultValueHeader + ": " + arg.DefaultValue);
 
 
+        }
+
+        /// <summary>
+        /// Formats a valid value for the help text, followed by its label if it has one
+        /// </summary>
+        /// <param name="arg">The argument the value belongs to</param>
+        /// <param name="value">The value to format</param>
+        /// <returns>The text to show for the value</returns>
+        private static string FormatValue(ICommandLineArgument arg, string value)
+        {
+            var label = arg.ValueLabels?.FirstOrDefault(x => x.Value == value)?.Label;
+            return string.IsNullOrEmpty(label) ? value : $"{value} ({label})";
         }
 
     }

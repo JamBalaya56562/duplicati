@@ -886,7 +886,13 @@ namespace Duplicati.Library.Main
             {
                 ValueRange = new CommandLineArgumentRange(
                     MIN_CPU_INTENSITY.ToString(CultureInfo.InvariantCulture),
-                    MAX_CPU_INTENSITY.ToString(CultureInfo.InvariantCulture))
+                    MAX_CPU_INTENSITY.ToString(CultureInfo.InvariantCulture)),
+                ValueLabels =
+                [
+                    new CommandLineArgumentValueLabel("1", Strings.Options.CPUIntensityLowestLabel),
+                    new CommandLineArgumentValueLabel("5", Strings.Options.CPUIntensityMediumLabel),
+                    new CommandLineArgumentValueLabel("10", Strings.Options.CPUIntensityHighestLabel)
+                ]
             },
 
             new CommandLineArgument("remote-sync-json-config", CommandLineArgument.ArgumentType.String, Strings.Options.RemoteSyncJsonConfigShort, Strings.Options.RemoteSyncJsonConfigLong),
