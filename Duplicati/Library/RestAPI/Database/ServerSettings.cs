@@ -93,6 +93,8 @@ namespace Duplicati.Server.Database
             public const string HAS_FIXED_INVALID_BACKUPID = "has-fixed-invalid-backup-id";
             [GuardedInput, GuardedOutput]
             public const string PATH_ENCODING = "path-encoding";
+            [GuardedInput, GuardedOutput]
+            public const string TLS_OPTIONS_REWRITTEN = "tls-options-rewritten";
             public const string UPDATE_CHANNEL = "update-channel";
             public const string USAGE_REPORTER_LEVEL = "usage-reporter-level";
             public const string DISABLE_TRAY_ICON_LOGIN = "disable-tray-icon-login";
@@ -993,6 +995,16 @@ namespace Duplicati.Server.Database
         {
             get => settings[CONST.PATH_ENCODING] == "1";
             set => SetAndSaveSetting(CONST.PATH_ENCODING, value ? "1" : null);
+        }
+
+        /// <summary>
+        /// <c>true</c> if the stored destinations say with <c>--disable-tls</c> that they connect without
+        /// encryption, which <see cref="Connection.RewriteLegacyTlsOptions()"/> brings them to once
+        /// </summary>
+        public bool HasRewrittenTlsOptions
+        {
+            get => settings[CONST.TLS_OPTIONS_REWRITTEN] == "1";
+            set => SetAndSaveSetting(CONST.TLS_OPTIONS_REWRITTEN, value ? "1" : null);
         }
 
         public bool FixedInvalidBackupId

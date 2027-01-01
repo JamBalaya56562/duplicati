@@ -316,6 +316,9 @@ namespace Duplicati.Server
                 if (!connection.ApplicationSettings.HasRawFileNames)
                     connection.RewriteRawFileNames();
 
+                if (!connection.ApplicationSettings.HasRewrittenTlsOptions)
+                    connection.RewriteLegacyTlsOptions();
+
                 connection.ApplicationSettings.UpgradePasswordToKBDF();
 
                 if (Library.Utility.Utility.ParseBoolOption(commandlineOptions, WebServerLoader.OPTION_SUPPRESS_WELCOME_PAGE))

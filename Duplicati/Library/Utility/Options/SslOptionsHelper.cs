@@ -22,6 +22,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Net.Http;
 using Duplicati.Library.Interface;
 
@@ -149,6 +150,92 @@ public static class SslOptionsHelper
 
         // The option that used to turn TLS on is reported where all deprecated options are
         return null;
+    }
+
+    /// <summary>
+    /// The result of bringing a stored destination to the options that are used now
+    /// </summary>
+    /// <param name="Url">The url to store</param>
+    /// <param name="RemoveUseSslOption">Whether the option that used to turn TLS on is to be removed from the options stored next to the url</param>
+    public sealed record LegacyTlsRewrite(string Url, bool RemoveUseSslOption);
+
+    /// <summary>
+    /// Brings a destination that was stored while a connection was unencrypted unless TLS was
+    /// asked for, to the options that are used now, so that it connects the way it did before.
+    /// A destination that asked for TLS, with the option or with a scheme such as <c>webdavs</c>,
+    /// loses that spelling. One that did not ask for it gets the option that turns TLS off.
+    /// The rest of the url is kept as it was written.
+    /// </summary>
+    /// <param name="url">The stored url</param>
+    /// <param name="options">The options stored next to the url, without the leading dashes; the url wins over them</param>
+    /// <param name="hasDisableTls">Tells if the destination with the given scheme has the option that turns TLS off</param>
+    /// <returns>What to store, or <c>null</c> if nothing changes</returns>
+    public static LegacyTlsRewrite? RewriteLegacyTlsUrl(string url, IReadOnlyDictionary<string, string?> options, Func<string, bool> hasDisableTls)
+    {
+        var baseScheme = GetSchemeWithDisableTls(url, hasDisableTls);
+        if (baseScheme == null)
+            return null;
+
+        var ix = url.IndexOf("://", StringComparison.Ordinal);
+        var legacyScheme = ix != baseScheme.Length;
+        var rest = url.Substring(ix + 3);
+        var qix = rest.IndexOf('?');
+        var head = qix < 0 ? rest : rest.Substring(0, qix);
+        var parameters = qix < 0 ? new List<string>() : rest.Substring(qix + 1).Split('&').ToList();
+
+        static string Key(string parameter) => Uri.UnescapeDataString(parameter.Split('=', 2)[0].Replace('+', ' '));
+        static string Value(string parameter) => parameter.Contains('=') ? Uri.UnescapeDataString(parameter.Split('=', 2)[1].Replace('+', ' ')) : "";
+        string? FromUrl(string name) => parameters.LastOrDefault(x => string.Equals(Key(x), name, StringComparison.OrdinalIgnoreCase)) is string p ? Value(p) : null;
+        string? Given(string name) => FromUrl(name) ?? (options.TryGetValue(name, out var v) ? v ?? "" : null);
+
+        var useSslValue = Given(UseSSLOption);
+        var useSsl = legacyScheme || (useSslValue != null && Utility.ParseBool(useSslValue, true));
+        var disableTlsValue = Given(DisableTlsOption);
+        var disableTls = disableTlsValue != null && Utility.ParseBool(disableTlsValue, true);
+
+        // An S3 endpoint that names a scheme decided before, and still does
+        var endpointDecides = !legacyScheme && useSslValue == null
+            && string.Equals(baseScheme, "s3", StringComparison.OrdinalIgnoreCase)
+            && (Given("s3-server-name") ?? "").Contains("://", StringComparison.Ordinal);
+
+        parameters.RemoveAll(x => string.Equals(Key(x), UseSSLOption, StringComparison.OrdinalIgnoreCase));
+
+        if (!useSsl && !disableTls && !endpointDecides)
+        {
+            parameters.RemoveAll(x => string.Equals(Key(x), DisableTlsOption, StringComparison.OrdinalIgnoreCase));
+            parameters.Add($"{DisableTlsOption}=true");
+        }
+
+        parameters.RemoveAll(string.IsNullOrEmpty);
+        var newUrl = baseScheme + "://" + head + (parameters.Count == 0 ? "" : "?" + string.Join("&", parameters));
+        var removeOption = options.ContainsKey(UseSSLOption);
+
+        return newUrl == url && !removeOption ? null : new LegacyTlsRewrite(newUrl, removeOption);
+    }
+
+    /// <summary>
+    /// Gets the scheme of the destination that a url is for, if that destination has the option
+    /// that turns TLS off. A scheme such as <c>webdavs</c> gives <c>webdav</c>: the suffix was the
+    /// short way to ask for TLS, and the loader still reads it that way.
+    /// </summary>
+    /// <param name="url">The url</param>
+    /// <param name="hasDisableTls">Tells if the destination with the given scheme has the option that turns TLS off</param>
+    /// <returns>The scheme, or <c>null</c> if the url is for a destination without the option</returns>
+    public static string? GetSchemeWithDisableTls(string url, Func<string, bool> hasDisableTls)
+    {
+        var ix = url.IndexOf("://", StringComparison.Ordinal);
+        if (ix <= 0)
+            return null;
+
+        var scheme = url.Substring(0, ix);
+        if (hasDisableTls(scheme))
+            return scheme;
+
+        if (scheme.Length < 2 || !scheme.EndsWith("s", StringComparison.OrdinalIgnoreCase))
+            return null;
+
+        var shorter = scheme.Substring(0, scheme.Length - 1);
+        return hasDisableTls(shorter) ? shorter : null;
     }
 
     /// <summary>

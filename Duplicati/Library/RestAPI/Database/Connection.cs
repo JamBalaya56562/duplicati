@@ -1772,6 +1772,151 @@ namespace Duplicati.Server.Database
             ApplicationSettings.HasRawFileNames = true;
         }
 
+        /// <summary>
+        /// Brings the stored destinations and remote sources to the options that are used now that a
+        /// connection uses TLS unless it is turned off, once. One that connected without encryption
+        /// keeps doing so, and one that asked for TLS loses the spelling it no longer needs.
+        /// </summary>
+        public void RewriteLegacyTlsOptions()
+            => RewriteLegacyTlsOptions(scheme =>
+                (Library.DynamicLoader.BackendLoader.Backends.FirstOrDefault(x => string.Equals(x.ProtocolKey, scheme, StringComparison.OrdinalIgnoreCase))?.SupportedCommands
+                    ?? SourceProviderLoader.Modules.FirstOrDefault(x => string.Equals(x.Key, scheme, StringComparison.OrdinalIgnoreCase))?.SupportedCommands
+                    ?? [])
+                .Any(x => string.Equals(x.Name, Library.Utility.Options.SslOptionsHelper.DisableTlsOption, StringComparison.OrdinalIgnoreCase)));
+
+        /// <summary>
+        /// Brings the stored destinations and remote sources to the options that are used now, once.
+        /// It covers the destination of each backup, its additional destinations, its remote sources
+        /// and the connection strings.
+        /// </summary>
+        /// <param name="hasDisableTls">Tells if the destination or source with the given scheme has the option that turns TLS off</param>
+        internal void RewriteLegacyTlsOptions(Func<string, bool> hasDisableTls)
+        {
+            const string UseSslSetting = "--" + Library.Utility.Options.SslOptionsHelper.UseSSLOption;
+            string Stored(string url) => m_encryptSensitiveFields ? EncryptedFieldHelper.Encrypt(url, m_key) : url;
+            string? Rewritten(string url, IReadOnlyDictionary<string, string?> options)
+                => Library.Utility.Options.SslOptionsHelper.RewriteLegacyTlsUrl(url, options, hasDisableTls)?.Url is string r && r != url ? r : null;
+
+            try
+            {
+                lock (m_lock)
+                    using (var tr = m_connection.BeginTransaction())
+                    using (var cmd = m_connection.CreateCommand(tr))
+                    {
+                        // The options of a backup, on top of the ones that apply to all backups.
+                        // Options that apply to a filter are not read by a destination.
+                        Dictionary<string, string?> ReadOptions(long id, Dictionary<string, string?> start)
+                        {
+                            var options = new Dictionary<string, string?>(start, StringComparer.OrdinalIgnoreCase);
+                            using var rd = cmd.SetCommandAndParameters(@"SELECT ""Name"", ""Value"" FROM ""Option"" WHERE ""BackupID"" = @Id AND ""Filter"" = ''")
+                                .SetParameterValue("@Id", id).ExecuteReader();
+                            while (rd.Read())
+                                if (ConvertToString(rd, 0) is string name && name.StartsWith("--", StringComparison.Ordinal))
+                                    options[name.Substring(2)] = DecryptSensitiveFields(ConvertToString(rd, 1) ?? "", m_key);
+                            return options;
+                        }
+
+                        var commonOptions = ReadOptions(ANY_BACKUP_ID, []);
+
+                        var backups = new List<(long Id, string Url)>();
+                        using (var rd = cmd.SetCommandAndParameters(@"SELECT ""ID"", ""TargetURL"" FROM ""Backup""").ExecuteReader())
+                            while (rd.Read())
+                                backups.Add((rd.GetInt64(0), EncryptedFieldHelper.Decrypt(ConvertToString(rd, 1) ?? "", m_key)));
+
+                        foreach (var (id, url) in backups)
+                        {
+                            var options = ReadOptions(id, commonOptions);
+
+                            // The option that turned TLS on goes when nothing of the backup reads it any more.
+                            // A destination without the new option, such as FTP, can still need it.
+                            var allHaveDisableTls = Library.Utility.Options.SslOptionsHelper.GetSchemeWithDisableTls(url, hasDisableTls) != null;
+
+                            if (Rewritten(url, options) is string newUrl)
+                                cmd.SetCommandAndParameters(@"UPDATE ""Backup"" SET ""TargetURL"" = @TargetUrl WHERE ""ID"" = @Id")
+                                    .SetParameterValue("@TargetUrl", Stored(newUrl))
+                                    .SetParameterValue("@Id", id)
+                                    .ExecuteNonQuery();
+
+                            // An additional destination gets the options of the backup, then its own
+                            var targets = new List<(long Id, string Url, string Options)>();
+                            using (var rd = cmd.SetCommandAndParameters(@"SELECT ""ID"", ""TargetURL"", ""Options"" FROM ""BackupTargetUrl"" WHERE ""BackupID"" = @Id")
+                                .SetParameterValue("@Id", id).ExecuteReader())
+                                while (rd.Read())
+                                    targets.Add((rd.GetInt64(0), EncryptedFieldHelper.Decrypt(ConvertToString(rd, 1) ?? "", m_key), ConvertToString(rd, 2) ?? ""));
+
+                            foreach (var target in targets)
+                            {
+                                var targetOptions = new Dictionary<string, string?>(options, StringComparer.OrdinalIgnoreCase);
+                                foreach (var opt in ParseOptionsJson(MapTargetOptionValues(target.Options, value => DecryptTargetOptionValue(value, m_key))) ?? [])
+                                    if (opt.Value != null)
+                                        targetOptions[opt.Key] = opt.Value is JsonElement { ValueKind: JsonValueKind.String } element ? element.GetString() : opt.Value.ToString();
+
+                                allHaveDisableTls &= Library.Utility.Options.SslOptionsHelper.GetSchemeWithDisableTls(target.Url, hasDisableTls) != null;
+                                if (Rewritten(target.Url, targetOptions) is string newTargetUrl)
+                                    cmd.SetCommandAndParameters(@"UPDATE ""BackupTargetUrl"" SET ""TargetURL"" = @TargetUrl WHERE ""ID"" = @Id")
+                                        .SetParameterValue("@TargetUrl", Stored(newTargetUrl))
+                                        .SetParameterValue("@Id", target.Id)
+                                        .ExecuteNonQuery();
+                            }
+
+                            // A remote source gets the options of the backup too
+                            var sources = new List<(long RowId, string Path)>();
+                            using (var rd = cmd.SetCommandAndParameters(@"SELECT ""rowid"", ""Path"" FROM ""Source"" WHERE ""BackupID"" = @Id")
+                                .SetParameterValue("@Id", id).ExecuteReader())
+                                while (rd.Read())
+                                {
+                                    var path = ConvertToString(rd, 1) ?? "";
+                                    if (EncryptedFieldHelper.IsEncryptedString(path))
+                                        path = EncryptedFieldHelper.Decrypt(path, m_key);
+                                    if (SourceMasking.IsSpecialSource(path))
+                                        sources.Add((rd.GetInt64(0), path));
+                                }
+
+                            foreach (var (rowid, path) in sources)
+                            {
+                                var sourceUrl = SourceMasking.ExtractUrl(path);
+                                allHaveDisableTls &= Library.Utility.Options.SslOptionsHelper.GetSchemeWithDisableTls(sourceUrl, hasDisableTls) != null;
+                                if (Rewritten(sourceUrl, options) is string newSourceUrl)
+                                    cmd.SetCommandAndParameters(@"UPDATE ""Source"" SET ""Path"" = @Path WHERE ""rowid"" = @RowId")
+                                        .SetParameterValue("@Path", Stored(SourceMasking.ReplaceUrl(path, newSourceUrl)))
+                                        .SetParameterValue("@RowId", rowid)
+                                        .ExecuteNonQuery();
+                            }
+
+                            if (allHaveDisableTls)
+                                cmd.SetCommandAndParameters(@"DELETE FROM ""Option"" WHERE ""BackupID"" = @Id AND ""Filter"" = '' AND ""Name"" = @Name COLLATE NOCASE")
+                                    .SetParameterValue("@Id", id)
+                                    .SetParameterValue("@Name", UseSslSetting)
+                                    .ExecuteNonQuery();
+                        }
+
+                        // A connection string is a url that backups are made from, and has no options next to it
+                        var connectionStrings = new List<(long Id, string Url)>();
+                        using (var rd = cmd.SetCommandAndParameters(@"SELECT ""ID"", ""BaseUrl"" FROM ""ConnectionString""").ExecuteReader())
+                            while (rd.Read())
+                                connectionStrings.Add((rd.GetInt64(0), EncryptedFieldHelper.Decrypt(ConvertToString(rd, 1) ?? "", m_key)));
+
+                        foreach (var (id, url) in connectionStrings)
+                            if (Rewritten(url, new Dictionary<string, string?>()) is string newUrl)
+                                cmd.SetCommandAndParameters(@"UPDATE ""ConnectionString"" SET ""BaseUrl"" = @BaseUrl WHERE ""ID"" = @Id")
+                                    .SetParameterValue("@BaseUrl", Stored(newUrl))
+                                    .SetParameterValue("@Id", id)
+                                    .ExecuteNonQuery();
+
+                        tr.Commit();
+                    }
+            }
+            catch (Exception ex) when (ex is Library.Interface.SettingsEncryptionKeyMismatchException or Library.Interface.SettingsEncryptionKeyMissingException)
+            {
+                // Nothing is changed, and it is tried again when the server starts with the right key
+                Library.Logging.Log.WriteWarningMessage(LOGTAG, "LegacyTlsOptionsNotRewritten", ex, "The stored destinations cannot be read with the current settings encryption key, so they were not brought to the --disable-tls option");
+                return;
+            }
+
+            // Left outside the lock: saving a setting signals the rest of the server
+            ApplicationSettings.HasRewrittenTlsOptions = true;
+        }
+
         //Workaround to clean up the database after invalid settings update
         public void FixInvalidBackupId()
         {
