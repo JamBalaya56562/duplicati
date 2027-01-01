@@ -94,13 +94,13 @@ test("ngax adds an IMAP mailbox as a remote source", async ({ page }) => {
   expect(Object.fromEntries(options)).toEqual({
     "auth-username": "jane@example.com",
     "auth-password": "p&ss",
-    "use-ssl": "true",
   });
 });
 
 test("ngax edits a remote source without changing where it is stored", async ({ page }) => {
   const prefix = "@/dupl-imap-abc123";
-  const url = "imap://imap.example.com:1143/Old%20mail?auth-username=jane&auth-password=***************";
+  const url =
+    "imap://imap.example.com:1143/Old%20mail?auth-username=jane&auth-password=***************&disable-tls=true";
   const saved = await editSources(page, [`${prefix}|${url}`, "%HOME%"]);
 
   // The password is not shown, not even masked
@@ -130,7 +130,7 @@ test("ngax edits a remote source without changing where it is stored", async ({ 
   await page.click("#remote-source-save");
   const sources = await save(page, saved);
   expect(sources).toEqual([
-    `${prefix}|imap://imap.example.com:1143/New%20mail?auth-username=jane&auth-password=***************`,
+    `${prefix}|imap://imap.example.com:1143/New%20mail?auth-username=jane&auth-password=***************&disable-tls=true`,
     "%HOME%",
   ]);
 });
@@ -165,7 +165,6 @@ test("ngax adds a Nextcloud folder as a remote source", async ({ page }) => {
   expect(Object.fromEntries(options)).toEqual({
     "auth-username": "jane@example.com",
     "auth-password": "app-password",
-    "use-ssl": "true",
   });
 });
 

@@ -75,7 +75,9 @@ test("ngax builds the Yandex Disk url from the username and the folder", async (
   expect(saved.backup.TargetURL).toMatch(/^webdav:\/\/webdav\.yandex\.ru\/Backups\/laptop\?/);
   expect(url.searchParams.get("auth-username")).toBe("jane@yandex.ru");
   expect(url.searchParams.get("auth-password")).toBe("app-password");
-  expect(url.searchParams.get("use-ssl")).toBe("true");
+  // TLS is what the destination uses, so nothing is stored for it
+  expect(url.searchParams.has("use-ssl")).toBe(false);
+  expect(url.searchParams.has("disable-tls")).toBe(false);
 });
 
 test("ngax opens a Yandex Disk WebDAV url in the Yandex Disk form", async ({ page }) => {
@@ -83,11 +85,11 @@ test("ngax opens a Yandex Disk WebDAV url in the Yandex Disk form", async ({ pag
   for (const [stored, expected] of [
     [
       "webdav://webdav.yandex.ru/Backups?auth-username=jane&auth-password=secret&use-ssl=true",
-      "webdav://webdav.yandex.ru/Backups?auth-username=jane&auth-password=secret&use-ssl=true",
+      "webdav://webdav.yandex.ru/Backups?auth-username=jane&auth-password=secret",
     ],
     [
       "webdavs://WebDAV.Yandex.COM/Backups?auth-username=jane&auth-password=secret",
-      "webdav://webdav.yandex.ru/Backups?auth-username=jane&auth-password=secret&use-ssl=true",
+      "webdav://webdav.yandex.ru/Backups?auth-username=jane&auth-password=secret",
     ],
   ]) {
     await page.unrouteAll();

@@ -101,7 +101,11 @@ backupApp.service('EditUriBackendConfig', function(AppService, AppUtils, SystemI
             dict['auth-username'] = scope.Username;
         if (includeUserPassword && scope.Password != null && scope.Password != '')
             dict['auth-password'] = scope.Password;
-        if (scope.UseSSL)
+        if (scope.SupportsDisableTls) {
+            // TLS is what the destination uses, so only turning it off is stored
+            if (!scope.UseSSL)
+                dict['disable-tls'] = 'true';
+        } else if (scope.UseSSL)
             dict['use-ssl'] = 'true';
 
         if (!AppUtils.parse_extra_options(scope.AdvancedOptions, dict))

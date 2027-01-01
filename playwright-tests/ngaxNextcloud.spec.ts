@@ -78,12 +78,14 @@ test("ngax builds the Nextcloud path from the username and the folder", async ({
   expect(saved.backup.TargetURL).toMatch(/^webdav:\/\/cloud\.example\.com\/remote\.php\/dav\/files\/jane%40example\.com\/Backups\/laptop\?/);
   expect(url.searchParams.get("auth-username")).toBe("jane@example.com");
   expect(url.searchParams.get("auth-password")).toBe("app-password");
-  expect(url.searchParams.get("use-ssl")).toBe("true");
+  // TLS is what the destination uses, so a checked box stores nothing
+  expect(url.searchParams.has("use-ssl")).toBe(false);
+  expect(url.searchParams.has("disable-tls")).toBe(false);
 });
 
 test("ngax opens a Nextcloud WebDAV url in the Nextcloud form and keeps it", async ({ page }) => {
   const stored =
-    "webdav://cloud.example.com:8443/remote.php/dav/files/jane/Backups/laptop?auth-username=jane&auth-password=secret&use-ssl=true";
+    "webdav://cloud.example.com:8443/remote.php/dav/files/jane/Backups/laptop?auth-username=jane&auth-password=secret";
   const saved = await editDestination(page, stored);
 
   await expect(page.locator("#type")).toHaveValue("nextcloud");
@@ -95,6 +97,35 @@ test("ngax opens a Nextcloud WebDAV url in the Nextcloud form and keeps it", asy
 
   await save(page, saved);
   expect(saved.backup.TargetURL).toBe(stored);
+});
+
+test("ngax stores only a cleared SSL checkbox", async ({ page }) => {
+  const base = "webdav://dav.example.com/backups?auth-username=jane&auth-password=secret";
+  // The stored url, whether the box is checked, and what is saved
+  for (const [stored, checked, expected] of [
+    [base, true, base],
+    [base + "&use-ssl=true", true, base],
+    [base + "&use-ssl=false", false, base + "&disable-tls=true"],
+    [base + "&disable-tls=true", false, base + "&disable-tls=true"],
+    ["webdavs://dav.example.com/backups?auth-username=jane&auth-password=secret", true, base],
+  ] as [string, boolean, string][]) {
+    await page.unrouteAll();
+    const saved = await editDestination(page, stored);
+
+    await expect(page.locator("#type")).toHaveValue("webdav");
+    if (checked) await expect(page.locator("#generic_ssl")).toBeChecked();
+    else await expect(page.locator("#generic_ssl")).not.toBeChecked();
+
+    await save(page, saved);
+    expect(saved.backup.TargetURL).toBe(expected);
+  }
+
+  // Clearing the box is what stores the option
+  await page.unrouteAll();
+  const saved = await editDestination(page, base);
+  await page.uncheck("#generic_ssl");
+  await save(page, saved);
+  expect(saved.backup.TargetURL).toBe(base + "&disable-tls=true");
 });
 
 test("ngax keeps other WebDAV urls in the WebDAV form", async ({ page }) => {

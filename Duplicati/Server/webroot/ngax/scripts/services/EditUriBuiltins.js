@@ -1769,7 +1769,8 @@ backupApp.service('EditUriBuiltins', function (AppService, AppUtils, SystemInfo,
         var opts = {};
         EditUriBackendConfig.merge_in_advanced_options(scope, opts, true);
         // Yandex Disk only accepts SSL, even if the advanced options turn it off
-        opts['use-ssl'] = 'true';
+        delete opts['disable-tls'];
+        delete opts['use-ssl'];
 
         var folder = (scope.Path || '').replace(/^[/\\]+/, '');
 

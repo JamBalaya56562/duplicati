@@ -259,9 +259,20 @@ backupApp.directive('backupEditUri', function(gettextCatalog) {
 
             $scope.AdvanceOptionList = opts;
             scope.SupportsSSL = false;
-            for(var n in scope.Backend.Options)
+            // A destination with this option uses TLS unless it is turned off, so the
+            // checkbox starts checked and is stored as the option when it is cleared
+            scope.SupportsDisableTls = false;
+            for(var n in scope.Backend.Options) {
                 if (scope.Backend.Options[n].Name == 'use-ssl')
                     scope.SupportsSSL = true;
+                if (scope.Backend.Options[n].Name == 'disable-tls')
+                    scope.SupportsDisableTls = true;
+            }
+
+            // The setting read from a url is kept; any other destination type starts with TLS
+            if (scope.SupportsDisableTls && scope.UseSSLReadFor != scope.Backend.Key)
+                scope.UseSSL = true;
+            scope.UseSSLReadFor = null;
 
             console.log('Backend changed to: ' + scope.Backend.Key, scope.SupportsSSL);
 
@@ -317,7 +328,19 @@ backupApp.directive('backupEditUri', function(gettextCatalog) {
 
             scope.Username = parts['--auth-username'];
             scope.Password = parts['--auth-password'];
-            scope.UseSSL = AppUtils.parseBoolString(parts['--use-ssl']);
+            var supportsDisableTls = false;
+            if (scope.Backend != null)
+                for(var o in scope.Backend.Options)
+                    if (scope.Backend.Options[o].Name == 'disable-tls')
+                        supportsDisableTls = true;
+
+            if (supportsDisableTls) {
+                // TLS is used unless it is turned off; the older option can still turn it off
+                scope.UseSSL = !AppUtils.parseBoolString(parts['--disable-tls']) && AppUtils.parseBoolString(parts['--use-ssl'], true);
+                scope.UseSSLReadFor = scope.Backend.Key;
+            } else {
+                scope.UseSSL = AppUtils.parseBoolString(parts['--use-ssl']);
+            }
             scope.Port = parts['server-port'];
             scope.Server = parts['server-name'];
             scope.Path = parts['server-path'];
@@ -328,6 +351,8 @@ backupApp.directive('backupEditUri', function(gettextCatalog) {
             delete parts['--auth-username'];
             delete parts['--auth-password'];
             delete parts['--use-ssl'];
+            if (supportsDisableTls)
+                delete parts['--disable-tls'];
             scope.AdvancedOptions = AppUtils.serializeAdvancedOptionsToArray(parts);
         };
 
