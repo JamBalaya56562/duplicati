@@ -1897,7 +1897,14 @@ namespace Duplicati.Library.Main
             {
                 var useSslGiven = ropts.TryGetValue(Library.Utility.Options.SslOptionsHelper.UseSSLOption, out var useSslValue);
                 var disableTlsGiven = ropts.TryGetValue(Library.Utility.Options.SslOptionsHelper.DisableTlsOption, out var disableTlsValue);
-                var tlsWarning = Library.Utility.Options.SslOptionsHelper.GetTlsOptionWarning(useSslGiven, useSslValue, disableTlsGiven, disableTlsValue);
+
+                // A url such as webdavs:// is the old way to ask for TLS, and an S3 endpoint
+                // that is given as a url says it too, so neither is a case of not choosing
+                var targetScheme = new Library.Utility.RelaxedUri(m_backendUrl).Scheme;
+                var chosenElsewhere = !DynamicLoader.BackendLoader.Keys.Contains(targetScheme, StringComparer.OrdinalIgnoreCase)
+                    || (ropts.TryGetValue("s3-server-name", out var s3Server) && s3Server != null && s3Server.Contains("://", StringComparison.Ordinal));
+
+                var tlsWarning = Library.Utility.Options.SslOptionsHelper.GetTlsOptionWarning(useSslGiven, useSslValue, disableTlsGiven, disableTlsValue, chosenElsewhere);
                 if (tlsWarning != null)
                     Logging.Log.WriteWarningMessage(LOGTAG, tlsWarning.Id, null, tlsWarning.Message);
             }

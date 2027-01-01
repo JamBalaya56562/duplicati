@@ -170,7 +170,7 @@ public class DisableTlsOptionTests : BasicSetupHelper
     }
 
     [Test]
-    [TestCase(false, null, false, null, null)]
+    [TestCase(false, null, false, null, "TlsNotChosen")]
     [TestCase(true, "true", false, null, null)]
     [TestCase(true, "", false, null, null)]
     [TestCase(true, "false", false, null, "UseSslFalseDeprecated")]
@@ -182,19 +182,30 @@ public class DisableTlsOptionTests : BasicSetupHelper
     [TestCase(false, null, true, "true", null)]
     public void TheWarningFollowsHowTheOptionsWereGiven(bool useSslGiven, string? useSsl, bool disableTlsGiven, string? disableTls, string? expectedId)
     {
-        var warning = SslOptionsHelper.GetTlsOptionWarning(useSslGiven, useSsl, disableTlsGiven, disableTls);
+        var warning = SslOptionsHelper.GetTlsOptionWarning(useSslGiven, useSsl, disableTlsGiven, disableTls, false);
 
         Assert.That(warning?.Id, Is.EqualTo(expectedId));
         if (warning != null)
             Assert.That(warning.Message, Does.Contain("--use-ssl").And.Contain("--disable-tls"));
     }
 
-    private async Task<List<string>> WarningIdsFromAnOperationAsync(string url, string? useSsl, string? disableTls)
+    [Test]
+    public void NothingIsSaidWhenTheChoiceIsMadeElsewhere()
+    {
+        Assert.That(SslOptionsHelper.GetTlsOptionWarning(false, null, false, null, true), Is.Null);
+    }
+
+    private Task<List<string>> WarningIdsFromAnOperationAsync(string url, string? useSsl, string? disableTls)
+        => WarningIdsFromAnOperationAsync(url, useSsl, disableTls, []);
+
+    private async Task<List<string>> WarningIdsFromAnOperationAsync(string url, string? useSsl, string? disableTls, Dictionary<string, string> extra)
     {
         var options = new Dictionary<string, string>(this.TestOptions)
         {
             ["number-of-retries"] = "0"
         };
+        foreach (var (key, value) in extra)
+            options[key] = value;
         if (useSsl != null)
             options["use-ssl"] = useSsl;
         if (disableTls != null)
@@ -232,13 +243,35 @@ public class DisableTlsOptionTests : BasicSetupHelper
     [Test]
     [TestCase("true", null)]
     [TestCase(null, "true")]
-    [TestCase(null, null)]
     [TestCase("false", "true")]
     public async Task AnOperationDoesNotWarnWhenTheOptionsAgree(string? useSsl, string? disableTls)
     {
         var ids = await WarningIdsFromAnOperationAsync("webdav://127.0.0.1:1/folder", useSsl, disableTls);
 
-        Assert.That(ids, Has.None.EqualTo("UseSslFalseDeprecated").And.None.EqualTo("UseSslAndDisableTls").And.None.EqualTo("UnsupportedOption"));
+        Assert.That(ids, Has.None.EqualTo("UseSslFalseDeprecated").And.None.EqualTo("UseSslAndDisableTls").And.None.EqualTo("TlsNotChosen").And.None.EqualTo("UnsupportedOption"));
+    }
+
+    [Test]
+    [TestCase("webdav://127.0.0.1:1/folder")]
+    [TestCase("tahoe://127.0.0.1:1/uri/URI:DIR2:abc")]
+    [TestCase("s3://test-bucket/pfx?aws-access-key-id=a&aws-secret-access-key=b&s3-server-name=localhost:1")]
+    public async Task AnOperationTellsThatTheDefaultWillChange(string url)
+    {
+        var ids = await WarningIdsFromAnOperationAsync(url, null, null);
+
+        Assert.That(ids.Count(x => x == "TlsNotChosen"), Is.EqualTo(1), string.Join(", ", ids));
+    }
+
+    [Test]
+    [TestCase("webdavs://127.0.0.1:1/folder")]
+    [TestCase("s3://test-bucket/pfx?aws-access-key-id=a&aws-secret-access-key=b&s3-server-name=https://localhost:1")]
+    [TestCase("s3://test-bucket/pfx?aws-access-key-id=a&aws-secret-access-key=b&s3-server-name=http://localhost:1")]
+    [TestCase("ftp://127.0.0.1:1/folder")]
+    public async Task AnOperationSaysNothingWhenTheUrlMakesTheChoice(string url)
+    {
+        var ids = await WarningIdsFromAnOperationAsync(url, null, null);
+
+        Assert.That(ids, Has.None.EqualTo("TlsNotChosen"), string.Join(", ", ids));
     }
 
     [Test]
@@ -247,6 +280,6 @@ public class DisableTlsOptionTests : BasicSetupHelper
         // The file destination has neither option, so it only reports them as unsupported
         var ids = await WarningIdsFromAnOperationAsync("file://" + this.TARGETFOLDER, "false", null);
 
-        Assert.That(ids, Has.None.EqualTo("UseSslFalseDeprecated"));
+        Assert.That(ids, Has.None.EqualTo("UseSslFalseDeprecated").And.None.EqualTo("TlsNotChosen"));
     }
 }

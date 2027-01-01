@@ -110,9 +110,15 @@ public static class SslOptionsHelper
     /// <param name="useSslValue">The value of the option that turns TLS on</param>
     /// <param name="disableTlsGiven">Whether the option that turns TLS off was given</param>
     /// <param name="disableTlsValue">The value of the option that turns TLS off</param>
+    /// <param name="chosenElsewhere">Whether something other than the two options says if TLS is used, such as the url</param>
     /// <returns>The warning, or <c>null</c> if there is nothing to tell</returns>
-    public static TlsOptionWarning? GetTlsOptionWarning(bool useSslGiven, string? useSslValue, bool disableTlsGiven, string? disableTlsValue)
+    public static TlsOptionWarning? GetTlsOptionWarning(bool useSslGiven, string? useSslValue, bool disableTlsGiven, string? disableTlsValue, bool chosenElsewhere)
     {
+        // Nothing says whether TLS is wanted, so the connection is unencrypted only because
+        // that is the default, and that default is the one that changes
+        if (!useSslGiven && !disableTlsGiven && !chosenElsewhere)
+            return new TlsOptionWarning("TlsNotChosen", Strings.SslOptionsHelper.TlsNotChosenWarning(UseSSLOption, DisableTlsOption));
+
         if (!useSslGiven)
             return null;
 
