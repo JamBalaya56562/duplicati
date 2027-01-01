@@ -61,7 +61,7 @@ public class WebDavRequestUrlTests
     private static async Task<string> WhereDoesItGoAsync(string url)
     {
         var handler = new RecordingHandler();
-        using var backend = new WEBDAV(url, new Dictionary<string, string?>(), handler);
+        using var backend = new WEBDAV(url, new Dictionary<string, string?> { ["disable-tls"] = "true" }, handler);
 
         await backend.CreateFolderAsync(CancellationToken.None);
 

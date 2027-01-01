@@ -211,7 +211,7 @@ public class ImapUidValidityTests : BasicSetupHelper
 
         var options = new Dictionary<string, string>(TestOptions) { ["no-encryption"] = "true" };
         using var c = new Controller("file://" + TARGETFOLDER, options, null);
-        var result = await c.BackupAsync([$"@/mail|imap://127.0.0.1:{server.Port}/?auth-username=user&auth-password=secret"]);
+        var result = await c.BackupAsync([$"@/mail|imap://127.0.0.1:{server.Port}/?auth-username=user&auth-password=secret&disable-tls=true"]);
 
         TestContext.Out.WriteLine($"Result: {result.ParsedResult}, added {result.AddedFiles}, warnings: {string.Join(" | ", result.Warnings)}, errors: {string.Join(" | ", result.Errors)}");
         Assert.That(result.AddedFiles, Is.EqualTo(1), "Only the message of the unchanged folder is backed up");

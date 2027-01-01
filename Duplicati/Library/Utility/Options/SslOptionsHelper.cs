@@ -73,7 +73,7 @@ public static class SslOptionsHelper
     /// <returns>The SSL certificate options</returns>
     public static CommandLineArgument[] GetSslOnlyOption(string? prefix = null) =>
     [
-        new CommandLineArgument($"{prefix}{UseSSLOption}", CommandLineArgument.ArgumentType.Boolean, Strings.SslOptionsHelper.DescriptionUseSSLShort, Strings.SslOptionsHelper.DescriptionUseSSLLong, "false"),
+        new CommandLineArgument($"{prefix}{UseSSLOption}", CommandLineArgument.ArgumentType.Boolean, Strings.SslOptionsHelper.DescriptionUseSSLShort, Strings.SslOptionsHelper.DescriptionUseSSLLong, "true", null, null, UseSslDeprecationMessage(prefix)),
         GetDisableTlsOption(prefix)
     ];
 
@@ -86,6 +86,15 @@ public static class SslOptionsHelper
         new CommandLineArgument($"{prefix}{DisableTlsOption}", CommandLineArgument.ArgumentType.Boolean, Strings.SslOptionsHelper.DescriptionDisableTlsShort, Strings.SslOptionsHelper.DescriptionDisableTlsLong($"{prefix}{UseSSLOption}"), "false");
 
     /// <summary>
+    /// The text that tells what to do instead of using the option that used to turn TLS on,
+    /// for a destination that declares that option itself
+    /// </summary>
+    /// <param name="prefix">An optional prefix for the options</param>
+    /// <returns>The deprecation message</returns>
+    public static string UseSslDeprecationMessage(string? prefix) =>
+        Strings.SslOptionsHelper.UseSslDeprecated($"{prefix}{UseSSLOption}", $"{prefix}{DisableTlsOption}");
+
+    /// <summary>
     /// Tells if TLS was turned off with the option for it, which wins over the option that turns TLS on
     /// </summary>
     /// <param name="options">The options to read</param>
@@ -93,6 +102,21 @@ public static class SslOptionsHelper
     /// <returns><c>true</c> if the connection must not use TLS</returns>
     public static bool IsTlsDisabled(IReadOnlyDictionary<string, string?> options, string? prefix) =>
         Utility.ParseBoolOption(options, $"{prefix}{DisableTlsOption}");
+
+    /// <summary>
+    /// Tells if the connection uses TLS. It does unless it was turned off, either with the
+    /// option for that or with the older option that used to turn TLS on and is now set to false.
+    /// </summary>
+    /// <param name="options">The options to read</param>
+    /// <param name="prefix">An optional prefix for the options</param>
+    /// <returns><c>true</c> if the connection uses TLS</returns>
+    public static bool IsTlsEnabled(IReadOnlyDictionary<string, string?> options, string? prefix)
+    {
+        if (IsTlsDisabled(options, prefix))
+            return false;
+
+        return !options.ContainsKey($"{prefix}{UseSSLOption}") || Utility.ParseBoolOption(options, $"{prefix}{UseSSLOption}");
+    }
 
     /// <summary>
     /// A warning about how the two TLS options were given
@@ -110,28 +134,20 @@ public static class SslOptionsHelper
     /// <param name="useSslValue">The value of the option that turns TLS on</param>
     /// <param name="disableTlsGiven">Whether the option that turns TLS off was given</param>
     /// <param name="disableTlsValue">The value of the option that turns TLS off</param>
-    /// <param name="chosenElsewhere">Whether something other than the two options says if TLS is used, such as the url</param>
+    /// <param name="legacyScheme">The scheme of the url if it asks for TLS with the old suffix, such as <c>webdavs</c>, otherwise <c>null</c></param>
     /// <returns>The warning, or <c>null</c> if there is nothing to tell</returns>
-    public static TlsOptionWarning? GetTlsOptionWarning(bool useSslGiven, string? useSslValue, bool disableTlsGiven, string? disableTlsValue, bool chosenElsewhere)
+    public static TlsOptionWarning? GetTlsOptionWarning(bool useSslGiven, string? useSslValue, bool disableTlsGiven, string? disableTlsValue, string? legacyScheme)
     {
-        // Nothing says whether TLS is wanted, so the connection is unencrypted only because
-        // that is the default, and that default is the one that changes
-        if (!useSslGiven && !disableTlsGiven && !chosenElsewhere)
-            return new TlsOptionWarning("TlsNotChosen", Strings.SslOptionsHelper.TlsNotChosenWarning(UseSSLOption, DisableTlsOption));
-
-        if (!useSslGiven)
-            return null;
-
-        var useSsl = Utility.ParseBool(useSslValue, true);
+        var useSsl = useSslGiven && Utility.ParseBool(useSslValue, true);
         var disableTls = disableTlsGiven && Utility.ParseBool(disableTlsValue, true);
 
-        if (useSsl && disableTls)
+        if ((useSsl || legacyScheme != null) && disableTls)
             return new TlsOptionWarning("UseSslAndDisableTls", Strings.SslOptionsHelper.UseSslAndDisableTlsWarning(UseSSLOption, DisableTlsOption));
 
-        // Turning TLS off by saying that it is not turned on is the spelling that goes away
-        if (!useSsl && !disableTlsGiven)
-            return new TlsOptionWarning("UseSslFalseDeprecated", Strings.SslOptionsHelper.UseSslFalseDeprecatedWarning(UseSSLOption, DisableTlsOption));
+        if (legacyScheme != null)
+            return new TlsOptionWarning("LegacyTlsScheme", Strings.SslOptionsHelper.LegacyTlsSchemeWarning(legacyScheme, legacyScheme.Substring(0, legacyScheme.Length - 1)));
 
+        // The option that used to turn TLS on is reported where all deprecated options are
         return null;
     }
 
@@ -156,7 +172,7 @@ public static class SslOptionsHelper
     {
         var acceptSpecificCertificatesString = options.TryGetValue($"{prefix}{AcceptSpecifiedSslHashOption}", out var value) ? value : null;
         return new SslCertificateOptions(
-            Utility.ParseBoolOption(options, $"{prefix}{UseSSLOption}") && !IsTlsDisabled(options, prefix),
+            IsTlsEnabled(options, prefix),
             Utility.ParseBoolOption(options, $"{prefix}{AcceptAnySslCertificateOption}"),
             string.IsNullOrWhiteSpace(acceptSpecificCertificatesString) ? Array.Empty<string>() : acceptSpecificCertificatesString.Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries),
             Utility.ParseBoolOption(options, $"{prefix}{IgnoreRevocationFailureOption}")

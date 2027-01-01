@@ -190,7 +190,9 @@ public class ImapSourceProviderTests
         Assert.That(ex!.HelpID, Is.EqualTo("ImapRootFolderNotFound"));
     }
 
-    [TestCase("imap://mail.example.com/?auth-username=u&auth-password=p", 143)]
+    [TestCase("imap://mail.example.com/?auth-username=u&auth-password=p", 993)]
+    [TestCase("imap://mail.example.com/?auth-username=u&auth-password=p&disable-tls=true", 143)]
+    [TestCase("imap://mail.example.com/?auth-username=u&auth-password=p&use-ssl=false", 143)]
     [TestCase("imap://mail.example.com/?auth-username=u&auth-password=p&use-ssl=true", 993)]
     [TestCase("imap://mail.example.com:1143/?auth-username=u&auth-password=p&use-ssl=true", 1143)]
     public void ThePortFollowsTheTlsOption(string url, int port)

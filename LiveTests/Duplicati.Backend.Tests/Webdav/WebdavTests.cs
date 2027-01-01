@@ -127,7 +127,7 @@ public sealed class WebDavTests : BaseSftpgoTest
 
         // Running this ignoring the certificate
         var exitCode = CommandLine.BackendTester.Program.Main(
-            ["webdav://testuser:testpassword@localhost:8091/"]);
+            ["webdav://testuser:testpassword@localhost:8091/", "disable-tls=true"]);
 
         if (exitCode != 0)
         {

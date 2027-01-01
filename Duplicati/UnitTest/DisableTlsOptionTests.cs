@@ -39,7 +39,8 @@ namespace Duplicati.UnitTest;
 
 /// <summary>
 /// Tests for <c>--disable-tls</c>, the option that replaces <c>--use-ssl=false</c> as the way
-/// to ask for a connection without encryption (issue #5205). The destinations are checked on
+/// to ask for a connection without encryption, and for TLS being what a connection uses
+/// when nothing is said (issue #5205). The destinations are checked on
 /// the connection they open, as that is where the option has to arrive.
 /// </summary>
 [TestFixture]
@@ -87,6 +88,11 @@ public class DisableTlsOptionTests : BasicSetupHelper
                 options["aws-secret-access-key"] = "test-secret-key";
                 options["s3-server-name"] = $"https://localhost:{port}";
                 return new S3("s3://test-bucket/pfx", options);
+            case "s3-http-endpoint":
+                options["aws-access-key-id"] = "test-access-key";
+                options["aws-secret-access-key"] = "test-secret-key";
+                options["s3-server-name"] = $"http://localhost:{port}";
+                return new S3("s3://test-bucket/pfx", options);
             default:
                 throw new ArgumentException(kind);
         }
@@ -128,7 +134,7 @@ public class DisableTlsOptionTests : BasicSetupHelper
     }
 
     [Test]
-    [TestCase(null, null, false)]
+    [TestCase(null, null, true)]
     [TestCase("true", null, true)]
     [TestCase("false", null, false)]
     [TestCase("true", "true", false)]
@@ -152,16 +158,24 @@ public class DisableTlsOptionTests : BasicSetupHelper
     }
 
     [Test]
+    [TestCase("webdav", null, null, true)]
     [TestCase("webdav", "true", null, true)]
+    [TestCase("webdav", "false", null, false)]
     [TestCase("webdav", "true", "true", false)]
     [TestCase("webdav", null, "true", false)]
-    [TestCase("tahoe", "true", null, true)]
+    [TestCase("tahoe", null, null, true)]
+    [TestCase("tahoe", "false", null, false)]
     [TestCase("tahoe", "true", "true", false)]
+    [TestCase("tahoe", null, "true", false)]
+    [TestCase("s3", null, null, true)]
     [TestCase("s3", "true", null, true)]
+    [TestCase("s3", "false", null, false)]
     [TestCase("s3", "true", "true", false)]
     [TestCase("s3", null, "true", false)]
     [TestCase("s3-https-endpoint", null, null, true)]
     [TestCase("s3-https-endpoint", null, "true", false)]
+    [TestCase("s3-http-endpoint", null, null, false)]
+    [TestCase("s3-http-endpoint", "true", null, true)]
     public async Task TheConnectionIsOpenedWithOrWithoutTls(string kind, string? useSsl, string? disableTls, bool expectTls)
     {
         var first = await FirstByteSentAsync(kind, Options(useSsl, disableTls));
@@ -170,42 +184,38 @@ public class DisableTlsOptionTests : BasicSetupHelper
     }
 
     [Test]
-    [TestCase(false, null, false, null, "TlsNotChosen")]
-    [TestCase(true, "true", false, null, null)]
-    [TestCase(true, "", false, null, null)]
-    [TestCase(true, "false", false, null, "UseSslFalseDeprecated")]
-    [TestCase(true, "false", true, "true", null)]
-    [TestCase(true, "false", true, "false", null)]
-    [TestCase(true, "true", true, "true", "UseSslAndDisableTls")]
-    [TestCase(true, "true", true, "", "UseSslAndDisableTls")]
-    [TestCase(true, "true", true, "false", null)]
-    [TestCase(false, null, true, "true", null)]
-    public void TheWarningFollowsHowTheOptionsWereGiven(bool useSslGiven, string? useSsl, bool disableTlsGiven, string? disableTls, string? expectedId)
+    [TestCase(false, null, false, null, null, null)]
+    [TestCase(true, "true", false, null, null, null)]
+    [TestCase(true, "false", false, null, null, null)]
+    [TestCase(true, "true", true, "true", null, "UseSslAndDisableTls")]
+    [TestCase(true, "true", true, "", null, "UseSslAndDisableTls")]
+    [TestCase(true, "true", true, "false", null, null)]
+    [TestCase(true, "false", true, "true", null, null)]
+    [TestCase(false, null, true, "true", null, null)]
+    [TestCase(false, null, false, null, "webdavs", "LegacyTlsScheme")]
+    [TestCase(false, null, true, "true", "webdavs", "UseSslAndDisableTls")]
+    [TestCase(false, null, true, "false", "webdavs", "LegacyTlsScheme")]
+    public void TheWarningFollowsHowTheOptionsWereGiven(bool useSslGiven, string? useSsl, bool disableTlsGiven, string? disableTls, string? legacyScheme, string? expectedId)
     {
-        var warning = SslOptionsHelper.GetTlsOptionWarning(useSslGiven, useSsl, disableTlsGiven, disableTls, false);
+        var warning = SslOptionsHelper.GetTlsOptionWarning(useSslGiven, useSsl, disableTlsGiven, disableTls, legacyScheme);
 
         Assert.That(warning?.Id, Is.EqualTo(expectedId));
-        if (warning != null)
-            Assert.That(warning.Message, Does.Contain("--use-ssl").And.Contain("--disable-tls"));
     }
 
     [Test]
-    public void NothingIsSaidWhenTheChoiceIsMadeElsewhere()
+    public void TheWarningForTheOldSchemeNamesTheNewOne()
     {
-        Assert.That(SslOptionsHelper.GetTlsOptionWarning(false, null, false, null, true), Is.Null);
+        var warning = SslOptionsHelper.GetTlsOptionWarning(false, null, false, null, "webdavs");
+
+        Assert.That(warning!.Message, Does.Contain("webdavs://").And.Contain("webdav://"));
     }
 
-    private Task<List<string>> WarningIdsFromAnOperationAsync(string url, string? useSsl, string? disableTls)
-        => WarningIdsFromAnOperationAsync(url, useSsl, disableTls, []);
-
-    private async Task<List<string>> WarningIdsFromAnOperationAsync(string url, string? useSsl, string? disableTls, Dictionary<string, string> extra)
+    private async Task<List<string>> WarningsFromAnOperationAsync(string url, string? useSsl, string? disableTls)
     {
         var options = new Dictionary<string, string>(this.TestOptions)
         {
             ["number-of-retries"] = "0"
         };
-        foreach (var (key, value) in extra)
-            options[key] = value;
         if (useSsl != null)
             options["use-ssl"] = useSsl;
         if (disableTls != null)
@@ -227,59 +237,49 @@ public class DisableTlsOptionTests : BasicSetupHelper
             }
         }
 
-        return logSink.Entries.Select(x => x.Id ?? "").ToList();
+        // The deprecation warning has one id for all options, so the option is kept with it
+        return logSink.Entries.Select(x => x.Id == "DeprecatedOption" && (x.Message?.Contains("--use-ssl") ?? false) ? "DeprecatedOption:use-ssl" : x.Id ?? "").ToList();
     }
 
+    private const string S3Url = "s3://test-bucket/pfx?aws-access-key-id=a&aws-secret-access-key=b&s3-server-name=localhost:1";
+
     [Test]
-    [TestCase("false", null, "UseSslFalseDeprecated")]
-    [TestCase("true", "true", "UseSslAndDisableTls")]
-    public async Task AnOperationWarnsAboutTheOptions(string? useSsl, string? disableTls, string expectedId)
+    [TestCase("webdav://127.0.0.1:1/folder", "true", null, "DeprecatedOption:use-ssl")]
+    [TestCase("webdav://127.0.0.1:1/folder", "false", null, "DeprecatedOption:use-ssl")]
+    [TestCase("webdav://127.0.0.1:1/folder", "true", "true", "UseSslAndDisableTls")]
+    [TestCase("webdavs://127.0.0.1:1/folder", null, null, "LegacyTlsScheme")]
+    [TestCase("webdavs://127.0.0.1:1/folder", null, "true", "UseSslAndDisableTls")]
+    [TestCase("tahoe://127.0.0.1:1/uri/URI:DIR2:abc", "true", null, "DeprecatedOption:use-ssl")]
+    [TestCase(S3Url, "true", null, "DeprecatedOption:use-ssl")]
+    [TestCase(S3Url, "false", null, "DeprecatedOption:use-ssl")]
+    public async Task AnOperationWarnsAboutTheOldWaysToAskForTls(string url, string? useSsl, string? disableTls, string expectedId)
     {
-        var ids = await WarningIdsFromAnOperationAsync("webdav://127.0.0.1:1/folder", useSsl, disableTls);
+        var ids = await WarningsFromAnOperationAsync(url, useSsl, disableTls);
 
         Assert.That(ids.Count(x => x == expectedId), Is.EqualTo(1), string.Join(", ", ids));
     }
 
     [Test]
-    [TestCase("true", null)]
-    [TestCase(null, "true")]
-    [TestCase("false", "true")]
-    public async Task AnOperationDoesNotWarnWhenTheOptionsAgree(string? useSsl, string? disableTls)
+    [TestCase("webdav://127.0.0.1:1/folder", null)]
+    [TestCase("webdav://127.0.0.1:1/folder", "true")]
+    [TestCase("tahoe://127.0.0.1:1/uri/URI:DIR2:abc", null)]
+    [TestCase(S3Url, null)]
+    [TestCase(S3Url, "true")]
+    [TestCase("ftps://127.0.0.1:1/folder", null)]
+    public async Task AnOperationSaysNothingWithoutTheOldOptions(string url, string? disableTls)
     {
-        var ids = await WarningIdsFromAnOperationAsync("webdav://127.0.0.1:1/folder", useSsl, disableTls);
+        var ids = await WarningsFromAnOperationAsync(url, null, disableTls);
 
-        Assert.That(ids, Has.None.EqualTo("UseSslFalseDeprecated").And.None.EqualTo("UseSslAndDisableTls").And.None.EqualTo("TlsNotChosen").And.None.EqualTo("UnsupportedOption"));
+        Assert.That(ids, Has.None.EqualTo("DeprecatedOption:use-ssl").And.None.EqualTo("UseSslAndDisableTls").And.None.EqualTo("LegacyTlsScheme")
+            .And.None.EqualTo("UnsupportedOption").And.None.EqualTo("DefaultBooleanOption"), string.Join(", ", ids));
     }
 
     [Test]
-    [TestCase("webdav://127.0.0.1:1/folder")]
-    [TestCase("tahoe://127.0.0.1:1/uri/URI:DIR2:abc")]
-    [TestCase("s3://test-bucket/pfx?aws-access-key-id=a&aws-secret-access-key=b&s3-server-name=localhost:1")]
-    public async Task AnOperationTellsThatTheDefaultWillChange(string url)
-    {
-        var ids = await WarningIdsFromAnOperationAsync(url, null, null);
-
-        Assert.That(ids.Count(x => x == "TlsNotChosen"), Is.EqualTo(1), string.Join(", ", ids));
-    }
-
-    [Test]
-    [TestCase("webdavs://127.0.0.1:1/folder")]
-    [TestCase("s3://test-bucket/pfx?aws-access-key-id=a&aws-secret-access-key=b&s3-server-name=https://localhost:1")]
-    [TestCase("s3://test-bucket/pfx?aws-access-key-id=a&aws-secret-access-key=b&s3-server-name=http://localhost:1")]
-    [TestCase("ftp://127.0.0.1:1/folder")]
-    public async Task AnOperationSaysNothingWhenTheUrlMakesTheChoice(string url)
-    {
-        var ids = await WarningIdsFromAnOperationAsync(url, null, null);
-
-        Assert.That(ids, Has.None.EqualTo("TlsNotChosen"), string.Join(", ", ids));
-    }
-
-    [Test]
-    public async Task ADestinationWithoutTheOptionIsNotToldToUseIt()
+    public async Task ADestinationWithoutTheOptionIsNotToldAboutIt()
     {
         // The file destination has neither option, so it only reports them as unsupported
-        var ids = await WarningIdsFromAnOperationAsync("file://" + this.TARGETFOLDER, "false", null);
+        var ids = await WarningsFromAnOperationAsync("file://" + this.TARGETFOLDER, "false", null);
 
-        Assert.That(ids, Has.None.EqualTo("UseSslFalseDeprecated").And.None.EqualTo("TlsNotChosen"));
+        Assert.That(ids, Has.None.EqualTo("DeprecatedOption:use-ssl").And.None.EqualTo("LegacyTlsScheme"));
     }
 }

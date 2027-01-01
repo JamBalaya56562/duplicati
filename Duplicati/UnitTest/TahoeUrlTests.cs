@@ -169,7 +169,7 @@ namespace Duplicati.UnitTest
                     break;
             });
 
-            Assert.AreEqual("http://example.invalid/uri/URI:DIR2:aaa:bbb/?t=json", handler.LastUri?.OriginalString);
+            Assert.AreEqual("https://example.invalid/uri/URI:DIR2:aaa:bbb/?t=json", handler.LastUri?.OriginalString);
         }
     }
 }

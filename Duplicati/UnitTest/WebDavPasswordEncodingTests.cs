@@ -65,7 +65,8 @@ public class WebDavPasswordEncodingTests
         using var backend = new WEBDAV($"webdav://localhost:{port}/backup/", new Dictionary<string, string?>
         {
             ["auth-username"] = username,
-            ["auth-password"] = password
+            ["auth-password"] = password,
+            ["disable-tls"] = "true"
         });
         await backend.CreateFolderAsync(CancellationToken.None);
 

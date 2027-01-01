@@ -318,7 +318,8 @@ namespace Duplicati.Library.Backend
                     throw new UserInformationException(Strings.S3Backend.NoAMZKeyError, "S3NoAmzKey");
             }
 
-            var useSSL = Utility.Utility.ParseBoolOption(options, SSL_OPTION);
+            // TLS is used unless it is turned off; an endpoint given as a url decides below
+            var useSSL = !options.ContainsKey(SSL_OPTION) || Utility.Utility.ParseBoolOption(options, SSL_OPTION);
             options.TryGetValue(LOCATION_OPTION, out var locationConstraint);
             options.TryGetValue(STORAGECLASS_OPTION, out var storageClass);
             options.TryGetValue(S3_AUTHENTICATION_REGION_OPTION, out var authenticationRegion);
@@ -344,13 +345,15 @@ namespace Duplicati.Library.Backend
             // Check if hostname is actually an URL
             if (System.Uri.IsWellFormedUriString(hostname, UriKind.Absolute))
             {
-                var uriToTest = hostname.Contains("://") ? hostname : "http://" + hostname;
+                // Only an endpoint that names a scheme decides on TLS; "host:port" also parses as a url
+                var namesScheme = hostname.Contains("://");
+                var uriToTest = namesScheme ? hostname : "http://" + hostname;
                 var hosturi = new System.Uri(uriToTest);
                 if (hosturi.PathAndQuery.Length > 1)
                     throw new UserInformationException(Strings.S3Backend.NoPathAllowedInEndpointError, "S3NoPathInEndpoint");
 
                 hostname = hosturi.Authority;
-                if (!options.ContainsKey(SSL_OPTION))
+                if (!options.ContainsKey(SSL_OPTION) && namesScheme)
                     useSSL = hosturi.Scheme.Equals("https", StringComparison.OrdinalIgnoreCase);
             }
 
@@ -658,7 +661,7 @@ namespace Duplicati.Library.Backend
                     new CommandLineArgument(STORAGECLASS_OPTION, CommandLineArgument.ArgumentType.String, Strings.S3Backend.S3StorageclassDescriptionShort, Strings.S3Backend.S3StorageclassDescriptionLong, "", null, KNOWN_S3_STORAGE_CLASSES.Select(x => x.Value).WhereNotNullOrWhiteSpace().ToArray()),
                     new CommandLineArgument(SERVER_NAME, CommandLineArgument.ArgumentType.String, Strings.S3Backend.S3ServerNameDescriptionShort, Strings.S3Backend.S3ServerNameDescriptionLong(hostnames.ToString()), DEFAULT_S3_HOST),
                     new CommandLineArgument(LOCATION_OPTION, CommandLineArgument.ArgumentType.String, Strings.S3Backend.S3LocationDescriptionShort, Strings.S3Backend.S3LocationDescriptionLong(locations.ToString())),
-                    new CommandLineArgument(SSL_OPTION, CommandLineArgument.ArgumentType.Boolean, Strings.S3Backend.DescriptionUseSSLShort, Strings.S3Backend.DescriptionUseSSLLong),
+                    new CommandLineArgument(SSL_OPTION, CommandLineArgument.ArgumentType.Boolean, Strings.S3Backend.DescriptionUseSSLShort, Strings.S3Backend.DescriptionUseSSLLong, "true", null, null, SslOptionsHelper.UseSslDeprecationMessage(null)),
                     SslOptionsHelper.GetDisableTlsOption(null),
                     new CommandLineArgument(S3_CLIENT_OPTION, CommandLineArgument.ArgumentType.Enumeration, Strings.S3Backend.S3ClientDescriptionShort, Strings.S3Backend.S3ClientDescriptionLong, "aws", null, new string[] { "aws", "minio" }),
                     new CommandLineArgument(S3_DISABLE_CHUNK_ENCODING_OPTION, CommandLineArgument.ArgumentType.Boolean, Strings.S3Backend.DescriptionDisableChunkEncodingShort, Strings.S3Backend.DescriptionDisableChunkEncodingLong, "false"),

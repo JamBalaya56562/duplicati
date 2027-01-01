@@ -261,6 +261,7 @@ public class StalledUploadTests
         {
             ["auth-username"] = "user",
             ["auth-password"] = "password",
+            ["disable-tls"] = "true",
             ["read-write-timeout"] = "2s"
         });
 
